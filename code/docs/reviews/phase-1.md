@@ -422,6 +422,8 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 * **`fix/bundle-pipeline-paths`**, junto con la parte de `databricks.yml` de `chore/remove-personal-identifiers` (en `main`, *commit* `5d04134`): P-1, P-2, D-1, D-2 y D-5. P-4, en parte: el recurso se llama `medallion_pipeline`, como su carpeta; falta alinear los README (rama 7). D-3, en parte, por decisión del profesor de mantener `prod`: rutas, permisos y `run_as` salen del usuario que despliega; que los *notebooks* lean el esquema de cada entorno queda para `refactor/centralize-config`.
 * **`chore/remove-personal-identifiers`**: PY-1, por decisión del profesor de quitar los datos personales (se elimina `authors`, que es opcional), y N-2 (el entorno del *notebook* 05 ya no instala nada; la dependencia se instala con `%pip`, como en el resto).
 
+* **`fix/pip-install-specs`**: N-1, con comillas en el especificador de 04, 05 y 09. La versión exacta propuesta (`0.13.0.1`) no se aplica: el 2026-12-09 la última en PyPI es la 0.19.0 y las recientes exigen `databricks-sdk>=0.173.0`, por encima del que trae el entorno *serverless* 6 (0.122.0). Qué versión fijar se decide en `chore/serverless-environment-6`, junto con N-5 y R-1.
+
 ### Pendiente de verificar en el *workspace*
 
 * `databricks bundle validate`, `deploy` y una ejecución del *pipeline*, incluido que funcione `from rules import get_rules` (sección 0, punto 4).
