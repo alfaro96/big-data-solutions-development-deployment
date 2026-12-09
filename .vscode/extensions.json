@@ -20,6 +20,8 @@
     "tamasfe.even-better-toml",
     // Bundle resources of code/ and slides/snippets.yaml
     "redhat.vscode-yaml",
+    // Beamer slides of slides/: syntax, snippets and PDF preview
+    "james-yu.latex-workshop",
     // Claude Code
     "anthropic.claude-code",
     // Spanish display language

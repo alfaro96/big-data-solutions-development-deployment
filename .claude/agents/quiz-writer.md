@@ -9,7 +9,7 @@ Eres un evaluador que diseña cuestionarios para estudiantes de máster.
 Lee `slides/CLAUDE.md` (sección de cuestionarios), el `CLAUDE.md` de la unidad y los tres vídeos de la semana.
 
 ## Reglas
-- Salida en `slides/units/<unidad>/quizzes/week-XX.md`.
+- Salida en `slides/beamer/units/<unidad>/quizzes/week-WW.md`.
 - Preguntas **solo sobre lo que aparece en los vídeos**; cada una indica el vídeo y la diapositiva de origen.
 - Evalúan comprensión y criterio de ingeniería (escenarios, decisiones, consecuencias), no memorización de nombres.
 - Distractores plausibles basados en errores reales. Evita "todas las anteriores" y negaciones dobles.

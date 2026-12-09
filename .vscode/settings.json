@@ -13,7 +13,7 @@
       "source.organizeImports.ruff": "explicit"
     }
   },
-  // Line length of the code rules in docs/reglas-codigo.md
+  // Line length of the code rules in docs/coding-standards.md
   "editor.rulers": [100],
 
   // Every file ends with a single newline and has no trailing whitespace
@@ -32,19 +32,25 @@
   // slides/scripts/extract_snippets.py, so search only hits the source
   "search.exclude": {
     "slides/snippets/": true,
-    "slides/dist/": true,
+    "slides/build/": true,
     "code/.databricks/": true
   },
   "files.watcherExclude": {
-    "slides/dist/**": true,
+    "slides/build/**": true,
     "**/.databricks/**": true,
     "**/.ruff_cache/**": true,
     "**/.pytest_cache/**": true
   },
+  // LaTeX Workshop would build next to each file without the theme and
+  // snippet search paths; the slides build with slides/scripts/build_slides.py
+  "latex-workshop.latex.autoBuild.run": "never",
+
   "files.exclude": {
     "**/__pycache__": true,
     "**/.ruff_cache": true,
     "**/.pytest_cache": true,
     "**/.ipynb_checkpoints": true
-  }
+  },
+  "jupyter.interactiveWindow.cellMarker.codeRegex": "^# COMMAND ----------|^# Databricks notebook source|^(#\\s*%%|#\\s*\\<codecell\\>|#\\s*In\\[\\d*?\\]|#\\s*In\\[ \\])",
+  "jupyter.interactiveWindow.cellMarker.default": "# COMMAND ----------"
 }

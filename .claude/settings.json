@@ -9,7 +9,7 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(python slides/scripts/extract_snippets.py:*)",
-      "Bash(npm run build:*)",
+      "Bash(python slides/scripts/build_slides.py:*)",
       "Bash(ruff check:*)",
       "Bash(ruff format:*)",
       "WebFetch(domain:docs.databricks.com)",

@@ -30,7 +30,7 @@ Este proyecto es material docente y a la vez ejemplo de referencia: todo lo que 
 
 Todo el código de `code/` debe basarse en lo que la plataforma permite en **nuestra edición** y en lo que su documentación oficial recomienda.
 
-- Fuente de verdad: `docs/referencia-databricks.md`, mantenida por el agente `databricks-researcher` (`/research-databricks`).
+- Fuente de verdad: `docs/databricks-reference.md`, mantenida por el agente `databricks-researcher` (`/research-databricks`).
 - Las skills del plugin oficial de Databricks (`databricks@claude-plugins-official`) orientan, pero no son fuente de verdad: son genéricas y no garantizan lo que permite Free Edition. Lo que se afirme o se use en `code/` o en `slides/` debe estar en la referencia con su cita; si el plugin sugiere algo que no está, se investiga antes con `databricks-researcher`.
 - Antes de revisar o modificar código de una fase, comprueba que la referencia cubre sus capacidades, límites y buenas prácticas; si no, investiga primero.
 - Edición: **Databricks Free Edition**. Community Edition está retirada: no uses su documentación ni asumas características de otra edición.
@@ -41,7 +41,7 @@ Todo el código de `code/` debe basarse en lo que la plataforma permite en **nue
 ## Estructura
 
 - `code/`: proyecto de referencia. Los estudiantes lo ven en Databricks (sparse checkout limitado a `code/`, acceso de solo lectura); nunca ven el repositorio.
-- `slides/`: diapositivas reveal.js, cuestionarios y scripts (privado).
+- `slides/`: diapositivas Beamer (LaTeX), cuestionarios y scripts (privado).
 - `docs/`: plan docente, trazabilidad, revisiones y prompts (privado).
 - `.claude/`: agentes y comandos (único, en la raíz).
 
@@ -58,23 +58,23 @@ En Markdown y en cualquier documento en prosa (README, `CLAUDE.md`, `docs/`, cue
 - Solo hay salto de línea donde el Markdown lo exige: entre párrafos (línea en blanco), en cada elemento de lista, fila de tabla, encabezado o línea de un bloque de código.
 - No se usan dos espacios finales ni `\` para forzar saltos, salvo que haya una razón de contenido que se documente.
 - Al editar un fichero existente, se respeta esta convención y no se reajustan párrafos que no se han tocado, para que los diffs solo muestren cambios reales.
-- Esto **no** aplica al código: los comentarios y docstrings de Python respetan el límite de línea de `docs/reglas-codigo.md`, y el asunto de un commit tiene un máximo de 72 caracteres.
+- Esto **no** aplica al código: los comentarios y docstrings de Python respetan el límite de línea de `docs/coding-standards.md`, y el asunto de un commit tiene un máximo de 72 caracteres.
 
 ## Reglas importadas
 
-@docs/reglas-codigo.md @docs/flujo-git.md
+@docs/coding-standards.md @docs/git-workflow.md
 
 ## Bucle de trabajo por unidad (obligatorio, en este orden)
 
-0. Verificar/actualizar `docs/referencia-databricks.md` para la fase (`databricks-researcher`).
-1. Revisar el código de la fase con el agente `code-reviewer` (prompt en `docs/prompts/revision-codigo.md`). El profesor valida el informe.
+0. Verificar/actualizar `docs/databricks-reference.md` para la fase (`databricks-researcher`).
+1. Revisar el código de la fase con el agente `code-reviewer` (prompt en `docs/prompts/code-review.md`). El profesor valida el informe.
 2. Aplicar las mejoras en `code/` en una rama, con commits pequeños y descriptivos.
-3. Registrar hallazgos y decisiones en `docs/revisiones/fase-X.md`.
+3. Registrar hallazgos y decisiones en `docs/reviews/phase-X.md`.
 4. Declarar los fragmentos en `slides/snippets.yaml` y extraerlos (`python slides/scripts/extract_snippets.py`).
 5. Escribir los vídeos de la unidad (`slide-author`).
 6. Revisar coherencia, duración y alineación (`slide-reviewer`).
 7. Generar el cuestionario de cada semana (`quiz-writer`).
-8. Actualizar `docs/trazabilidad.md`.
+8. Actualizar `docs/traceability.md`.
 
 No avances de paso sin dejar registrado el anterior.
 
@@ -82,7 +82,7 @@ No avances de paso sin dejar registrado el anterior.
 
 - Las diapositivas **nunca** copian código a mano: lo extraen de `code/` según `slides/snippets.yaml` (por símbolo o por anclas). El código público NO lleva marcadores ni comentarios pensados para las diapositivas.
 - Cualquier cambio en un fichero mostrado exige regenerar los snippets y ejecutar `/sync-check` en el mismo turno.
-- Si renombras un fichero, función, tabla o parámetro que aparece en un vídeo, actualiza el vídeo, `docs/trazabilidad.md` y el cuestionario.
+- Si renombras un fichero, función, tabla o parámetro que aparece en un vídeo, actualiza el vídeo, `docs/traceability.md` y el cuestionario.
 - Si algo no puede mantenerse sincronizado, dilo explícitamente.
 - Cambios de texto, analogías o maquetación en `slides/` no tocan `code/`.
 
@@ -101,7 +101,7 @@ Todos los commits y pull requests salen **a nombre del profesor**, con la identi
 
 - Nunca añadas atribución al agente: ni `Co-Authored-By`, ni "Generated with Claude Code", ni emojis o firmas equivalentes, ni en el asunto, ni en el cuerpo, ni en los *trailers* de los commits o de los PR.
 - No cambies la identidad de Git (`git config user.name`, `user.email`) ni uses `--author` o `--reset-author`.
-- Los mensajes siguen el formato de `docs/flujo-git.md` y no mencionan que los haya escrito un agente.
+- Los mensajes siguen el formato de `docs/git-workflow.md` y no mencionan que los haya escrito un agente.
 - Antes de dar un commit por terminado, comprueba con `git log -1 --format=%B` que no contiene ninguna atribución.
 
 ### Firma de los commits
@@ -117,7 +117,7 @@ Identidad visual heredada de https://github.com/alfaro96/programming-fundamental
 
 ## Autoactualización de criterios
 
-Si el profesor corrige el mismo criterio dos veces, propón añadirlo al `CLAUDE.md` del nivel adecuado antes de continuar y registra el motivo en `docs/decisiones-pedagogicas.md`. El profesor es el revisor final.
+Si el profesor corrige el mismo criterio dos veces, propón añadirlo al `CLAUDE.md` del nivel adecuado antes de continuar y registra el motivo en `docs/pedagogical-decisions.md`. El profesor es el revisor final.
 
 ## Honestidad
 

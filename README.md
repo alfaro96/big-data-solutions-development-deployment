@@ -9,13 +9,13 @@ Este repositorio es **privado**. Contiene lo que no debe ver el estudiantado: pr
 | Carpeta | Contenido | Visibilidad |
 |---|---|---|
 | `code/` | Proyecto Databricks | Visible para estudiantes solo en Databricks |
-| `slides/` | Vídeos reveal.js, cuestionarios, scripts | Privado |
+| `slides/` | Vídeos en Beamer (LaTeX), cuestionarios, scripts | Privado |
 | `docs/` | Plan docente, trazabilidad, revisiones, prompts | Privado |
 | `.claude/` | Agentes y comandos de Claude Code | Privado |
 
 ## Puesta en marcha
 
-Ver `docs/inicio.md` (creación del submódulo, instalación y primer uso).
+Ver `docs/getting-started.md` (creación del submódulo, instalación y primer uso).
 
 ## Comandos del agente
 
@@ -29,8 +29,8 @@ Ver `docs/inicio.md` (creación del submódulo, instalación y primer uso).
 
 ## Documentación
 
-- `docs/plan-docente.md`: mapa de 45 vídeos / 15 semanas.
-- `docs/trazabilidad.md`: vídeo → ficheros de `code/` → cuestionario.
-- `docs/referencia-databricks.md`: capacidades, límites y buenas prácticas de la plataforma.
-- `docs/decisiones-pedagogicas.md`: decisiones y su motivo.
-- `docs/reglas-codigo.md` y `docs/flujo-git.md`: reglas del código y de Git.
+- `docs/teaching-plan.md`: mapa de 45 vídeos / 15 semanas.
+- `docs/traceability.md`: vídeo → ficheros de `code/` → cuestionario.
+- `docs/databricks-reference.md`: capacidades, límites y buenas prácticas de la plataforma.
+- `docs/pedagogical-decisions.md`: decisiones y su motivo.
+- `docs/coding-standards.md` y `docs/git-workflow.md`: reglas del código y de Git.
