@@ -1,42 +1,77 @@
-# This is a Databricks asset bundle definition for credit_card_fraud.
-# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+# Declarative Automation Bundle (formerly Databricks Asset Bundle) of the credit card fraud
+# detection project.
+#
+# A bundle describes, as code, every Databricks resource of the project (pipelines, jobs,
+# dashboards, etc.) so that it can be versioned in Git, reviewed and deployed the same way to
+# every environment.
+#
+# Check the configuration and show the result: databricks bundle validate
+# Create or update the resources of a target: databricks bundle deploy -t dev
+# Run a deployed resource by its key: databricks bundle run medallion_pipeline
+# Permanently delete what a target deployed: databricks bundle destroy -t dev
+
 bundle:
+  # Bundle name. It is part of the deployment folder (${bundle.name}) and is the only required
+  # setting of this section.
   name: credit_card_fraud
+  # Identifier that Databricks uses internally to recognize this bundle. It is generated once,
+  # when the bundle is created, and must not be copied to another bundle or changed.
   uuid: d3626835-71fa-4e8e-99cd-ad4824f3c959
 
+# Extra configuration files merged into this one, as globs relative to this file. Each resource
+# lives in its own file under resources/, which keeps this file short and the resources easy to
+# review one by one.
 include:
   - resources/*.yml
-  - resources/*/*.yml
 
-# Variable declarations. These variables are assigned in the dev/prod targets below.
+# Variables are values that change between targets. Resources read them as ${var.<name>}, so the
+# same definition deploys to different places. Each target below sets them; they can also be
+# overridden at deploy time with --var="<name>=<value>" or a BUNDLE_VAR_<name> environment
+# variable, which take precedence over the target values.
 variables:
   catalog:
-    description: The catalog to use
+    description: Unity Catalog catalog that holds the project schema.
   schema:
-    description: The schema to use
+    description: Schema for every table, volume and model of the project.
 
+# A target is an environment the bundle can be deployed to. Free Edition has a single workspace,
+# so here the targets are separated by schema. The workspace host is not set here: the CLI takes
+# it from the authentication profile (databricks auth login), so the file works for anyone.
 targets:
+  # Environment for developing and testing changes.
   dev:
-    # The default target uses 'mode: development' to create a development copy.
-    # - Deployed resources get prefixed with '[dev my_user_name]'
-    # - Any job schedules and triggers are paused by default.
-    # See also https://docs.databricks.com/dev-tools/bundles/deployment-modes.html.
+    # Development mode makes each deployment a personal copy: resources get the "[dev <user>]"
+    # prefix and a dev tag, schedules and triggers are paused, pipelines run in development mode
+    # and the deployment lock is disabled, so several people can work at the same time.
     mode: development
+    # Target used when a command does not pass -t, so "databricks bundle deploy" deploys to dev.
     default: true
-    workspace:
-      host: https://dbc-8f4f65e6-359f.cloud.databricks.com
     variables:
       catalog: workspace
-      schema: ${workspace.current_user.short_name}
+      # The schema every notebook, the dashboard and the alerts read from.
+      schema: credit_card_fraud
+
+  # Environment that holds the version in use. Deploy to it explicitly with -t prod.
   prod:
+    # Production mode adds safety checks before deploying: pipelines cannot be in development
+    # mode and, without a service principal, run_as and permissions must be set. Schedules run
+    # as defined, without the pause of development mode.
     mode: production
     workspace:
-      host: https://dbc-8f4f65e6-359f.cloud.databricks.com
-      # We explicitly deploy to /Workspace/Users/juancarlos.alfaro@uclm.es to make sure we only have a single copy.
-      root_path: /Workspace/Users/juancarlos.alfaro@uclm.es/.bundle/${bundle.name}/${bundle.target}
+      # Fixed deployment folder, so there is a single production copy of the bundle. It is the
+      # same path as the default one, written out so that the decision is explicit.
+      root_path: "/Workspace/Users/${workspace.current_user.userName}/.bundle/\
+        ${bundle.name}/${bundle.target}"
     variables:
       catalog: workspace
       schema: prod
+    # Identity that runs the jobs and pipelines of this target. Databricks recommends a service
+    # principal for production; Free Edition does not document them, so the deploying user runs
+    # them. A user who is not a workspace admin can only set their own identity here.
+    run_as:
+      user_name: ${workspace.current_user.userName}
+    # Who can access the deployed resources. Allowed levels here: CAN_VIEW, CAN_RUN and
+    # CAN_MANAGE. Add an entry per user or group that needs access.
     permissions:
-      - user_name: juancarlos.alfaro@uclm.es
+      - user_name: ${workspace.current_user.userName}
         level: CAN_MANAGE

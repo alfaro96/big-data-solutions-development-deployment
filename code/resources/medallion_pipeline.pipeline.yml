@@ -1,0 +1,28 @@
+# Medallion pipeline (bronze, silver, gold) that feeds the feature tables.
+#
+# It is a Lakeflow Spark Declarative Pipeline: the source files declare which tables to build and
+# from what, and Databricks works out the order, runs them and keeps them up to date. The bundle
+# includes this file from databricks.yml.
+
+resources:
+  pipelines:
+    # Key of the resource inside the bundle, used by commands such as
+    # databricks bundle run medallion_pipeline.
+    medallion_pipeline:
+      # Name shown in the workspace. Development mode adds the "[dev <user>]" prefix.
+      name: medallion_pipeline
+      # Unity Catalog catalog and schema where the pipeline publishes its tables. They come from
+      # the bundle variables, so each target writes to its own schema.
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      # Run on serverless compute, the only compute available in Free Edition.
+      serverless: true
+      # Root folder of the pipeline source code. It is added to sys.path while the pipeline runs,
+      # so the sources can import the rules/ package.
+      root_path: ../src/medallion_pipeline
+
+      # Source files of the pipeline. The glob takes every file under transformations/, so a new
+      # bronze, silver or gold file is picked up without editing this configuration.
+      libraries:
+        - glob:
+            include: ../src/medallion_pipeline/transformations/**
