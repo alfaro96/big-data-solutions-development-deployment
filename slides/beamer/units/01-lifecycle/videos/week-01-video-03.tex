@@ -1,0 +1,180 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{Roles, artefactos y entregables}
+\subtitle{Semana 1 · Vídeo 3}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola de nuevo. Este es el tercer vídeo y cierra la primera semana. Ya sabes por qué fallan los proyectos y qué fases recorre una solución. Ahora toca hablar de las personas que hacen ese trabajo y de lo que se entregan entre ellas.}
+
+\begin{frame}{Dónde estamos}
+  \recap{Las fases del ciclo de vida y por qué se vuelve atrás entre ellas.}
+  \guidingquestion{¿Quién produce qué en cada fase y cómo se pasa el testigo?}
+  \note{[1 min] En el vídeo anterior viste las fases del ciclo de vida y por qué se vuelve atrás entre ellas. Pero una fase no se hace sola: la hace alguien, y lo que produce lo usa otra persona en la fase siguiente. Por eso la pregunta que guía este vídeo es esta: ¿quién produce qué en cada fase y cómo se pasa el testigo? Guárdala; al final la respondemos con tres ideas.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{Los roles}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] Tres bloques. Primero, quién: los roles. Después, qué se entregan: los artefactos. Y por último, cuándo está terminado cada uno. Empezamos por los roles.}
+\end{frame}
+
+\begin{frame}{Un cambio razonable rompió el trabajo de otro equipo}{Bloque 1 · Situación}
+  \eventcalendar[1]{1}{6/{Ciencia de datos renombra una columna}/ok, 7/{La carga de datos de ingeniería falla}/warn, 10/{Nadie sabe quién debía aprobar el cambio}/error}
+  \keyidea<4->{El problema no fue técnico: \hl{no estaba claro quién decidía}.}
+  \note{[2 min] Es un escenario ilustrativo, construido para el curso. Todos trabajan sobre el mismo notebook. El lunes, ciencia de datos renombra una columna; para quien lo hace, es un cambio razonable. Clic: el martes falla la carga de datos de ingeniería, que dependía del nombre antiguo. Clic: el viernes siguen discutiendo, porque nadie sabe quién debía aprobar el cambio. Clic: fíjate en esto. El problema no fue técnico. Sin roles ni responsables, un fallo pequeño se convierte en una discusión entre equipos.}
+\end{frame}
+
+\begin{frame}{¿Quién decide?}
+  \pauseprompt{¿Qué rol debería haber decidido ese cambio?}
+  \note{[0,5 min] Para el vídeo un momento: ¿qué rol debería haber decidido ese cambio de columna? Piensa de quién es la tabla que se rompió. Cuando lo tengas, sigue.}
+\end{frame}
+
+\begin{frame}{Cinco roles se reparten las responsabilidades}{Bloque 1 · Por qué}
+  \vspace{0.8em}
+  \begin{pictorow}{5}
+    \pictoitem{person}{Negocio}{Define el problema, la métrica de valor y el criterio de éxito.}
+    \pictoitem<2->{person}{Ingeniería de datos}{Ingesta, calidad y tablas por capa.}
+    \pictoitem<3->{person}{Ciencia de datos}{\textit{Features}, modelos y experimentos.}
+    \pictoitem<4->{person}{Ingeniería de ML}{Automatiza entrenamiento, despliegue y monitorización (MLOps).}
+    \pictoitem<5->{person}{Plataforma y gobierno}{Permisos, catálogo de datos, costes y cumplimiento.}
+  \end{pictorow}
+  \keyidea<6->{El cambio de la columna lo acuerdan ciencia e ingeniería de datos: \hl{la tabla es de ingeniería}.}
+  \note{[2 min] Estos son cinco roles habituales. Ojo: son responsabilidades, no personas. En un equipo pequeño, una misma persona cubre varios. Negocio define el problema, la métrica de valor y el criterio de éxito. Clic: ingeniería de datos se ocupa de la ingesta, de la calidad y de las tablas por capa. Clic: ciencia de datos construye las \textit{features}, los modelos y los experimentos. Clic: ingeniería de ML automatiza el entrenamiento, el despliegue y la monitorización; es lo que se llama MLOps. Clic: plataforma y gobierno gestiona permisos, catálogo de datos, costes y cumplimiento. Clic: y la respuesta a la pausa. El cambio de la columna lo acuerdan ciencia e ingeniería de datos, porque la tabla es de ingeniería. Quien es dueño de la tabla aprueba el cambio.}
+\end{frame}
+
+\begin{frame}{El reparto de roles depende del tamaño del equipo}{Bloque 1 · Alternativas}
+  \begin{alternatives}{l X X}
+    & \textcolor{bigdataHeading}{Perfiles en T (pocos, polivalentes)} & \textcolor{bigdataHeading}{Especialistas por rol} \\ \headrule
+    Coordinación & Sencilla & Necesita interfaces claras \\ \rowrule
+    Profundidad técnica & Limitada & Alta \\ \rowrule
+    Riesgo & Dependencia de pocas personas & Cuellos de botella entre equipos \\ \rowrule
+    Encaja en & Equipos pequeños, primeras versiones & Equipos grandes, varios modelos
+  \end{alternatives}
+  \keyidea<2->{En ambos casos, \hl{cada artefacto tiene un dueño}.}
+  \note{[1 min] ¿Cómo se reparten esos roles? Hay dos extremos. Con perfiles en T, pocas personas polivalentes: la coordinación es sencilla, pero dependes de pocas personas. Con especialistas por rol ganas profundidad técnica, pero necesitas interfaces claras y aparecen cuellos de botella. No hay una respuesta única: depende del tamaño del equipo y de la madurez del producto. Clic: lo que no cambia es que cada artefacto tiene un dueño.}
+\end{frame}
+
+\begin{frame}
+  \statement{Un rol es \hl{una responsabilidad con dueño}, aunque una persona tenga varios.}
+  \note{[0,5 min] Primera idea del vídeo: un rol es una responsabilidad con dueño, aunque una persona tenga varios. Y si cada pieza tiene dueño, la siguiente pregunta es qué piezas se entregan.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Los artefactos}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segundo bloque: lo que se entregan los roles entre sí.}
+\end{frame}
+
+\begin{frame}{Un CSV adjunto no basta para desplegar}{Bloque 2 · Situación}
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.6em,
+    every node/.append style={text width=10em, minimum height=6em},
+  ]
+    \node[flow box] (delivery) {{\usebeamerfont{card title}La entrega}\\[0.3em]Un fichero CSV y un modelo serializado, adjuntos a un correo.};
+    \node[flow box=warn, right=of delivery, visible on=<2->] (doubt) {{\usebeamerfont{card title}La duda}\\[0.3em]¿Con qué datos se entrenó? ¿Qué versión del código?};
+    \node[flow box=error, right=of doubt, visible on=<3->] (outcome) {{\usebeamerfont{card title}El resultado}\\[0.3em]Producción no reproduce las métricas y nadie sabe por qué.};
+    \draw[flow arrow, visible on=<2->] (delivery) -- (doubt);
+    \draw[flow arrow, visible on=<3->] (doubt) -- (outcome);
+  \end{tikzpicture}
+  \note{[1,5 min] Otro escenario ilustrativo. Ciencia de datos termina el modelo y lo entrega así: un fichero CSV y un modelo serializado, adjuntos a un correo. Clic: el equipo de despliegue enseguida tiene dudas. ¿Con qué datos se entrenó? ¿Con qué versión del código? Clic: el resultado es que producción no reproduce las métricas, y nadie sabe por qué. Lo que se entregó no basta para reproducir ni para operar el modelo: falta saber de dónde salen los datos, con qué código y con qué parámetros.}
+\end{frame}
+
+\begin{frame}{¿Qué debía recibir?}
+  \pauseprompt{¿Qué debería haber recibido el equipo de despliegue?}
+  \note{[0,5 min] Para el vídeo: ¿qué debería haber recibido el equipo de despliegue? Piensa en las tres dudas que acabas de ver.}
+\end{frame}
+
+\begin{frame}{Los artefactos son la interfaz entre roles}{Bloque 2 · Por qué}
+  \begin{alternatives}{X l l}
+    \textcolor{bigdataHeading}{Artefacto} & \textcolor{bigdataHeading}{Lo produce} & \textcolor{bigdataHeading}{Lo usa} \\ \headrule
+    Documento de alcance y viabilidad & Negocio & Todos \\ \rowrule
+    Esquemas y contratos de datos & Ingeniería de datos & Ciencia de datos \\ \rowrule
+    Tablas por capa (bronce, plata, oro) & Ingeniería de datos & Ciencia de datos, ingeniería de ML \\ \rowrule
+    Experimentos y modelo registrado & Ciencia de datos & Ingeniería de ML \\ \rowrule
+    \textit{Pipeline} de inferencia & Ingeniería de ML & Negocio \\ \rowrule
+    Monitor y alertas & Ingeniería de ML & Negocio, ciencia de datos
+  \end{alternatives}
+  \keyidea<2->{Un artefacto \hl{versionado y con dueño} es un contrato entre roles.}
+  \note{[2 min] Cada fila de esta tabla es una entrega entre roles. Negocio produce el documento de alcance y viabilidad, y lo usan todos. Ingeniería de datos produce los esquemas y contratos de datos y las tablas por capa, bronce, plata y oro; los usan ciencia de datos e ingeniería de ML. Ciencia de datos entrega experimentos y un modelo registrado a ingeniería de ML. E ingeniería de ML entrega el \textit{pipeline} de inferencia, el monitor y las alertas. Vuelve a la situación: en lugar de un CSV y un fichero, el equipo de despliegue debía recibir un modelo registrado, con sus métricas, sus parámetros y el enlace a los datos y al código con que se entrenó. Clic: un artefacto versionado y con dueño es un contrato entre roles.}
+\end{frame}
+
+\begin{frame}{Los artefactos se entregan versionados y en un sitio común}{Bloque 2 · Decisión}
+  \decisionconsequence<2->[ok]{Entregar artefactos versionados en un sitio común}{Cualquiera puede saber qué se entregó, de dónde sale y quién responde}
+  \note{[0,5 min] La decisión correcta: entregar artefactos versionados en un sitio común. Clic: así cualquiera puede saber qué se entregó, de dónde sale y quién responde. Cómo se versiona cada artefacto lo vemos en el vídeo 4.}
+\end{frame}
+
+\begin{frame}
+  \statement{Los artefactos son \hl{la interfaz entre roles}: versionados y con dueño.}
+  \note{[0,5 min] Segunda idea: los artefactos son la interfaz entre roles, y por eso van versionados y con dueño.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{Cuándo está hecho}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Último bloque: cuándo se da un artefacto por terminado.}
+\end{frame}
+
+\begin{frame}{Tres roles, tres versiones de «hecho»}{Bloque 3 · Situación}
+  \begin{cards}{3}
+    \begin{card}{Para ciencia de datos}Tiene buenas métricas en el notebook.\end{card}
+    \begin{card}<2->[warn]{Para ingeniería de ML}No se puede ejecutar fuera del portátil de quien lo hizo.\end{card}
+    \begin{card}<3->[warn]{Para negocio}No se sabe si mejora la métrica que se acordó.\end{card}
+  \end{cards}
+  \keyidea<4->{«Hecho» significa cosas distintas para cada rol \hl{si no se acuerda antes}.}
+  \note{[1,5 min] Un último escenario ilustrativo. Alguien dice: «el modelo ya está hecho». Para ciencia de datos es verdad: tiene buenas métricas en el notebook. Clic: para ingeniería de ML no lo está, porque no se puede ejecutar fuera del portátil de quien lo hizo. Clic: y para negocio tampoco, porque no se sabe si mejora la métrica que se acordó. La misma frase, tres interpretaciones. Clic: «hecho» significa cosas distintas para cada rol si no se acuerda antes.}
+\end{frame}
+
+\begin{frame}{¿Cuándo está terminado?}
+  \pauseprompt{¿Qué condiciones pondrías para dar un modelo por terminado?}
+  \note{[0,5 min] Para el vídeo: ¿qué condiciones pondrías para dar un modelo por terminado? Intenta que sirvan a los tres roles a la vez.}
+\end{frame}
+
+\begin{frame}{Cada fase tiene su propio criterio de «hecho»}{Bloque 3 · Por qué}
+  \vspace{1em}
+  \begin{steps}{5}
+    \step{Alcance}{Métrica de negocio y criterio de éxito acordados.}
+    \step<2->{Datos}{Tablas con la calidad comprobada y documentadas.}
+    \step<3->{Modelado}{Experimento reproducible y modelo registrado con sus métricas.}
+    \step<4->{Despliegue}{Inferencia automática que se puede repetir sin duplicar resultados.}
+    \step<5->{Operación}{Monitor y alerta con un responsable que la recibe.}
+  \end{steps}
+  \keyidea<6->{En el proyecto, cada fase de \texttt{code/} termina con \hl{uno de estos artefactos}.}
+  \note{[2 min] La salida es fijar un criterio de «hecho» por fase, y fijarlo al empezar la fase, no al terminarla. En el alcance, la fase está hecha cuando la métrica de negocio y el criterio de éxito están acordados. Clic: en datos, cuando las tablas tienen la calidad comprobada y están documentadas. Clic: en modelado, cuando el experimento es reproducible y el modelo está registrado con sus métricas. Clic: en despliegue, cuando la inferencia es automática y se puede repetir sin duplicar resultados. Clic: en operación, cuando hay un monitor y una alerta con un responsable que la recibe. Clic: en el proyecto del curso, cada fase de \texttt{code/} termina con uno de estos artefactos y cumple su criterio.}
+\end{frame}
+
+\begin{frame}{Un notebook no es el producto}{Bloque 3 · Decisión}
+  \decisionconsequence<2->[error]{Entregar un notebook como si fuera el producto}{Nadie más puede reproducirlo, ejecutarlo ni operarlo}
+  \note{[0,5 min] El error típico de esta unidad: entregar un notebook como si fuera el producto. Clic: la consecuencia es que nadie más puede reproducirlo, ejecutarlo ni operarlo. El notebook es una herramienta para explorar, no el producto.}
+\end{frame}
+
+\begin{frame}
+  \statement{«Hecho» es \hl{un criterio por fase}, acordado antes de empezarla.}
+  \note{[0,5 min] Tercera idea: «hecho» es un criterio por fase, acordado antes de empezarla.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \begin{numbered}
+    \numbereditem{Roles}{Un rol es una responsabilidad con dueño, aunque una persona tenga varios.}
+    \numbereditem<2->{Artefactos}{Los artefactos son la interfaz entre roles: versionados y con dueño.}
+    \numbereditem<3->{«Hecho»}{«Hecho» es un criterio por fase, acordado antes de empezarla.}
+  \end{numbered}
+  \note{[1 min] Volvamos a la pregunta del principio: ¿quién produce qué en cada fase y cómo se pasa el testigo? Tres respuestas. Un rol es una responsabilidad con dueño, aunque una persona tenga varios. Clic: los artefactos son la interfaz entre roles: versionados y con dueño. Clic: y «hecho» es un criterio por fase, acordado antes de empezarla. Dicho de otro modo: cada rol produce artefactos que otro usa, y el testigo se pasa cuando el artefacto cumple el criterio acordado.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \nextup{Dado un artefacto, ¿quién lo produce, quién lo usa y cuándo está terminado?}{Siguiente vídeo}{¿Cómo llegan esos artefactos de un notebook a producción?}
+  \note{[0,5 min] Para el cuestionario, practica esto: dado un artefacto, ¿quién lo produce, quién lo usa y cuándo está terminado? Y en el vídeo 4, que abre la segunda semana, vemos cómo llegan esos artefactos de un notebook a producción: MLOps.}
+\end{frame}
+
+\end{document}

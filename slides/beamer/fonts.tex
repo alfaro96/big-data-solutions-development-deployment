@@ -1,0 +1,67 @@
+% Inter for text (from the reference course) and DM Mono for code (the
+% monospaced font of the Databricks brand). Both ship in fonts/ with their OFL
+% license, because Tectonic does not fetch fonts.
+
+% % % % % % % % % % Families % % % % % % % % % %
+\setsansfont{Inter}[
+  Path = fonts/inter/,
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  ItalicFont = *-Italic,
+  BoldFont = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  FontFace = {sb}{n}{*-SemiBold},
+  FontFace = {sb}{it}{*-SemiBoldItalic},
+]
+% DM Mono has no bold: Medium stands in for it. It has no ligatures either,
+% so code shows exactly the characters students type.
+\setmonofont{DMMono}[
+  Path = fonts/dm-mono/,
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  ItalicFont = *-Italic,
+  BoldFont = *-Medium,
+  BoldItalicFont = *-MediumItalic,
+]
+
+% Headings use the semibold face (600); the cover and card titles, bold (700)
+\newcommand{\bigdatasemibold}{\fontseries{sb}\selectfont}
+
+% % % % % % % % % % Sizes % % % % % % % % % %
+% Relative to the 11 pt class size, keeping the proportions of the reference
+\setbeamerfont{normal text}{family = \sffamily}
+\setbeamerfont{frametitle}{size = \Large, series = \bigdatasemibold}
+\setbeamerfont{framesubtitle}{size = \normalsize, series = \bigdatasemibold}
+\setbeamerfont{page number in head/foot}{size = \scriptsize, series = \bigdatasemibold}
+
+% Cover
+\setbeamerfont{cover course}{size = \Large, series = \bfseries}
+\setbeamerfont{title}{size = \LARGE, series = \bfseries}
+\setbeamerfont{cover video}{size = \Large, series = \bigdatasemibold}
+\setbeamerfont{subtitle}{size = \normalsize, series = \bigdatasemibold}
+\setbeamerfont{author}{size = \small, series = \bfseries}
+\setbeamerfont{institute}{size = \normalsize, series = \bfseries}
+
+% Agenda
+\setbeamerfont{section in toc}{size = \normalsize}
+\setbeamerfont{agenda number}{size = \Large, series = \bfseries}
+
+% Components: smaller than the body text, as in the reference
+\setbeamerfont{key idea}{size = \small}
+\setbeamerfont{card}{size = \footnotesize}
+\setbeamerfont{card title}{size = \small, series = \bfseries}
+\setbeamerfont{flow}{size = \small}
+\setbeamerfont{table}{size = \footnotesize}
+% Code one step smaller: about 85 characters per line, as code/ is written
+\setbeamerfont{code}{family = \ttfamily, size = \scriptsize}
+\setbeamerfont{code source}{family = \ttfamily, size = \tiny}
+\setbeamerfont{prompt label}{size = \small, series = \bigdatasemibold}
+\setbeamerfont{prompt}{size = \Large, series = \bigdatasemibold}
+\setbeamerfont{statement}{size = \LARGE, series = \bigdatasemibold}
+\setbeamerfont{big figure}{size = \Huge, series = \bfseries}
+\setbeamerfont{step number}{size = \Huge, series = \bfseries}
+\setbeamerfont{contrast}{size = \normalsize}
+\setbeamerfont{quote}{size = \Large, series = \bigdatasemibold}
+\setbeamerfont{recap}{size = \small}
+\setbeamerfont{calendar}{size = \scriptsize}
+\setbeamerfont{calendar month}{size = \footnotesize, series = \bigdatasemibold}

@@ -2,9 +2,15 @@
 """Extract code snippets for the slides from the public project in ``code/``.
 
 The manifest ``slides/snippets.yaml`` declares what to extract, so the public
-code never carries slide-related markers. Output goes to ``slides/snippets/``
-together with a lock file recording the hash of every snippet and the last
-commit that touched ``code/``.
+code never carries slide-related markers. Output goes to ``slides/snippets/``:
+each snippet as plain text (``<id>.<ext>``), as Pygments LaTeX token markup
+(``<id>.tex``) and with the path of its source file (``<id>.source.tex``); the
+Pygments macros that read the markup; and a lock file recording the hash of
+every snippet and the last commit that touched ``code/``.
+
+Tokenizing happens here rather than at compile time (``minted``), so the
+slides build without shell escape. The markup carries no colors: the Beamer
+theme maps token types to the course palette.
 
 Usage:
     python slides/scripts/extract_snippets.py           # regenerate snippets
@@ -21,14 +27,35 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import ClassVar
 
 import yaml
+from pygments import highlight
+from pygments.formatters import LatexFormatter
+from pygments.lexers import get_lexer_for_filename
+from pygments.style import Style
+from pygments.util import ClassNotFound
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CODE_DIR = REPO_ROOT / "code"
 MANIFEST_PATH = REPO_ROOT / "slides" / "snippets.yaml"
 OUTPUT_DIR = REPO_ROOT / "slides" / "snippets"
 LOCK_PATH = OUTPUT_DIR / ".lock.json"
+STYLE_PATH = OUTPUT_DIR / "pygments-style.tex"
+SOURCE_SUFFIX = ".source.tex"
+KEPT_FILES = {".gitkeep", LOCK_PATH.name}
+LATEX_SPECIALS = {char: f"\\{char}" for char in "#$%&_{}"}
+
+
+class _UncoloredStyle(Style):
+    """Pygments style with no colors: the theme styles each token type."""
+
+    styles: ClassVar[dict] = {}
+
+
+# Bare token markup: the slides wrap it in fvextra's \VerbatimInput, which
+# adds the options of each frame, such as the highlighted lines.
+FORMATTER = LatexFormatter(style=_UncoloredStyle, nowrap=True)
 
 
 class SnippetError(Exception):
@@ -91,6 +118,20 @@ def extract(entry: dict) -> str:
     return "\n".join(_dedent(selected)) + "\n"
 
 
+def render(text: str, file_name: str) -> str:
+    """Return the snippet highlighted as LaTeX, with the lexer of its file."""
+    try:
+        lexer = get_lexer_for_filename(file_name, stripnl=False)
+    except ClassNotFound as error:
+        raise SnippetError(f"no Pygments lexer for '{file_name}'") from error
+    return highlight(text, lexer, FORMATTER)
+
+
+def source_label(file_name: str) -> str:
+    """Return the path of a snippet's source file, escaped for LaTeX."""
+    return "".join(LATEX_SPECIALS.get(char, char) for char in file_name) + "\n"
+
+
 def _code_commit() -> str:
     result = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "log", "-1", "--format=%H", "--", "code"],
@@ -101,11 +142,12 @@ def _code_commit() -> str:
     return result.stdout.strip() if result.returncode == 0 else "unknown"
 
 
-def build() -> tuple[dict[str, str], dict[str, dict]]:
-    """Extract every snippet. Returns (id -> text, id -> metadata)."""
+def build() -> tuple[dict[str, str], dict[str, str], dict[str, dict]]:
+    """Extract every snippet. Returns (id -> text, id -> LaTeX, id -> metadata)."""
     manifest = yaml.safe_load(MANIFEST_PATH.read_text(encoding="utf-8")) or {}
     entries = manifest.get("snippets") or []
     texts: dict[str, str] = {}
+    rendered: dict[str, str] = {}
     meta: dict[str, dict] = {}
     errors: list[str] = []
     for entry in entries:
@@ -113,12 +155,16 @@ def build() -> tuple[dict[str, str], dict[str, dict]]:
         try:
             if not snippet_id or snippet_id in texts:
                 raise SnippetError("missing or duplicated 'id'")
+            suffix = Path(entry["file"]).suffix or ".txt"
+            if suffix == ".tex":
+                raise SnippetError(".tex sources clash with the highlighted output")
             text = extract(entry)
+            latex = render(text, entry["file"])
         except SnippetError as error:
             errors.append(f"[{snippet_id}] {error}")
             continue
-        suffix = Path(entry["file"]).suffix or ".txt"
         texts[snippet_id] = text
+        rendered[snippet_id] = latex
         meta[snippet_id] = {
             "file": entry["file"],
             "output": f"{snippet_id}{suffix}",
@@ -127,33 +173,47 @@ def build() -> tuple[dict[str, str], dict[str, dict]]:
     if errors:
         print("Extraction errors:", *errors, sep="\n  ", file=sys.stderr)
         sys.exit(2)
-    return texts, meta
+    return texts, rendered, meta
 
 
-def write(texts: dict[str, str], meta: dict[str, dict]) -> None:
+def write(texts: dict[str, str], rendered: dict[str, str], meta: dict[str, dict]) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     for old in OUTPUT_DIR.iterdir():
-        if old.name not in (".gitkeep", ".lock.json"):
+        if old.name not in KEPT_FILES:
             old.unlink()
     for snippet_id, text in texts.items():
         (OUTPUT_DIR / meta[snippet_id]["output"]).write_text(text, encoding="utf-8")
+        latex_path = OUTPUT_DIR / f"{snippet_id}.tex"
+        latex_path.write_text(rendered[snippet_id], encoding="utf-8")
+        source_path = OUTPUT_DIR / f"{snippet_id}{SOURCE_SUFFIX}"
+        source_path.write_text(source_label(meta[snippet_id]["file"]), encoding="utf-8")
+    STYLE_PATH.write_text(FORMATTER.get_style_defs() + "\n", encoding="utf-8")
     lock = {"code_commit": _code_commit(), "snippets": meta}
     LOCK_PATH.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {len(texts)} snippet(s) from code/@{lock['code_commit'][:8]}")
 
 
-def check(texts: dict[str, str], meta: dict[str, dict]) -> int:
+def check(texts: dict[str, str], rendered: dict[str, str], meta: dict[str, dict]) -> int:
     problems: list[str] = []
     lock = json.loads(LOCK_PATH.read_text()) if LOCK_PATH.exists() else {}
     locked = lock.get("snippets", {})
     for snippet_id, info in meta.items():
         on_disk = OUTPUT_DIR / info["output"]
+        latex_path = OUTPUT_DIR / f"{snippet_id}.tex"
+        source_path = OUTPUT_DIR / f"{snippet_id}{SOURCE_SUFFIX}"
         if snippet_id not in locked:
             problems.append(f"[{snippet_id}] declared but never extracted")
         elif not on_disk.exists() or on_disk.read_text() != texts[snippet_id]:
             problems.append(f"[{snippet_id}] out of sync with code/{info['file']}")
+        elif not latex_path.exists() or latex_path.read_text() != rendered[snippet_id]:
+            problems.append(f"[{snippet_id}] highlighting out of date (Pygments changed?)")
+        elif not source_path.exists() or source_path.read_text() != source_label(info["file"]):
+            problems.append(f"[{snippet_id}] source label missing or out of date")
     for snippet_id in set(locked) - set(meta):
         problems.append(f"[{snippet_id}] in lock but removed from the manifest")
+    style_defs = FORMATTER.get_style_defs() + "\n"
+    if meta and (not STYLE_PATH.exists() or STYLE_PATH.read_text() != style_defs):
+        problems.append(f"{STYLE_PATH.name} missing or out of date")
     if problems:
         print("Snippets out of sync:", *problems, sep="\n  ")
         print("Run: python slides/scripts/extract_snippets.py")
@@ -166,10 +226,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="verify only")
     args = parser.parse_args()
-    texts, meta = build()
+    texts, rendered, meta = build()
     if args.check:
-        return check(texts, meta)
-    write(texts, meta)
+        return check(texts, rendered, meta)
+    write(texts, rendered, meta)
     return 0
 
 

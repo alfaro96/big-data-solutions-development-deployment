@@ -1,43 +1,76 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>Semana WW · Vídeo VV · Título</title>
-  <!-- El tema real se hereda de ../theme/ (pendiente de extraer de la referencia) -->
-  <link rel="stylesheet" href="/node_modules/reveal.js/dist/reveal.css">
-  <link rel="stylesheet" href="/theme/theme.css">
-</head>
-<body>
-<div class="reveal"><div class="slides">
+% Plantilla de vídeo con la estructura validada (slides/CLAUDE.md): apertura,
+% tres bloques que terminan en su frase clave y cierre. Se copia a
+% beamer/units/<unidad>/videos/ y se compila con slides/scripts/build_slides.py.
+% Componentes: slides/beamer/README.md. Modelo: units/01-lifecycle, vídeo 1.
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
 
-  <section>
-    <h2>Pregunta guía</h2>
-    <p>(¿Qué decisión de ingeniería resuelve este vídeo?)</p>
-    <aside class="notes">Objetivo, enlace con el vídeo anterior. ~1 min.</aside>
-  </section>
+\title{Título del vídeo}
+\subtitle{Semana S · Vídeo V}
 
-  <section>
-    <h2>Problema real</h2>
-    <aside class="notes">Fallo en producción o escenario. ~3 min.</aside>
-  </section>
+\begin{document}
 
-  <section>
-    <h2>Código del proyecto</h2>
-    <p><code>ruta/del/fichero.py</code> · fase X</p>
-    <!-- Incluir el contenido de slides/snippets/<id>.<ext>, nunca copiarlo a mano -->
-    <aside class="notes">Qué decisión demuestra este código. ~3 min.</aside>
-  </section>
+% % % % % % % % % % Apertura (1-2 min) % % % % % % % % % %
+\coverframe{[0,5 min] Lo que dirás sobre la portada: de qué va el vídeo.}
 
-  <section>
-    <h2>Resumen y siguiente vídeo</h2>
-    <aside class="notes">Cierre y pregunta que prepara el cuestionario. ~1 min.</aside>
-  </section>
+\begin{frame}{Dónde estamos}
+  \guidingquestion{¿Qué decisión de ingeniería resuelve este vídeo?}
+  \note{[1 min] El vídeo anterior en una frase y la pregunta guía, que se deja abierta hasta el cierre.}
+\end{frame}
 
-</div></div>
-<script type="module">
-  import Reveal from 'reveal.js';
-  import RevealNotes from 'reveal.js/plugin/notes/notes.esm.js';
-  Reveal.initialize({ hash: true, plugins: [RevealNotes] });
-</script>
-</body>
-</html>
+% % % % % % % % % % Bloque 1 (5-6 min) % % % % % % % % % %
+\section{Primer bloque}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] Los tres bloques del vídeo.}
+\end{frame}
+
+% Títulos que afirman la idea, no que nombran el tema
+\begin{frame}{Lo que pasó, dicho en una frase}{Bloque 1 · Situación}
+  \keyidea<2->{Lo que enseña el fallo, con \hl{las palabras clave} en color.}
+  \note{[2 min] El escenario, narrado. Clic: la idea que deja.}
+\end{frame}
+
+\begin{frame}{¿Qué harías?}
+  \pauseprompt{La pregunta que hay que pensar antes de seguir.}
+  \note{[0,5 min] Para el vídeo y piensa la respuesta.}
+\end{frame}
+
+% Código: siempre desde slides/snippets/ (snippets.yaml), nunca copiado a mano
+\begin{frame}{Lo que demuestra el código}{Bloque 1 · Fase X · Capa}
+  \snippetsteps{<id>}{2-3|5}
+  \note{[2 min] Qué decisión demuestra el código. Clic: el primer grupo de líneas. Clic: el segundo.}
+\end{frame}
+
+\begin{frame}{La decisión y su consecuencia}{Bloque 1 · Decisión}
+  \decisionconsequence<2->[error]{La decisión equivocada}{Lo que provoca}
+  \note{[0,5 min] La decisión. Clic: su consecuencia.}
+\end{frame}
+
+\begin{frame}
+  \statement{La tesis del bloque en una frase, con \hl{su núcleo} en color.}
+  \note{[0,5 min] La frase clave, leída tal cual.}
+\end{frame}
+
+% Bloques 2 y 3: la misma secuencia, cada uno tras su \section y su agenda.
+
+% % % % % % % % % % Cierre (1-2 min) % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \begin{cards}{3}
+    \begin{card}{Bloque 1}Su frase clave, literal.\end{card}
+    \begin{card}<2->{Bloque 2}Su frase clave, literal.\end{card}
+    \begin{card}<3->{Bloque 3}Su frase clave, literal.\end{card}
+  \end{cards}
+  \note{[1 min] La respuesta a la pregunta guía con las tres frases clave. Clic: la segunda. Clic: la tercera.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \begin{cards}{2}
+    \begin{card}{Piensa}La pregunta que prepara el cuestionario.\end{card}
+    \begin{card}{Siguiente vídeo}La pregunta que abre el siguiente vídeo.\end{card}
+  \end{cards}
+  \note{[0,5 min] La pregunta del cuestionario y el enlace con el siguiente vídeo.}
+\end{frame}
+
+\end{document}

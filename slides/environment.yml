@@ -1,0 +1,12 @@
+# Tools to build the slides: Tectonic compiles the Beamer videos, and the
+# Python scripts of slides/scripts/ extract and highlight the code snippets.
+#   micromamba create -f slides/environment.yml
+#   micromamba install -n <existing env> -f slides/environment.yml
+name: slides
+channels:
+  - conda-forge
+dependencies:
+  - tectonic>=0.17
+  - python>=3.12
+  - pyyaml
+  - pygments

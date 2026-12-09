@@ -1,0 +1,193 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{MLOps: de notebook a producción}
+\subtitle{Semana 2 · Vídeo 4}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola de nuevo. Con este vídeo empieza la segunda semana. Hablamos de MLOps: qué hace falta para pasar de un notebook que funciona a un sistema en producción.}
+
+\begin{frame}{Dónde estamos}
+  \recap{Los roles de un proyecto y los artefactos versionados que usan como interfaz.}
+  \vspace{1.5em}
+  \guidingquestion{¿Qué le falta a un notebook que funciona para ser un sistema en producción?}
+  \note{[1 min] En el vídeo anterior viste los roles de un proyecto y los artefactos versionados que usan como interfaz entre ellos. Hoy das el paso siguiente: cómo llegan esos artefactos a producción y cómo se mantienen allí. Y esta es la pregunta que guía el vídeo: ¿qué le falta a un notebook que funciona para ser un sistema en producción? No la respondas todavía. Al final del vídeo tendrás tres respuestas, una por bloque.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{Qué automatizar primero}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] El vídeo tiene tres bloques: qué automatizar primero, por qué hay que versionarlo todo y cómo se despliega como código. Empezamos por la automatización.}
+\end{frame}
+
+\begin{frame}{Solo una persona sabe reentrenarlo}{Bloque 1 · Situación}
+  \incidenttimeline[1]{Mes 1/{Modelo en producción, entrenado a mano}/ok, Mes 4/{Hay que reentrenar y quien sabe hacerlo no está}/warn, Mes 5/{El modelo sigue degradándose}/error}
+  \keyidea<4->{El proceso dependía de \hl{una persona}, no de un sistema.}
+  \note{[2 min] Es un escenario ilustrativo, construido para el curso. En el mes 1 el modelo llega a producción. Lo ha entrenado a mano una persona del equipo, y funciona. Entrenar a mano funciona la primera vez; el problema llega cuando hay que repetirlo. Clic: en el mes 4 hay que reentrenar. Recuerda el vídeo 1: los modelos se degradan, porque los datos cambian. Pero la única persona que sabe hacerlo no está. Clic: en el mes 5 nadie lo ha reentrenado y el modelo sigue degradándose. Clic: fíjate en la causa. El proceso dependía de una persona, no de un sistema.}
+\end{frame}
+
+\begin{frame}{¿Qué automatizarías?}
+  \pauseprompt{¿Qué parte de este proceso automatizarías primero?}
+  \note{[0,5 min] Para el vídeo un momento y piénsalo: ¿qué parte de este proceso automatizarías primero? Anota tu respuesta y sigue.}
+\end{frame}
+
+\begin{frame}{Cada nivel de madurez automatiza un paso más}{Bloque 1 · Por qué}
+  \vspace{1em}
+  \begin{steps}[0]{3}
+    \step[warn]{Proceso manual}{Cada paso es manual: análisis, preparación, entrenamiento y validación.}
+    \step<2->{\textit{Pipeline} de ML automatizado}{El entrenamiento se automatiza para reentrenar de forma continua.}
+    \step<3->[ok]{CI/CD automatizado}{Los propios \textit{pipelines} se prueban y despliegan automáticamente.}
+  \end{steps}
+  \vspace{1em}
+  \source{Google Cloud, \textit{MLOps: Continuous delivery and automation pipelines in machine learning}.}
+  \note{[2 min] Para ordenar la respuesta usamos los tres niveles de madurez de la guía de MLOps de Google. En el nivel 0 todo es manual: el análisis, la preparación de los datos, el entrenamiento y la validación. Es justo la situación que acabas de ver. Clic: en el nivel 1 el entrenamiento es un \textit{pipeline} que se ejecuta solo. Así el modelo se puede reentrenar de forma continua, sin esperar a nadie. Clic: en el nivel 2, además, los cambios en esos \textit{pipelines} pasan por integración y entrega continuas: se prueban y se despliegan automáticamente. Una advertencia: no hace falta llegar al nivel 2 desde el principio. Lo importante es saber por dónde empezar.}
+\end{frame}
+
+\begin{frame}{Primero se automatiza el entrenamiento}{Bloque 1 · Decisión}
+  \decisionconsequence<2->[ok]{Automatizar primero el entrenamiento, con un reentrenamiento programado}{El modelo se mantiene sin depender de una persona}
+  \source{Databricks, \textit{MLOps workflows on Databricks}: «Databricks recommends beginning with scheduled, periodic retraining and moving to triggered retraining when needed».}
+  \note{[0,5 min] La decisión correcta es automatizar primero el entrenamiento, con un reentrenamiento programado. Clic: así el modelo se mantiene sin depender de una persona. Es lo que recomienda Databricks: empezar por un reentrenamiento periódico y pasar a uno disparado por eventos cuando haga falta.}
+\end{frame}
+
+\begin{frame}
+  \statement{Lo primero que se automatiza es el entrenamiento, para \hl{no depender de una persona}.}
+  \note{[0,5 min] Primera respuesta a la pregunta del vídeo: lo primero que se automatiza es el entrenamiento, para no depender de una persona.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Versionar todo}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segundo bloque: para reproducir un modelo, tienes que poder volver a sus ingredientes.}
+\end{frame}
+
+\begin{frame}{Nadie sabe con qué se entrenó el modelo}{Bloque 2 · Situación}
+  \begin{numbered}
+    \numbereditem[warn]{El código}{El notebook se modificó después de entrenar.}
+    \numbereditem<2->[warn]{Los datos}{La tabla de entrenamiento se ha sobrescrito.}
+    \numbereditem<3->[error]{El modelo}{Un fichero llamado \texttt{modelo\_final\_v2}.}
+  \end{numbered}
+  \keyidea<4->{Sin versiones, un resultado \hl{no se puede reproducir} ni explicar.}
+  \note{[1,5 min] Otro escenario ilustrativo. Hay una auditoría, o un incidente, y te piden explicar por qué el modelo tomó una decisión hace tres meses. Vas a buscar el código: el notebook se modificó después de entrenar. Clic: buscas los datos: la tabla de entrenamiento se ha sobrescrito. Clic: y el modelo es un fichero llamado «modelo final v2». Nadie sabe qué versión es. Clic: sin versiones, un resultado no se puede reproducir ni explicar.}
+\end{frame}
+
+\begin{frame}{¿Qué versionarías?}
+  \pauseprompt{¿Qué tres cosas hay que versionar para poder reproducir un modelo?}
+  \note{[0,5 min] Para el vídeo otra vez: ¿qué tres cosas hay que versionar para poder reproducir un modelo? La situación te da una pista.}
+\end{frame}
+
+\begin{frame}{Cada ingrediente se versiona con su herramienta}{Bloque 2 · Por qué}
+  \vspace{0.8em}
+  \begin{pictorow}{3}
+    \pictoitem{document}{Código}{Git: cada cambio, con autor, motivo y revisión.}
+    \pictoitem<2->{database}{Datos}{Historial de las tablas Delta: se consulta cualquier versión retenida (\textit{time travel}).}
+    \pictoitem<3->{model}{Modelo}{Registro en Unity Catalog con MLflow: versiones, alias como \textit{Champion} y linaje.}
+  \end{pictorow}
+  \source{Databricks, \textit{Work with table history} y \textit{Manage model lifecycle in Unity Catalog}.}
+  \note{[1,5 min] Son los tres ingredientes de la situación: código, datos y modelo. El código se versiona con Git: cada cambio queda con su autor, su motivo y su revisión. Clic: los datos, con el historial de las tablas Delta, que permite consultar versiones anteriores de una tabla. Es lo que se llama \textit{time travel}. Clic: y el modelo, con su registro en Unity Catalog a través de MLflow. Allí los modelos no usan etapas, sino alias como \textit{Champion}, y la inferencia carga el modelo por su alias. Lo verás a fondo en las unidades 3 y 4.}
+\end{frame}
+
+\begin{frame}{El historial de Delta no es una copia de seguridad}{Bloque 2 · Decisión}
+  \vspace{1em}
+  \begin{figurerow}{2}
+    \bigfigure[warn]{30 días}{De historial de la tabla, por defecto.}
+    \bigfigure<2->[error]{7 días}{De ficheros eliminados: después, \texttt{VACUUM} los borra y la versión se pierde.}
+  \end{figurerow}
+  \keyidea<3->{«Don't use table history as a long-term backup»: el proyecto \hl{guarda el conjunto de entrenamiento} como tabla.}
+  \source{Databricks, \textit{Work with table history}.}
+  \note{[1 min] Ahora, un matiz importante. La decisión equivocada es confiar en el historial de la tabla para reproducir un entrenamiento antiguo. Por defecto se retienen 30 días de historial. Clic: y 7 días de ficheros eliminados, que es el umbral que usa \texttt{VACUUM}. Pasado ese plazo, los ficheros se borran y la versión se pierde. Clic: la documentación lo dice claro: el historial no es una copia de seguridad a largo plazo. Por eso el proyecto materializa el conjunto de entrenamiento en una tabla, en el notebook 05.}
+\end{frame}
+
+\begin{frame}
+  \statement{Reproducir un modelo exige \hl{versionar código, datos y modelo}.}
+  \note{[0,5 min] Segunda respuesta: reproducir un modelo exige versionar código, datos y modelo.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{Desplegar como código}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Último bloque: cómo se pasa de desarrollo a producción.}
+\end{frame}
+
+\begin{frame}{El paso a producción se hizo a mano}{Bloque 3 · Situación}
+  \vspace{1.5em}
+  \centering
+  \begin{tikzpicture}[every node/.append style={
+    text width=9.5em, minimum height=7.6em,
+  }]
+    \node[flow box] (development) {{\usebeamerfont{card title}Desarrollo}\\[0.3em] El modelo se entrena y se valida con una muestra de datos};
+    \begin{scope}[visible on=<2->]
+      \node[flow box=warn, right=of development] (handover) {{\usebeamerfont{card title}El paso}\\[0.3em] Se copia el modelo; el cálculo de \textit{features} se rehace aparte};
+      \draw[flow arrow] (development) -- (handover);
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \node[flow box=error, right=of handover] (production) {{\usebeamerfont{card title}Producción}\\[0.3em] Las métricas no coinciden y nadie puede repetir el despliegue};
+      \draw[flow arrow] (handover) -- (production);
+    \end{scope}
+  \end{tikzpicture}
+  \note{[1 min] Un último escenario ilustrativo. En desarrollo, el modelo se entrena y se valida con una muestra de datos. Clic: para llevarlo a producción, se copia el modelo y el cálculo de las \textit{features} se rehace aparte. Clic: en producción las métricas no coinciden, y nadie puede repetir el despliegue. El problema no es el modelo, sino cómo se ha llevado a producción: a mano, por partes y sin poder repetirlo.}
+\end{frame}
+
+\begin{frame}{¿Modelo o código?}
+  \pauseprompt{¿Se lleva a producción el modelo entrenado o el código que lo entrena?}
+  \note{[0,5 min] Para el vídeo y decide: ¿se lleva a producción el modelo entrenado o el código que lo entrena?}
+\end{frame}
+
+\begin{frame}{Se promociona el código, no el modelo}{Bloque 3 · Alternativas}
+  \begin{alternatives}{l X X}
+    & \textcolor{bigdataHeading}{Promocionar el código} & \textcolor{bigdataHeading}{Promocionar el modelo} \\ \headrule
+    Qué pasa de un entorno a otro & El código, revisado y probado & El modelo ya entrenado \\ \rowrule
+    Dónde se entrena & En cada entorno, con sus datos & En desarrollo \\ \rowrule
+    Reentrenamiento automático & Más seguro & Delicado \\ \rowrule
+    Cuándo & Opción recomendada & Entrenar es muy caro o hay un único \textit{workspace}
+  \end{alternatives}
+  \source{Databricks, \textit{Model deployment patterns}: «you promote code, rather than models, from one environment to the next».}
+  \note{[1,5 min] Databricks describe dos patrones de despliegue. En el primero, de un entorno a otro pasa el código, revisado y probado, y el modelo se entrena en cada entorno con sus datos. En el segundo pasa el modelo ya entrenado en desarrollo. La recomendación es promocionar el código: el modelo de producción se entrena en producción, con datos de producción, y el reentrenamiento automático es más seguro. Promocionar el modelo tiene sentido si entrenar es muy caro o si solo hay un \textit{workspace}. Free Edition tiene un único \textit{workspace}; por eso, en el curso, los entornos se separan por catálogos y por \textit{targets} del \textit{bundle}. Veamos qué es un \textit{bundle}.}
+\end{frame}
+
+\begin{frame}{Un \textit{bundle} describe el proyecto como código}{Bloque 3 · Por qué}
+  \begin{cards}{3}
+    \begin{card}{\textit{Bundles}}\textit{Declarative Automation Bundles} (antes \textit{Databricks Asset Bundles}): el proyecto y sus recursos en ficheros versionados.\end{card}
+    \begin{card}<2->{Recursos}\textit{Jobs}, \textit{pipelines}, \textit{dashboards}, alertas y modelos registrados.\end{card}
+    \begin{card}<3->{Ciclo}Validar, desplegar y ejecutar por entorno (\textit{target}).\end{card}
+  \end{cards}
+  \keyidea<4->{En el proyecto: \texttt{databricks.yml} describe cómo se despliega.}
+  \source{Databricks, \textit{What are Declarative Automation Bundles?}}
+  \note{[1,5 min] Los \textit{Declarative Automation Bundles}, antes llamados \textit{Databricks Asset Bundles}, describen el proyecto y sus recursos en ficheros versionados. Así aplicas a los proyectos de datos e IA lo mismo que al software: control de versiones, revisión, pruebas y CI/CD. Clic: un \textit{bundle} declara recursos como \textit{jobs}, \textit{pipelines}, \textit{dashboards}, alertas y modelos registrados. Clic: y tiene su ciclo, por entorno o \textit{target}: con la CLI, \texttt{bundle validate}, \texttt{bundle deploy} y \texttt{bundle run}. Clic: en el proyecto del curso, el fichero \texttt{databricks.yml} describe cómo se despliega. Lo estudiarás en la unidad 5.}
+\end{frame}
+
+\begin{frame}{Desplegar a mano impide repetir el despliegue}{Bloque 3 · Decisión}
+  \decisionconsequence<2->[error]{Desplegar a mano desde la interfaz}{Nadie puede repetir, revisar ni deshacer el despliegue}
+  \note{[0,5 min] El error típico es desplegar a mano desde la interfaz. Clic: la consecuencia es que nadie puede repetir, revisar ni deshacer ese despliegue. La alternativa es el despliegue como código.}
+\end{frame}
+
+\begin{frame}
+  \statement{A producción se lleva \hl{el código}, no el modelo, descrito en ficheros versionados.}
+  \note{[0,5 min] Tercera respuesta: a producción se lleva el código, no el modelo, descrito en ficheros versionados.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \vspace{1em}
+  \begin{steps}{3}
+    \step{Automatizar}{Lo primero que se automatiza es el entrenamiento, para no depender de una persona.}
+    \step<2->{Versionar}{Reproducir un modelo exige versionar código, datos y modelo.}
+    \step<3->{Desplegar}{A producción se lleva el código, no el modelo, descrito en ficheros versionados.}
+  \end{steps}
+  \keyidea<4->{A un notebook le faltan \hl{automatización, versiones y despliegue repetible}.}
+  \note{[1 min] Volvamos a la pregunta del principio: ¿qué le falta a un notebook que funciona para ser un sistema en producción? Tres respuestas. Lo primero que se automatiza es el entrenamiento, para no depender de una persona. Clic: reproducir un modelo exige versionar código, datos y modelo. Clic: y a producción se lleva el código, no el modelo, descrito en ficheros versionados. Clic: en resumen, a un notebook le faltan automatización, versiones y un despliegue repetible.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \nextup{Ante un problema de reproducibilidad, ¿qué práctica de MLOps lo resuelve?}{Siguiente vídeo}{¿Cómo se organizan los datos y los modelos que automatizamos?}
+  \note{[0,5 min] Para el cuestionario, practica esto: ante un problema de reproducibilidad, ¿qué práctica de MLOps lo resuelve? Y en el siguiente vídeo vemos la arquitectura de referencia: cómo se organizan los datos y los modelos que automatizamos.}
+\end{frame}
+
+\end{document}

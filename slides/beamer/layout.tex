@@ -1,0 +1,83 @@
+% % % % % % % % % % Page % % % % % % % % % %
+\setbeamersize{text margin left = 6mm, text margin right = 6mm}
+\setbeamertemplate{navigation symbols}{}
+
+% Content starts at the top, as in the reference; the cover centers itself.
+% Beamer only offers this as a class option, so the style sets its switch.
+\beamer@centeredfalse
+
+% No hyphenation anywhere: text is ragged right, so a line never needs a
+% broken word, and narrow boxes no longer split words such as «modelo»
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+% % % % % % % % % % Frame title % % % % % % % % % %
+% The headline only holds the top gutter, so every title starts at the same height
+\setbeamertemplate{headline}{\vskip 4mm}
+
+% Title and one-line subtitle tight together; the gap goes after the pair
+\setbeamertemplate{frametitle}{%
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par}%
+  \ifx\insertframesubtitle\@empty
+    \vskip 1em
+  \else
+    \vskip 0.1em
+    {\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}%
+      \insertframesubtitle\par}%
+    \vskip 1em
+  \fi
+}
+
+% % % % % % % % % % Frame number % % % % % % % % % %
+% Just the figure, right-aligned with the text, in the bottom gutter
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{%
+    \hfill
+    {\usebeamerfont{page number in head/foot}%
+      \usebeamercolor[fg]{page number in head/foot}\insertframenumber}%
+    \hspace*{6mm}%
+  }%
+  \vskip 3mm
+}
+
+% % % % % % % % % % Lists % % % % % % % % % %
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+
+% % % % % % % % % % Agenda % % % % % % % % % %
+% Each block of the video behind its number, editorial style: the block about
+% to start in the accent and bold, the others faded as the reference fades
+% them (25 %).
+\newcommand{\bigdata@agendaitem}[3]{% number, title, share of color kept
+  \colorlet{bigdataAgendaTitle}{bigdataAgendaText!#3!bigdataBackground}%
+  \ifnum#1=\c@section
+    \colorlet{bigdataAgendaNumber}{bigdataAccent}%
+  \else
+    \colorlet{bigdataAgendaNumber}{bigdataHeading!#3!bigdataBackground}%
+  \fi
+  \par\noindent
+  \makebox[2.6em][l]{\usebeamerfont{agenda number}\color{bigdataAgendaNumber}0#1}%
+  {\usebeamerfont{section in toc}\color{bigdataAgendaTitle}%
+    \ifnum#1=\c@section\bfseries\fi#2\par}%
+  \vspace{0.9em}%
+}
+
+\setbeamertemplate{section in toc}{%
+  \bigdata@agendaitem{\inserttocsectionnumber}{\inserttocsection}{100}%
+}
+\setbeamertemplate{section in toc shaded}{%
+  \bigdata@agendaitem{\inserttocsectionnumber}{\inserttocsection}{25}%
+}
+
+% The blocks of the video (\section), with the one about to start marked
+\newcommand{\agenda}{\tableofcontents[currentsection, hideallsubsections]}
+
+% % % % % % % % % % Speaker notes % % % % % % % % % %
+% Just the script, large enough to read while recording
+\setbeamertemplate{note page}[plain]
+\setbeamerfont{note page}{size = \Large}
+
+% On a second screen, for pdfpc (slides/scripts/build_slides.py --notes)
+\ifdefined\withnotes
+  \setbeameroption{show notes on second screen = right}
+\fi

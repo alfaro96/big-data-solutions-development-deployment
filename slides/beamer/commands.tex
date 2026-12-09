@@ -1,0 +1,661 @@
+% Components of the validated catalog (docs/pedagogical-decisions.md). Each is
+% defined once here; videos only call them, never style a slide by hand.
+
+% % % % % % % % % % Tones % % % % % % % % % %
+% Tones shared by every component: the verdict colors plus the default blue
+\pgfkeys{
+  /bigdata/tone/.is choice,
+  /bigdata/tone/info/.code = {\colorlet{bigdataTone}{bigdataHeading}},
+  /bigdata/tone/ok/.code = {\colorlet{bigdataTone}{bigdataOk}},
+  /bigdata/tone/warn/.code = {\colorlet{bigdataTone}{bigdataWarn}},
+  /bigdata/tone/error/.code = {\colorlet{bigdataTone}{bigdataError}},
+  /bigdata/tone/neutral/.code = {\colorlet{bigdataTone}{bigdataMuted}},
+}
+\newcommand{\bigdata@settone}[1]{\pgfkeys{/bigdata/tone=#1}}
+
+% % % % % % % % % % Overlays in TikZ % % % % % % % % % %
+% TikZ elements that appear on a given overlay step: visible on=<2->
+\tikzset{
+  invisible/.style = {opacity=0},
+  visible on/.style = {alt={#1{}{invisible}}},
+  alt/.code args = {<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
+}
+
+% % % % % % % % % % Key idea % % % % % % % % % %
+% Key idea: the takeaway at the bottom of a slide, under a short accent rule
+% Beamer pads the bottom of top-aligned frames with fill glue; filll outranks
+% it, so the key idea sits at the bottom and the prompts below are centered.
+\newcommand{\bigdata@push}{\vskip 0pt plus 1filll\relax}
+\newcommand{\bigdata@accentrule}{{\color{bigdataAccent}\rule{2.5em}{1.5pt}}\par\vspace{0.4em}}
+
+\newcommand<>{\keyidea}[1]{%
+  \par\bigdata@push
+  \begin{actionenv}#2%
+    % Left-aligned even under \centering, as a diagram slide uses
+    {\raggedright
+      \bigdata@accentrule
+      {\usebeamerfont{key idea}\color{bigdataText}#1\par}}%
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Emphasis % % % % % % % % % %
+% The few words that carry the idea, in the accent color, once per slide
+\newcommand{\hl}[1]{{\color{bigdataAccentText}#1}}
+
+% % % % % % % % % % Statement % % % % % % % % % %
+% The thesis of a block in one large sentence, white on a dark page, right
+% after the explanation: \begin{frame}\statement{...}\note{...}\end{frame}.
+% Beamer only sets the background before a frame, so the dark page is drawn
+% as an overlay behind the text.
+\newcommand{\statement}[1]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[bigdataDark] (current page.south west) rectangle (current page.north east);
+  \end{tikzpicture}%
+  \bigdata@push
+  {\color{bigdataAccentOnDark}\rule{2.5em}{1.5pt}\par}\vspace{0.6em}%
+  \begin{minipage}{0.85\linewidth}
+    \renewcommand{\hl}[1]{{\color{bigdataAccentOnDark}##1}}%
+    \raggedright\usebeamerfont{statement}\color{white}#1\par
+  \end{minipage}%
+  \par\bigdata@push
+}
+
+% % % % % % % % % % Recap % % % % % % % % % %
+% What the previous video left, in one line over the guiding question
+\newcommand{\recap}[1]{%
+  {\usebeamerfont{recap}\color{bigdataMuted}En el vídeo anterior\par}%
+  \vspace{0.2em}%
+  {\usebeamerfont{recap}\color{bigdataText}#1\par}%
+}
+
+% % % % % % % % % % Big figures % % % % % % % % % %
+% A few figures that carry the point, large, each with a short label:
+% \begin{figurerow}{3} \bigfigure{99,9\,\%}{label} \bigfigure<2->[error]{0}{label} \end{figurerow}
+\newenvironment{figurerow}[1]{%
+  \def\bigdata@figurewidth{\dimexpr 0.92\textwidth / #1\relax}%
+  \begin{columns}[T, onlytextwidth]
+}{%
+  \end{columns}%
+}
+% Outside a figurerow, a \bigfigure is just placed where it is written
+\newcommand<>{\bigfigure}[3][info]{%
+  \ifdefined\bigdata@figurewidth\column{\bigdata@figurewidth}\fi
+  \begin{actionenv}#4%
+    \bigdata@settone{#1}%
+    {\usebeamerfont{big figure}\color{bigdataTone}#2\par}%
+    \vspace{0.3em}%
+    {\usebeamerfont{card}\color{bigdataText}\raggedright#3\par}%
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Contrast % % % % % % % % % %
+% Two options face to face: the one to leave on a gray panel, the one to take
+% on a panel in its tone. \contrast<2->[ok]{Label A}{Text A}{Label B}{Text B};
+% the overlay applies to the second panel.
+\tcbset{
+  bigdata panel/.style = {
+    enhanced, sharp corners, frame hidden,
+    left=1em, right=1em, top=0.9em, bottom=0.9em, boxsep=0pt,
+    fontupper=\usebeamerfont{contrast}, colupper=bigdataText, halign=left,
+  },
+}
+\newcommand<>{\contrast}[5][ok]{%
+  \bigdata@settone{#1}%
+  \begin{tcbraster}[raster columns=2, raster equal height, raster column skip=1em]
+    \begin{tcolorbox}[bigdata panel, colback=bigdataMuted!12!bigdataBackground]
+      {\usebeamerfont{card title}\color{bigdataMuted}#2\par}\vspace{0.4em}#3
+    \end{tcolorbox}%
+    \begin{actionenv}#6%
+      \begin{tcolorbox}[bigdata panel, colback=bigdataTone!10!bigdataBackground]
+        {\usebeamerfont{card title}\color{bigdataTone}#4\par}\vspace{0.4em}#5
+      \end{tcolorbox}%
+    \end{actionenv}%
+  \end{tcbraster}%
+}
+
+% % % % % % % % % % Steps % % % % % % % % % %
+% A process or a progression, numbered left to right with large figures:
+% \begin{steps}[0]{3} \step{Title}{Text} \step<2->[ok]{Title}{Text} \end{steps}
+% The optional argument is the first number (1 by default).
+\newcounter{bigdatastep}
+\newenvironment{steps}[2][1]{%
+  \setcounter{bigdatastep}{\numexpr #1 - 1\relax}%
+  \def\bigdata@stepwidth{\dimexpr 0.94\textwidth / #2\relax}%
+  \begin{columns}[T, onlytextwidth]
+}{%
+  \end{columns}%
+}
+\newcommand<>{\step}[3][info]{%
+  \stepcounter{bigdatastep}%
+  \column{\bigdata@stepwidth}%
+  \begin{actionenv}#4%
+    \bigdata@settone{#1}%
+    {\usebeamerfont{step number}\color{bigdataTone!45!bigdataBackground}\arabic{bigdatastep}\par}%
+    \vspace{0.2em}%
+    {\usebeamerfont{card title}\color{bigdataTone}#2\par}%
+    \vspace{0.3em}%
+    {\usebeamerfont{card}\color{bigdataText}\raggedright#3\par}%
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Numbered list % % % % % % % % % %
+% An enumeration read top to bottom, each item behind a large number:
+% \begin{numbered} \numbereditem{Title}{Text} \numbereditem<2->[warn]{...}{...} \end{numbered}
+\newcounter{bigdatanumbered}
+\newenvironment{numbered}{%
+  \setcounter{bigdatanumbered}{0}\par
+}{\par}
+\newcommand<>{\numbereditem}[3][info]{%
+  \stepcounter{bigdatanumbered}%
+  \begin{actionenv}#4%
+    \bigdata@settone{#1}%
+    \par\noindent
+    \begin{minipage}[t]{2.6em}
+      {\usebeamerfont{step number}\color{bigdataTone!45!bigdataBackground}\arabic{bigdatanumbered}}
+    \end{minipage}%
+    \begin{minipage}[t]{\dimexpr\linewidth - 2.6em\relax}
+      \vspace{0.35em}%
+      {\usebeamerfont{card title}\color{bigdataTone}#2\par}%
+      \vspace{0.15em}%
+      {\usebeamerfont{card}\color{bigdataText}\raggedright#3\par}%
+    \end{minipage}\par
+    \vspace{0.7em}%
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Quote % % % % % % % % % %
+% A literal sentence from a source, large, with where it comes from
+\newcommand<>{\quoteblock}[2]{%
+  \begin{actionenv}#3%
+    \bigdata@push
+    {\usebeamerfont{big figure}\color{bigdataAccent}«\par}\vspace{-0.6em}%
+    \begin{minipage}{0.85\linewidth}
+      \raggedright{\usebeamerfont{quote}\color{bigdataHeading}#1\par}%
+      \vspace{0.6em}%
+      {\usebeamerfont{card}\color{bigdataMuted}#2\par}%
+    \end{minipage}\par
+    \bigdata@push
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Next up % % % % % % % % % %
+% Closing slide: the question that prepares the quiz, large, and what the
+% next video (or unit) brings, smaller: \nextup{Question}{Siguiente vídeo}{Text}
+\newcommand{\nextup}[3]{%
+  \bigdata@push
+  \begin{columns}[T, onlytextwidth]
+    \column{0.6\textwidth}
+      \bigdata@accentrule
+      {\usebeamerfont{prompt label}\color{bigdataAccent}Para el cuestionario\par}%
+      \vspace{0.4em}%
+      {\usebeamerfont{prompt}\color{bigdataHeading}\raggedright#1\par}%
+    \column{0.32\textwidth}
+      {\color{bigdataMuted}\rule{2.5em}{1.5pt}\par}\vspace{0.4em}%
+      {\usebeamerfont{prompt label}\color{bigdataMuted}#2\par}%
+      \vspace{0.4em}%
+      {\usebeamerfont{contrast}\color{bigdataText}\raggedright#3\par}%
+  \end{columns}%
+  \bigdata@push
+}
+
+% % % % % % % % % % Calendar % % % % % % % % % %
+% Real month grids from the month of \bigdatatoday (cover.tex), today ringed
+% in the accent and each event on its day in its tone, with a legend below:
+% \eventcalendar[first step]{months}{days from today/label/tone, ...}
+% With [n], the events appear one per step from step n on.
+\newcount\bigdata@todayjulian
+\newcount\bigdata@julian
+\newcommand{\bigdata@monthname}[1]{%
+  \ifcase\number#1\or enero\or febrero\or marzo\or abril\or mayo\or junio\or
+  julio\or agosto\or septiembre\or octubre\or noviembre\or diciembre\fi}
+\newcommand{\bigdata@monthabbr}[1]{%
+  \ifcase\number#1\or ene\or feb\or mar\or abr\or may\or jun\or
+  jul\or ago\or sep\or oct\or nov\or dic\fi}
+% Day and gap of the grid, in em of the body text
+\newcommand{\bigdata@dayx}{1.5em}
+\newcommand{\bigdata@dayy}{1.05em}
+\newcommand{\eventcalendar}[3][0]{%
+  \pgfcalendardatetojulian{\bigdatatoday}{\bigdata@todayjulian}%
+  \pgfcalendarjuliantodate{\bigdata@todayjulian}{\bigdata@todayyear}{\bigdata@todaymonth}{\bigdata@todayday}%
+  \foreach \bigdata@entry [count=\bigdata@n] in {#3} {\xdef\bigdata@events{\bigdata@n}}%
+  \par\noindent
+  \begin{tikzpicture}[
+    every day/.style={anchor=center, font=\usebeamerfont{calendar}, text=bigdataText},
+  ]
+    \foreach \bigdata@k in {1, ..., #2} {
+      \pgfmathtruncatemacro{\bigdata@index}{\bigdata@todaymonth + \bigdata@k - 2}
+      \pgfmathtruncatemacro{\bigdata@year}{\bigdata@todayyear + div(\bigdata@index, 12)}
+      \pgfmathtruncatemacro{\bigdata@month}{mod(\bigdata@index, 12) + 1}
+      \begin{scope}[xshift={(\bigdata@k - 1) * 8 * \bigdata@dayx}]
+        \node[anchor=base west, inner sep=0, font=\usebeamerfont{calendar month}, text=bigdataHeading]
+          at (-0.5 * \bigdata@dayx, 2.3 * \bigdata@dayy)
+          {\bigdata@monthname{\bigdata@month} \bigdata@year};
+        \foreach \bigdata@weekday [count=\bigdata@column from 0] in {L, M, X, J, V, S, D}
+          \node[font=\usebeamerfont{calendar}, text=bigdataMuted]
+            at (\bigdata@column * \bigdata@dayx, 1.15 * \bigdata@dayy) {\bigdata@weekday};
+        \calendar[
+          dates=\bigdata@year-\bigdata@month-01 to \bigdata@year-\bigdata@month-last,
+          week list, name=cal, day xshift=\bigdata@dayx, day yshift=\bigdata@dayy,
+        ];
+      \end{scope}
+    }
+    \node[circle, draw=bigdataAccent, line width=0.8pt, minimum size=1.35em, inner sep=0]
+      at (cal-\bigdata@todayyear-\bigdata@todaymonth-\bigdata@todayday) {};
+    \foreach \bigdata@offset/\bigdata@label/\bigdata@tone [count=\bigdata@i] in {#3} {
+      \bigdata@julian=\bigdata@todayjulian
+      \advance\bigdata@julian by \bigdata@offset\relax
+      \pgfcalendarjuliantodate{\bigdata@julian}{\bigdata@y}{\bigdata@m}{\bigdata@d}
+      \pgfmathtruncatemacro{\bigdata@step}{#1 == 0 ? 1 : #1 + \bigdata@i - 1}
+      \bigdata@settone{\bigdata@tone}
+      \begin{scope}[visible on=<\bigdata@step->]
+        \node[circle, fill=bigdataTone, text=bigdataBackground, minimum size=1.35em, inner sep=0,
+              font=\usebeamerfont{calendar}\bfseries]
+          at (cal-\bigdata@y-\bigdata@m-\bigdata@d) {\number\bigdata@d};
+        \node[anchor=north west, text width=\linewidth / \bigdata@events - 1.5em, align=left,
+              inner sep=0, font=\usebeamerfont{card}, text=bigdataText]
+          at ({(\bigdata@i - 1) * \linewidth / \bigdata@events - 0.5 * \bigdata@dayx}, -6.0 * \bigdata@dayy)
+          {{\usebeamerfont{card title}\color{bigdataTone}\number\bigdata@d\ \bigdata@monthabbr{\bigdata@m}\par}%
+           \bigdata@label};
+      \end{scope}
+    }
+  \end{tikzpicture}%
+  \par
+}
+
+% The same month grids with ranges of weeks shaded, counted from
+% \bigdatatoday as week 1, and a legend with the label of each range in its
+% tone (the grid already shows its dates): the course calendar.
+% \rangecalendar{months}{first week/last week/label/tone, ...}
+\newcommand{\rangecalendar}[2]{%
+  \pgfcalendardatetojulian{\bigdatatoday}{\bigdata@todayjulian}%
+  \pgfcalendarjuliantodate{\bigdata@todayjulian}{\bigdata@todayyear}{\bigdata@todaymonth}{\bigdata@todayday}%
+  \foreach \bigdata@entry [count=\bigdata@n] in {#2} {\xdef\bigdata@events{\bigdata@n}}%
+  % Narrower days, so four months fit across
+  \renewcommand{\bigdata@dayx}{1.15em}%
+  \par\noindent
+  \begin{tikzpicture}[
+    every day/.style={anchor=center, font=\usebeamerfont{calendar}, text=bigdataText},
+  ]
+    \foreach \bigdata@k in {1, ..., #1} {
+      \pgfmathtruncatemacro{\bigdata@index}{\bigdata@todaymonth + \bigdata@k - 2}
+      \pgfmathtruncatemacro{\bigdata@year}{\bigdata@todayyear + div(\bigdata@index, 12)}
+      \pgfmathtruncatemacro{\bigdata@month}{mod(\bigdata@index, 12) + 1}
+      \begin{scope}[xshift={(\bigdata@k - 1) * 8 * \bigdata@dayx}]
+        \node[anchor=base west, inner sep=0, font=\usebeamerfont{calendar month}, text=bigdataHeading]
+          at (-0.5 * \bigdata@dayx, 2.3 * \bigdata@dayy)
+          {\bigdata@monthname{\bigdata@month} \bigdata@year};
+        \foreach \bigdata@weekday [count=\bigdata@column from 0] in {L, M, X, J, V, S, D}
+          \node[font=\usebeamerfont{calendar}, text=bigdataMuted]
+            at (\bigdata@column * \bigdata@dayx, 1.15 * \bigdata@dayy) {\bigdata@weekday};
+        \calendar[
+          dates=\bigdata@year-\bigdata@month-01 to \bigdata@year-\bigdata@month-last,
+          week list, name=cal, day xshift=\bigdata@dayx, day yshift=\bigdata@dayy,
+        ];
+      \end{scope}
+    }
+    \foreach \bigdata@first/\bigdata@last/\bigdata@label/\bigdata@tone [count=\bigdata@i] in {#2} {
+      \bigdata@settone{\bigdata@tone}
+      \pgfmathtruncatemacro{\bigdata@from}{(\bigdata@first - 1) * 7}
+      \pgfmathtruncatemacro{\bigdata@to}{\bigdata@last * 7 - 1}
+      \foreach \bigdata@offset in {\bigdata@from, ..., \bigdata@to} {
+        \bigdata@julian=\bigdata@todayjulian
+        \advance\bigdata@julian by \bigdata@offset\relax
+        \pgfcalendarjuliantodate{\bigdata@julian}{\bigdata@y}{\bigdata@m}{\bigdata@d}
+        % Redraws the day on a tint of its range, over the plain one
+        \node[fill=bigdataTone!22!bigdataBackground, minimum width=\bigdata@dayx,
+              minimum height=\bigdata@dayy, inner sep=0, font=\usebeamerfont{calendar}, text=bigdataText]
+          at (cal-\bigdata@y-\bigdata@m-\bigdata@d) {\number\bigdata@d};
+      }
+      \node[anchor=north west, text width=\linewidth / \bigdata@events - 1em, align=left,
+            inner sep=0, font=\usebeamerfont{card}, text=bigdataText]
+        at ({(\bigdata@i - 1) * \linewidth / \bigdata@events - 0.5 * \bigdata@dayx}, -6.0 * \bigdata@dayy)
+        {\usebeamerfont{card title}\color{bigdataTone}\bigdata@label};
+    }
+    \node[circle, draw=bigdataAccent, line width=0.8pt, minimum size=1.2em, inner sep=0]
+      at (cal-\bigdata@todayyear-\bigdata@todaymonth-\bigdata@todayday) {};
+  \end{tikzpicture}%
+  \par
+}
+
+% % % % % % % % % % Proportion grid % % % % % % % % % %
+% A proportion made visible: rows x cols dots, the last n in a tone
+% \proportiongrid[error]{20}{50}{1} draws 1 dot in 1000
+\newcommand{\proportiongrid}[4][error]{%
+  \bigdata@settone{#1}%
+  \begin{tikzpicture}[x=0.45em, y=0.45em]
+    \foreach \bigdata@row in {1, ..., #2}
+      \foreach \bigdata@column in {1, ..., #3}
+        \fill[bigdataHeading!35!bigdataBackground] (\bigdata@column, -\bigdata@row) circle (0.24);
+    \pgfmathtruncatemacro{\bigdata@total}{#2 * #3}
+    \foreach \bigdata@cell in {1, ..., #4} {
+      \pgfmathtruncatemacro{\bigdata@index}{\bigdata@total - \bigdata@cell}
+      \pgfmathtruncatemacro{\bigdata@row}{div(\bigdata@index, #3) + 1}
+      \pgfmathtruncatemacro{\bigdata@column}{mod(\bigdata@index, #3) + 1}
+      \fill[bigdataTone] (\bigdata@column, -\bigdata@row) circle (0.75);
+    }
+  \end{tikzpicture}%
+}
+
+% % % % % % % % % % Pictograms % % % % % % % % % %
+% Flat pictograms in a tone, drawn with TikZ (no emoji): person, database,
+% document and model. In a picture: \pic[scale=0.8] at (0, 0) {person=bigdataHeading};
+% inline: \picto[warn]{database}
+\tikzset{
+  pics/person/.style = {code = {
+    \fill[#1] (0, 0.66) circle (0.2);
+    \fill[#1] (-0.36, 0) -- (-0.36, 0.2) arc[start angle=180, end angle=0, radius=0.36]
+      -- (0.36, 0) -- cycle;
+  }},
+  pics/database/.style = {code = {
+    \fill[#1] (-0.36, 0.1) -- (-0.36, 0.72) arc[x radius=0.36, y radius=0.1, start angle=180, end angle=360]
+      -- (0.36, 0.1) arc[x radius=0.36, y radius=0.1, start angle=0, end angle=-180] -- cycle;
+    \fill[#1!45!bigdataBackground] (0, 0.72) ellipse[x radius=0.36, y radius=0.1];
+    \draw[bigdataBackground, line width=0.6pt] (-0.36, 0.33) arc[x radius=0.36, y radius=0.1, start angle=180, end angle=360];
+    \draw[bigdataBackground, line width=0.6pt] (-0.36, 0.53) arc[x radius=0.36, y radius=0.1, start angle=180, end angle=360];
+  }},
+  pics/document/.style = {code = {
+    \fill[#1] (-0.3, 0) -- (-0.3, 0.84) -- (0.14, 0.84) -- (0.3, 0.68) -- (0.3, 0) -- cycle;
+    \fill[#1!45!bigdataBackground] (0.14, 0.84) -- (0.14, 0.68) -- (0.3, 0.68) -- cycle;
+    \foreach \bigdata@line in {0.2, 0.36, 0.52}
+      \draw[bigdataBackground, line width=0.6pt] (-0.18, \bigdata@line) -- (0.18, \bigdata@line);
+  }},
+  pics/model/.style = {code = {
+    \foreach \bigdata@a in {0.15, 0.42, 0.69}
+      \foreach \bigdata@b in {0.28, 0.56}
+        \draw[#1!55!bigdataBackground, line width=0.5pt] (-0.3, \bigdata@a) -- (0, \bigdata@b);
+    \foreach \bigdata@b in {0.28, 0.56}
+      \draw[#1!55!bigdataBackground, line width=0.5pt] (0, \bigdata@b) -- (0.3, 0.42);
+    \foreach \bigdata@a in {0.15, 0.42, 0.69} \fill[#1] (-0.3, \bigdata@a) circle (0.08);
+    \foreach \bigdata@b in {0.28, 0.56} \fill[#1] (0, \bigdata@b) circle (0.08);
+    \fill[#1] (0.3, 0.42) circle (0.08);
+  }},
+}
+\newcommand{\picto}[2][info]{%
+  \bigdata@settone{#1}%
+  \tikz[baseline=0.2em, x=1.9em, y=1.9em]\pic{#2=bigdataTone};%
+}
+
+% A row of pictograms, each with a title and a short text under it:
+% \begin{pictorow}{5} \pictoitem{person}{Title}{Text} \pictoitem<2->[ok]{...}{...}{...} \end{pictorow}
+\newenvironment{pictorow}[1]{%
+  \def\bigdata@pictowidth{\dimexpr 0.94\textwidth / #1\relax}%
+  \begin{columns}[T, onlytextwidth]
+}{%
+  \end{columns}%
+}
+\newcommand<>{\pictoitem}[4][info]{%
+  \column{\bigdata@pictowidth}%
+  \begin{actionenv}#5%
+    \picto[#1]{#2}\par
+    \vspace{0.5em}%
+    \bigdata@settone{#1}%
+    {\usebeamerfont{card title}\color{bigdataTone}\raggedright#3\par}%
+    \vspace{0.2em}%
+    {\usebeamerfont{card}\color{bigdataText}\raggedright#4\par}%
+  \end{actionenv}%
+}
+
+% % % % % % % % % % Trend % % % % % % % % % %
+% A schematic curve over time, with no figures on the axes: the shape is the
+% message. \trendchart[first step]{y values in 0..1}{x/label/tone, ...}
+% marks events on the time axis (x counts the y values from 0).
+\newcommand{\trendchart}[3][0]{%
+  \foreach \bigdata@value [count=\bigdata@n] in {#2} {\xdef\bigdata@points{\bigdata@n}}%
+  \par\noindent
+  \begin{tikzpicture}[x={0.74\linewidth / (\bigdata@points - 1)}, y=5em]
+    \draw[bigdataMuted, line width=0.5pt, -{Latex[length=1.5mm]}] (0, 0) -- (\bigdata@points - 0.6, 0)
+      node[anchor=north east, font=\usebeamerfont{card}, text=bigdataMuted] {Tiempo};
+    \draw[bigdataMuted, line width=0.5pt, -{Latex[length=1.5mm]}] (0, 0) -- (0, 1.12);
+    \node[rotate=90, anchor=south, font=\usebeamerfont{card}, text=bigdataMuted, xshift=-0.6em]
+      at (0, 0.5) {Rendimiento real};
+    % plot coordinates does not expand a loop: build the list, then the path
+    \gdef\bigdata@coordinates{}%
+    \foreach \bigdata@value [count=\bigdata@i from 0] in {#2}
+      {\xdef\bigdata@coordinates{\bigdata@coordinates (\bigdata@i, \bigdata@value)}}%
+    \edef\bigdata@curve{\noexpand\draw[bigdataHeading, line width=1.5pt, line join=round]
+      plot[smooth, tension=0.5] coordinates {\bigdata@coordinates};}%
+    \bigdata@curve
+    \foreach \bigdata@x/\bigdata@label/\bigdata@tone [count=\bigdata@j] in {#3} {
+      \pgfmathtruncatemacro{\bigdata@step}{#1 == 0 ? 1 : #1 + \bigdata@j - 1}
+      \bigdata@settone{\bigdata@tone}
+      \begin{scope}[visible on=<\bigdata@step->]
+        \draw[bigdataTone, line width=0.8pt, dashed] (\bigdata@x, 0) -- (\bigdata@x, 1.05);
+        \node[anchor=south, align=center, text width=6.5em, font=\usebeamerfont{card}, text=bigdataTone]
+          at (\bigdata@x, 1.05) {\bigdata@label};
+      \end{scope}
+    }
+    % The curve is a sketch: say so, so nobody reads it as project data
+    \node[anchor=north west, font=\usebeamerfont{card}, text=bigdataMuted]
+      at (0, -0.08) {Curva ilustrativa: importa su forma, no sus valores.};
+  \end{tikzpicture}%
+  \par
+}
+
+% % % % % % % % % % Source % % % % % % % % % %
+% Where a figure or a fact on the slide comes from, in small gray text
+\newcommand{\source}[1]{%
+  \par\vspace{0.4em}%
+  {\raggedright\usebeamerfont{card}\color{bigdataMuted}Fuente: #1\par}%
+}
+
+% % % % % % % % % % Cards % % % % % % % % % %
+% Card: an idea in a bold title and one sentence, under a rule in its tone,
+% with no fill (editorial style); tone info (default), ok, warn or error.
+% \begin{card}<2->[warn]{Title} sentence \end{card}
+\tcbset{
+  bigdata card/.style = {
+    enhanced, sharp corners, frame hidden, colback=bigdataBackground,
+    borderline north={1.5pt}{0pt}{bigdataTone},
+    left=0pt, right=0pt, top=0.6em, bottom=0.2em,
+    boxsep=0pt, before skip=0pt, after skip=1.2em,
+    fontupper=\usebeamerfont{card}, colupper=bigdataText,
+    % Ragged right, as Beamer and the reference set text; tcolorbox justifies
+    halign=left,
+  },
+}
+\newenvironment<>{card}[2][info]{%
+  \begin{actionenv}#3%
+  \bigdata@settone{#1}%
+  \begin{tcolorbox}[bigdata card]
+    \ifx\relax#2\relax\else
+      {\usebeamerfont{card title}\color{bigdataTone}#2\par}%
+      \vspace{0.2em}%
+    \fi
+}{%
+  \end{tcolorbox}%
+  \end{actionenv}%
+  % The overlay wrapper would turn the line break after \end{card} into a
+  % space, which pushes a row of cards past the text width
+  \ignorespacesafterend
+}
+
+% Cards side by side, the same height: \begin{cards}{3} ... \end{cards}
+\newenvironment{cards}[1]{%
+  \begin{tcbraster}[
+    raster columns=#1, raster equal height,
+    raster column skip=1.6em, raster row skip=1.2em,
+  ]%
+  % The line break after \begin{cards} would start the row with a space
+  \ignorespaces
+}{%
+  \end{tcbraster}%
+}
+
+% % % % % % % % % % Guiding question % % % % % % % % % %
+% Guiding question: opens the video and is answered in its closing
+\newcommand{\guidingquestion}[1]{%
+  \bigdata@push
+  \bigdata@accentrule
+  {\usebeamerfont{prompt label}\color{bigdataAccent}Pregunta guía\par}%
+  \vspace{0.4em}%
+  {\usebeamerfont{prompt}\color{bigdataHeading}#1\par}%
+  \bigdata@push
+}
+
+% % % % % % % % % % Pause to think % % % % % % % % % %
+% Pause to think: asks to stop the video before the answer comes
+\newcommand{\pauseprompt}[1]{%
+  \bigdata@push
+  \bigdata@accentrule
+  {\usebeamerfont{prompt label}\color{bigdataAccent}Pausa: piénsalo antes de seguir\par}%
+  \vspace{0.4em}%
+  {\usebeamerfont{prompt}\color{bigdataHeading}#1\par}%
+  \bigdata@push
+}
+
+% % % % % % % % % % Alternatives table % % % % % % % % % %
+% Verdicts for the alternatives table, as words in their tone: they read
+% without relying on color
+\newcommand{\markok}{{\bigdatasemibold\color{bigdataOk}Sí}}
+\newcommand{\markwarn}{{\bigdatasemibold\color{bigdataAccentText}Parcial}}
+\newcommand{\markerror}{{\bigdatasemibold\color{bigdataError}No}}
+\newcommand{\marknone}{{\color{bigdataMuted}—}}
+
+% Alternatives table: options in rows, criteria in columns, as wide as the text.
+% \begin{alternatives}{l *{3}{>{\centering\arraybackslash}X}} head \\ \headrule ...
+% rows separated by \rowrule \end{alternatives}; the closing rule is automatic.
+\newcommand{\headrule}{\arrayrulecolor{bigdataHeading}\specialrule{0.5pt}{0pt}{0pt}}
+\newcommand{\rowrule}{\arrayrulecolor{bigdataCodeEdge}\specialrule{0.5pt}{0pt}{0pt}}
+\newenvironment{alternatives}[1]{%
+  \par\usebeamerfont{table}%
+  \setlength{\tabcolsep}{0.7em}%
+  \renewcommand{\arraystretch}{1.6}%
+  % X columns centered vertically, so each mark lines up with its option, and
+  % ragged right, as the rest of the text: justified cells stretch narrow text
+  \renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}m{##1}}%
+  \tabularx{\linewidth}{#1}%
+}{%
+  \\\headrule
+  \endtabularx\par
+}
+
+% % % % % % % % % % Decision and consequence % % % % % % % % % %
+% Decision and its consequence, joined by an arrow; the arrow and the
+% consequence can come on a later step: \decisionconsequence<2->[error]{...}{...}
+\newcommand<>{\decisionconsequence}[3][error]{%
+  \par\noindent
+  \begin{minipage}[c]{0.44\linewidth}
+    \begin{card}{Decisión}#2\end{card}
+  \end{minipage}%
+  \hfill
+  \begin{actionenv}#4%
+    \begin{minipage}[c]{0.08\linewidth}
+      \centering{\usebeamerfont{prompt}\color{bigdataMuted}→}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[c]{0.44\linewidth}
+      \begin{card}[#1]{Consecuencia}#3\end{card}
+    \end{minipage}%
+  \end{actionenv}%
+  \par
+}
+
+% % % % % % % % % % Incident timeline % % % % % % % % % %
+% Incident timeline: events evenly spaced on an axis, each a time over a dot
+% in its tone and a label under it. Entries are time/label/tone, separated by
+% commas (braces around a label with a comma). With [n] they appear one per
+% step from step n on.
+\newcommand{\incidenttimeline}[2][0]{%
+  \foreach \bigdata@entry [count=\bigdata@n] in {#2} {\xdef\bigdata@events{\bigdata@n}}%
+  \par\noindent
+  % x leaves room for the axis line width, so the picture fits the text width;
+  % y in em, so the labels sit off the axis in proportion to the text
+  \edef\bigdata@xunit{\the\dimexpr (\linewidth - 0.5pt) / \bigdata@events\relax}%
+  \begin{tikzpicture}[x=\bigdata@xunit, y=1em]
+    \draw[bigdataMuted, line width=0.5pt, -{Latex[length=1.5mm]}]
+      (0, 0) -- (\bigdata@events, 0);
+    \foreach \bigdata@time/\bigdata@label/\bigdata@tone [count=\bigdata@i] in {#2} {
+      \pgfmathtruncatemacro{\bigdata@step}{#1 == 0 ? 1 : #1 + \bigdata@i - 1}
+      \bigdata@settone{\bigdata@tone}
+      \begin{scope}[visible on=<\bigdata@step->]
+        \fill[bigdataTone] (\bigdata@i - 0.5, 0) circle (0.3em);
+        \node[anchor=south, font=\usebeamerfont{card title}, text=bigdataTone]
+          at (\bigdata@i - 0.5, 0.5) {\bigdata@time};
+        \node[
+          anchor=north, align=center, text width=0.9\linewidth / \bigdata@events,
+          font=\usebeamerfont{card}, text=bigdataText,
+        ] at (\bigdata@i - 0.5, -0.5) {\bigdata@label};
+      \end{scope}
+    }
+  \end{tikzpicture}%
+  \par
+}
+
+% % % % % % % % % % Flow diagram % % % % % % % % % %
+% Data flow and architecture diagrams, drawn with TikZ on each slide:
+% \node[flow box] (bronze) {Bronce}; \node[flow box=ok, right=of bronze] ...
+% \draw[flow arrow] (bronze) -- (silver); add visible on=<2-> to build it up.
+\tikzset{
+  flow box/.style = {
+    /utils/exec={\bigdata@settone{#1}},
+    draw=none, fill=bigdataTone!12!bigdataBackground,
+    inner xsep=0.6em, inner ysep=0.5em,
+    align=center, font=\usebeamerfont{flow}, text=bigdataText,
+  },
+  flow box/.default = info,
+  flow arrow/.style = {
+    draw=bigdataHeading, line width=1pt, -{Latex[length=2mm]},
+  },
+  flow label/.style = {font=\usebeamerfont{card}, text=bigdataMuted},
+  every picture/.append style = {node distance=3em},
+}
+
+% % % % % % % % % % Code % % % % % % % % % %
+% Code: a snippet extracted from code/ by slides/scripts/extract_snippets.py,
+% under the path of its source file. Options are fvextra's, such as
+% highlightlines={2-3}. Lines too long are broken at spaces (see
+% docs/pedagogical-decisions.md, "Anchura del código").
+\newcommand{\bigdata@codebox}[2]{% fvextra options, snippet id
+  {\usebeamerfont{code source}\color{bigdataHeading}\input{snippets/#2.source}\par}%
+  \vspace{0.3em}%
+  \begin{tcolorbox}[
+    enhanced, sharp corners, frame hidden, colback=bigdataCodePanel,
+    left=0.9em, right=0.9em, top=0.6em, bottom=0.6em,
+    boxsep=0pt, before skip=0pt, after skip=0.6em,
+  ]
+    \VerbatimInput[
+      commandchars=\\\{\}, fontsize=\usebeamerfont{code}, breaklines,
+      highlightcolor=bigdataCodeCurrentLine, #1,
+    ]{snippets/#2.tex}
+  \end{tcolorbox}%
+}
+\newcommand{\snippet}[2][]{\bigdata@codebox{#1}{#2}}
+
+% The same snippet walked through step by step, one group of highlighted
+% lines per step, as reveal.js does with [1|3-5]:
+% \snippetsteps[options]{id}{1|3-5}. The handout shows it once, unmarked.
+\ExplSyntaxOn
+\seq_new:N \l__bigdata_steps_seq
+\int_new:N \l__bigdata_step_int
+\cs_new_protected:Npn \__bigdata_only:nn #1#2 { \only<#1|handout:0>{#2} }
+\cs_generate_variant:Nn \__bigdata_only:nn { xn }
+\NewDocumentCommand \snippetsteps { O{} m m }
+  {
+    \seq_set_split:Nnn \l__bigdata_steps_seq { | } {#3}
+    \int_zero:N \l__bigdata_step_int
+    \seq_map_inline:Nn \l__bigdata_steps_seq
+      {
+        \int_incr:N \l__bigdata_step_int
+        \__bigdata_only:xn { \int_use:N \l__bigdata_step_int }
+          { \bigdata@codebox { highlightlines = {##1}, #1 } {#2} }
+      }
+    \mode<handout>{ \bigdata@codebox {#1} {#2} }
+  }
+\ExplSyntaxOff
+
+% Pygments token types in the palette, as the reference maps IntelliJ's
+% scheme: keywords and numbers blue, strings and function names teal,
+% decorators orange, comments and docstrings gray italic. Any other token
+% reads as plain text.
+% The file ends with \makeatother, so @ is made a letter again after it
+\InputIfFileExists{snippets/pygments-style.tex}{}{}
+\makeatletter
+\@namedef{PY@tok@k}{\def\PY@tc##1{\textcolor{bigdataHeading}{##1}}}
+\@namedef{PY@tok@m}{\def\PY@tc##1{\textcolor{bigdataHeading}{##1}}}
+\@namedef{PY@tok@s}{\def\PY@tc##1{\textcolor{bigdataAccentTwo}{##1}}}
+\@namedef{PY@tok@nf}{\def\PY@tc##1{\textcolor{bigdataAccentTwo}{##1}}}
+\@namedef{PY@tok@fm}{\def\PY@tc##1{\textcolor{bigdataAccentTwo}{##1}}}
+\@namedef{PY@tok@nd}{\def\PY@tc##1{\textcolor{bigdataAccent}{##1}}}
+\@namedef{PY@tok@c}{\let\PY@it=\textit\def\PY@tc##1{\textcolor{bigdataMuted}{##1}}}
+\@namedef{PY@tok@sd}{\let\PY@it=\textit\def\PY@tc##1{\textcolor{bigdataMuted}{##1}}}
+

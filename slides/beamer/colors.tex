@@ -1,0 +1,54 @@
+% Every color of the style points at a role defined here; never use a loose hex.
+
+% % % % % % % % % % Palette of the reference course % % % % % % % % % %
+\definecolor{bigdataRed}{HTML}{C32900}
+\definecolor{bigdataOrange}{HTML}{DD6700}
+\definecolor{bigdataYellow}{HTML}{FFC107}
+\definecolor{bigdataTeal}{HTML}{2F7A6B}
+
+% % % % % % % % % % Roles % % % % % % % % % %
+% Orange (3.5:1) and muted (3.0:1) fail WCAG AA on white for small text:
+% use them for large text, marks, bars and backgrounds only.
+\colorlet{bigdataBackground}{white}
+\definecolor{bigdataText}{HTML}{1D242C}
+\definecolor{bigdataHeading}{HTML}{1E4D78}
+\definecolor{bigdataMuted}{HTML}{949494}
+\colorlet{bigdataAccent}{bigdataOrange} % Bars, emphasis, pause prompt
+\colorlet{bigdataAccentTwo}{bigdataTeal} % Code
+% Accent for text of any size: orange darkened to 4.65:1 on white (WCAG AA)
+\colorlet{bigdataAccentText}{bigdataOrange!85!black}
+\definecolor{bigdataCoverCourse}{HTML}{000000}
+\definecolor{bigdataCoverAuthor}{HTML}{313131}
+\definecolor{bigdataCoverDegree}{HTML}{000000}
+\definecolor{bigdataAgendaText}{HTML}{5E5E5E}
+
+% Tints, as the reference mixes them with the background
+\colorlet{bigdataCodeEdge}{bigdataHeading!25!bigdataBackground}
+\colorlet{bigdataCodeCurrentLine}{bigdataYellow!12!bigdataBackground}
+\colorlet{bigdataCodePanel}{bigdataHeading!5!bigdataBackground}
+
+% Dark canvas of the statement slides, and the accent that reads on it
+\colorlet{bigdataDark}{bigdataText}
+\colorlet{bigdataAccentOnDark}{bigdataOrange!55!white}
+
+% Verdicts: what works, what works but needs care, what fails
+\colorlet{bigdataOk}{bigdataAccentTwo}
+\colorlet{bigdataWarn}{bigdataOrange}
+\colorlet{bigdataError}{bigdataRed}
+
+% % % % % % % % % % Beamer elements % % % % % % % % % %
+\setbeamercolor{normal text}{fg = bigdataText, bg = bigdataBackground}
+\setbeamercolor{background canvas}{bg = bigdataBackground}
+\setbeamercolor{structure}{fg = bigdataHeading}
+\setbeamercolor{alerted text}{fg = bigdataRed}
+\setbeamercolor{frametitle}{fg = bigdataHeading}
+\setbeamercolor{framesubtitle}{fg = bigdataMuted}
+\setbeamercolor{page number in head/foot}{fg = bigdataMuted}
+\setbeamercolor{itemize item}{fg = bigdataAccent}
+\setbeamercolor{itemize subitem}{fg = bigdataAccent}
+\setbeamercolor{enumerate item}{fg = bigdataHeading}
+\setbeamercolor{cover course}{fg = bigdataCoverCourse}
+\setbeamercolor{title}{fg = bigdataHeading}
+\setbeamercolor{subtitle}{fg = bigdataMuted}
+\setbeamercolor{author}{fg = bigdataCoverAuthor}
+\setbeamercolor{institute}{fg = bigdataCoverDegree}

@@ -1,0 +1,46 @@
+% % % % % % % % % % Course data % % % % % % % % % %
+% The same on every cover; the title and the subtitle come from each video
+\newcommand{\bigdatacourse}{Desarrollo y Despliegue de Soluciones \textit{Big Data}}
+\author{Juan Carlos Alfaro Jiménez}
+\institute{Máster Universitario en \textit{Big Data} y Computación en la Nube}
+
+% «Today» for the dated scenarios and the course calendar (YYYY-MM-DD): every
+% date on the slides is counted from it, so changing it here moves them all
+\newcommand{\bigdatatoday}{2026-11-03}
+
+% % % % % % % % % % Unit % % % % % % % % % %
+% The unit a video belongs to, the title of its cover. Each unit folder holds a
+% unit.tex with \unit{number}{name}, which style.sty loads, so the videos of a
+% unit never repeat it.
+\newcommand{\bigdataunitnumber}{}
+\newcommand{\bigdataunitname}{}
+\newcommand{\unit}[2]{%
+  \renewcommand{\bigdataunitnumber}{#1}%
+  \renewcommand{\bigdataunitname}{#2}%
+}
+
+% % % % % % % % % % Cover slide % % % % % % % % % %
+% Right-aligned text block, centered vertically on a plain frame: the course,
+% the unit as the title, the video's title under it and, smaller, its week
+% and number (\subtitle)
+\setbeamertemplate{title page}{%
+  \vfill
+  \begin{flushright}
+    {\usebeamerfont{cover course}\usebeamercolor[fg]{cover course}\bigdatacourse\par}
+    \vspace{1.5em}
+    {\usebeamerfont{title}\usebeamercolor[fg]{title}Unidad \bigdataunitnumber: \bigdataunitname\par}
+    \vspace{0.5em}
+    {\usebeamerfont{cover video}\color{bigdataText}\inserttitle\par}
+    \vspace{0.3em}
+    {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+    \vspace{4em}
+    {\usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par}
+    \vspace{0.3em}
+    {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}
+  \end{flushright}
+  \vfill
+}
+
+% The cover as a frame of its own: no title bar and no frame number. Its
+% argument holds the speaker notes: \coverframe{[0,5 min] ...}
+\newcommand{\coverframe}[1]{\begin{frame}[plain, c]\titlepage\note{#1}\end{frame}}

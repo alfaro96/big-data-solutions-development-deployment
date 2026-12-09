@@ -1,0 +1,181 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{Del problema de negocio al sistema}
+\subtitle{Semana 1 · Vídeo 2}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola de nuevo. Este es el segundo vídeo de la unidad sobre el ciclo de vida. En el anterior viste por qué fracasan los proyectos con buenos modelos. En este pasamos del problema de negocio al sistema: qué proceso sigue una solución \textit{big data} de principio a fin.}
+
+\begin{frame}{Dónde estamos}
+  \recap{Tres causas de fracaso: el sistema, la formulación y la operación.}
+  \guidingquestion{¿Qué fases recorre una solución \textit{big data} y por qué no son una secuencia?}
+  \note{[1 min] En el vídeo anterior viste tres causas de fracaso: el sistema, la formulación y la operación. Al final te dije que no basta con un buen modelo; hace falta un proceso. Hoy vemos ese proceso, el que previene las tres causas. Y lo hacemos con esta pregunta: ¿qué fases recorre una solución \textit{big data} y por qué no son una secuencia? Fíjate en la segunda parte. Lo intuitivo es pensar en una lista de pasos que se hacen uno detrás de otro. Al final del vídeo verás por qué no funciona así.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{Un proceso con vueltas atrás}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] Tres bloques. Primero, un proceso clásico y sus vueltas atrás. Después, lo que a ese proceso le falta. Y por último, el mapa del curso. Empezamos con un equipo que hizo todo en orden y, aun así, falló.}
+\end{frame}
+
+\begin{frame}{En línea recta, el error del mes 1 apareció en el mes 5}{Bloque 1 · Situación}
+  \incidenttimeline[1]{Mes 1/{Requisitos cerrados y firmados}/ok, Mes 4/{Modelo terminado y validado}/ok, Mes 5/{El negocio quería otra cosa}/error}
+  \keyidea<4->{El malentendido estaba en el mes 1, pero \hl{se descubrió en el mes 5}.}
+  \note{[2 min] Es un escenario ilustrativo, construido para el curso. En el mes 1 el equipo cierra los requisitos y el negocio los firma. Todo parece en orden. Clic: en el mes 4 el modelo está terminado y validado. Entre medias han preparado los datos y entrenado. Cada fase se cerró antes de abrir la siguiente. Clic: en el mes 5 enseñan el resultado. Y el negocio se da cuenta de que la pregunta era otra. Clic: fíjate en las fechas. El malentendido estaba en el mes 1, pero se descubrió en el mes 5. Nadie se equivocó en su fase. Lo que falló fue el proceso.}
+\end{frame}
+
+\begin{frame}{¿Cuándo volver atrás?}
+  \pauseprompt{¿En qué momento debería haber vuelto atrás este equipo?}
+  \note{[0,5 min] Para el vídeo un momento. ¿En qué momento debería haber vuelto atrás este equipo? Una pista: piensa en cada vez que aprendió algo que cambiaba lo que se había decidido. Cuando tengas tu respuesta, sigue.}
+\end{frame}
+
+\begin{frame}{CRISP-DM organiza el trabajo en seis fases que se repiten}{Bloque 1 · Por qué}
+  \centering
+  % Phases on an ellipse, clockwise from the top left, as in the CRISP-DM diagram.
+  % Pending: check the loop-back arrows against the original guide before recording.
+  \begin{tikzpicture}[
+    x=11em, y=4.6em,
+    every node/.append style={text width=7.5em, minimum height=2.2em},
+  ]
+    \node[flow box] (business) at (120:1) {Comprensión del negocio};
+    \node[flow box] (understanding) at (60:1) {Comprensión de los datos};
+    \node[flow box] (preparation) at (0:1) {Preparación de los datos};
+    \node[flow box] (modeling) at (-60:1) {Modelado};
+    \node[flow box] (evaluation) at (-120:1) {Evaluación};
+    \node[flow box=ok] (deployment) at (180:1) {Despliegue};
+    \node[flow label, text width=4em, align=center] at (0, 0) {Datos};
+    \draw[flow arrow] (business) -- (understanding);
+    \draw[flow arrow] (understanding) -- (preparation);
+    \draw[flow arrow] (preparation) -- (modeling);
+    \draw[flow arrow] (modeling) -- (evaluation);
+    \draw[flow arrow] (evaluation) -- (deployment);
+    \begin{scope}[visible on=<2->]
+      \draw[flow arrow, draw=bigdataAccent] (understanding) to[bend left=25] (business);
+      \draw[flow arrow, draw=bigdataAccent] (modeling) to[bend right=25] (preparation);
+      \draw[flow arrow, draw=bigdataAccent] (evaluation) to[bend left=20] (business);
+    \end{scope}
+  \end{tikzpicture}
+
+  \source{Chapman et al. (2000), \textit{CRISP-DM 1.0: Step-by-step data mining guide}.}
+  \note{[2 min] Este es CRISP-DM, una guía de proceso publicada en el año 2000. Tiene seis fases. Empieza por comprender el negocio y después los datos. Sigue con la preparación de los datos, el modelado y la evaluación. Y termina en el despliegue. En el centro, los datos, porque todas las fases giran en torno a ellos. Hasta aquí, parece una secuencia. Clic: ahora, en naranja, las vueltas atrás. Lo que aprendes de los datos cambia tu comprensión del negocio. El modelo te pide otra preparación de los datos. Y la evaluación puede reabrir el problema desde el principio. La propia guía lo dice: el orden de las fases no es rígido. El equipo de la situación tuvo varias ocasiones de volver atrás y no las aprovechó.}
+\end{frame}
+
+\begin{frame}{La cascada deja los malentendidos para el final}{Bloque 1 · Decisión}
+  \contrast<2->[ok]{En cascada}{Cerrar cada fase antes de abrir la siguiente: los malentendidos aparecen al final, cuando más cuestan.}{En ciclos cortos}{Llegar pronto a un resultado que el negocio \hl{pueda evaluar}.}
+  \note{[1 min] A la izquierda, la decisión equivocada: trabajar en cascada, cerrando cada fase antes de abrir la siguiente. La consecuencia es que los malentendidos aparecen al final, justo cuando más cuesta corregirlos. Clic: a la derecha, la alternativa: iterar en ciclos cortos. Llegas pronto a un resultado parcial y se lo enseñas al negocio para que lo evalúe. Si hay un malentendido, lo descubres en semanas, no en meses.}
+\end{frame}
+
+\begin{frame}
+  \statement{Las fases no son una secuencia: \hl{volver atrás} es parte del proceso.}
+  \note{[0,5 min] Primera idea del vídeo: las fases no son una secuencia. Volver atrás no es un fracaso; es parte del proceso.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Lo que CRISP-DM no cubre}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segundo bloque. CRISP-DM termina en el despliegue. ¿Y qué pasa después?}
+\end{frame}
+
+\begin{frame}{El trabajo con el modelo no termina al desplegarlo}{Bloque 2 · Situación}
+  \trendchart[1]{0.85,0.85,0.8,0.71,0.62,0.55,0.5}{0/{Día 1: el proyecto se cierra}/ok, 3/{Mes 3: los datos cambian y nadie lo mide}/warn, 6/{Mes 6: reentrenar exige reconstruirlo todo}/error}
+  \keyidea<4->{Un modelo en producción no es un proyecto terminado: es \hl{un producto que se opera}.}
+  \note{[2 min] Otro escenario ilustrativo. El día 1 el modelo empieza a servir predicciones. El equipo da el proyecto por cerrado y pasa a otra cosa. Clic: en el mes 3 los datos ya no son como los de entrenamiento. Y nadie mide si el modelo sigue acertando. Clic: en el mes 6 alguien decide reentrenarlo. Pero para hacerlo tiene que reconstruir a mano lo que hizo el equipo. Clic: un modelo en producción no es un proyecto terminado; es un producto que se opera. CRISP-DM planifica el despliegue y su mantenimiento, pero su proceso termina ahí. Y un modelo vive meses o años: hay que medirlo, reentrenarlo y volver a desplegarlo.}
+\end{frame}
+
+\begin{frame}{¿Qué pasa después?}
+  \pauseprompt{¿Qué hay que hacer con un modelo el día después de desplegarlo?}
+  \note{[0,5 min] Para el vídeo: ¿qué hay que hacer con un modelo el día después de desplegarlo? Una pista: recuerda el tercer bloque del vídeo anterior, el modelo que se degradó sin que nadie se enterara.}
+\end{frame}
+
+\begin{frame}{Tratar el modelo como producto cubre su operación}{Bloque 2 · Alternativas}
+  \begin{alternatives}{l X X}
+    & \textcolor{bigdataHeading}{Como proyecto} & \textcolor{bigdataHeading}{Como producto} \\ \headrule
+    Termina & Al desplegar & Al retirar el modelo \\ \rowrule
+    Responsable tras desplegar & Nadie & Un equipo con nombre \\ \rowrule
+    Rendimiento en producción & No se mide & Se monitoriza \\ \rowrule
+    Reentrenar & A mano, desde cero & Un \textit{pipeline} automatizado
+  \end{alternatives}
+  \keyidea<2->{La operación es una fase más: es lo que añade \hl{MLOps al ciclo de vida}.}
+  \note{[2 min] Compara las dos formas de entender el trabajo, fila a fila. La primera, cuándo termina. Como proyecto, al desplegar. Como producto, cuando se retira el modelo. La segunda, quién responde tras el despliegue. Como proyecto, nadie. Como producto, un equipo con nombre. La tercera, el rendimiento en producción. Como proyecto, no se mide. Como producto, se monitoriza. Y la cuarta, el reentrenamiento. Como proyecto, se hace a mano y desde cero. Como producto, con un \textit{pipeline} automatizado. En el curso seguimos la segunda columna. Clic: la operación es una fase más del ciclo de vida, y eso es lo que añade MLOps. Por ahora solo te lo nombro; lo verás a fondo en el vídeo 4.}
+\end{frame}
+
+\begin{frame}{La operación forma parte del ciclo de vida}{Bloque 2 · Decisión}
+  \decisionconsequence<2->[ok]{Incluir la operación en el ciclo de vida}{Monitorizar, reentrenar y volver a desplegar son parte del proceso, con su responsable}
+  \note{[0,5 min] Esta vez, la decisión correcta: incluir la operación en el ciclo de vida. Clic: así, monitorizar, reentrenar y volver a desplegar son parte del proceso, y tienen un responsable. El ciclo de vida del curso es el de CRISP-DM más la operación.}
+\end{frame}
+
+\begin{frame}
+  \statement{El ciclo de vida no termina al desplegar: \hl{incluye la operación}.}
+  \note{[0,5 min] Segunda idea: el ciclo de vida no termina al desplegar; incluye la operación.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{El mapa del curso}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Último bloque: cómo se reparte este ciclo de vida en el curso y en el proyecto.}
+\end{frame}
+
+\begin{frame}{Cada unidad del curso recorre una fase del ciclo}{Bloque 3 · Mapa}
+  \centering
+  \begin{tikzpicture}[node distance=1.8em, every node/.append style={text width=6.8em, minimum height=3.2em}]
+    \node[flow box] (scope) {Alcance y viabilidad\\{\usebeamerfont{card}Unidad 2}};
+    \node[flow box, right=of scope, visible on=<2->] (data) {Preparación de datos\\{\usebeamerfont{card}Unidad 3}};
+    \node[flow box, right=of data, visible on=<3->] (model) {Modelado\\{\usebeamerfont{card}Unidad 4}};
+    \node[flow box=ok, right=of model, visible on=<4->] (ops) {Despliegue y monitorización\\{\usebeamerfont{card}Unidad 5}};
+    \draw[flow arrow, visible on=<2->] (scope) -- (data);
+    \draw[flow arrow, visible on=<3->] (data) -- (model);
+    \draw[flow arrow, visible on=<4->] (model) -- (ops);
+    \draw[flow arrow, draw=bigdataAccent, visible on=<5->] (ops.south) -- ++(0, -2.2em) -| node[flow label, pos=0.25, below] {Reentrenar con datos nuevos} (data.south);
+  \end{tikzpicture}
+
+  \keyidea<6->{La unidad 1 es este mapa; cada unidad siguiente \hl{recorre una fase}.}
+  \note{[2 min] Vamos a construir el mapa del curso paso a paso. Empezamos por el alcance y la viabilidad, que es la unidad 2. Clic: después, la preparación de los datos, en la unidad 3. Clic: el modelado, en la unidad 4. Clic: y el despliegue y la monitorización, en la unidad 5. Clic: ahora la flecha naranja. Es la operación: los datos nuevos que llegan de producción vuelven a la preparación y al modelado para reentrenar. Por eso el mapa no es una línea recta, igual que CRISP-DM. Clic: la unidad 1, esta, es el mapa. Cada unidad siguiente recorre una fase.}
+\end{frame}
+
+\begin{frame}{El proyecto de fraude recorre las mismas cuatro fases}{Bloque 3 · El proyecto}
+  \vspace{1em}
+  \begin{steps}{4}
+    \step{Alcance y viabilidad}{Caso de uso, retorno de la inversión y arquitectura.}
+    \step<2->{Preparación y gestión de datos}{\textit{Pipeline} medallion y \textit{feature store}.}
+    \step<3->{Modelado y experimentación}{Entrenamiento y seguimiento con MLflow.}
+    \step<4->[ok]{Despliegue y monitorización}{Inferencia periódica, \textit{drift} y alertas.}
+  \end{steps}
+  \keyidea<5->{Cada semana: los vídeos de una fase y, en la sesión síncrona, \hl{esa fase en el proyecto}.}
+  \note{[1,5 min] El proyecto de detección de fraude del curso tiene las mismas cuatro fases, tal como las describe su README. La fase 1 es el alcance y la viabilidad: el caso de uso, el retorno de la inversión y la arquitectura. Corresponde a la unidad 2. Clic: la fase 2 prepara y gestiona los datos, con un \textit{pipeline} medallion y un \textit{feature store}. Clic: la fase 3 entrena el modelo y sigue los experimentos con MLflow. Clic: y la fase 4 lo despliega y lo vigila, con inferencia periódica, \textit{drift} y alertas. Clic: así trabajarás cada semana. Ves los vídeos de una fase y, en la sesión síncrona, aplicamos esa fase al proyecto. En el vídeo 6 recorrerás el proyecto entero.}
+\end{frame}
+
+\begin{frame}{Empezar por el modelo deja el problema sin base}{Bloque 3 · Decisión}
+  \decisionconsequence<2->[error]{Empezar por el modelado porque es lo más atractivo}{Se construye un buen modelo para un problema sin alcance ni datos fiables}
+  \note{[0,5 min] El error típico es empezar por el final: por el modelado, porque es lo más atractivo. Clic: la consecuencia, un buen modelo para un problema sin alcance y sin datos fiables. Por eso el curso sigue el orden del ciclo de vida.}
+\end{frame}
+
+\begin{frame}
+  \statement{El curso sigue el ciclo de vida: \hl{primero el alcance}, no el modelo.}
+  \note{[0,5 min] Tercera idea: el curso sigue el ciclo de vida; primero el alcance, no el modelo.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \begin{numbered}
+    \numbereditem{Vueltas atrás}{Las fases no son una secuencia: volver atrás es parte del proceso.}
+    \numbereditem<2->{La operación}{El ciclo de vida no termina al desplegar: incluye la operación.}
+    \numbereditem<3->{El mapa}{El curso sigue el ciclo de vida: primero el alcance, no el modelo.}
+  \end{numbered}
+  \note{[1 min] Volvamos a la pregunta del principio: ¿qué fases recorre una solución \textit{big data} y por qué no son una secuencia? Las fases son las de CRISP-DM, y no son una secuencia porque volver atrás es parte del proceso: lo que aprendes en una fase puede reabrir las anteriores. Clic: además, el ciclo de vida no termina al desplegar; incluye la operación. Clic: y el curso sigue ese ciclo de vida: primero el alcance, no el modelo.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \nextup{Ante un hallazgo concreto, ¿a qué fase hay que volver y por qué?}{Siguiente vídeo}{Si hay fases, ¿quién se encarga de cada una y qué entrega?}
+  \note{[0,5 min] Para el cuestionario, practica esto: ante un hallazgo concreto, ¿a qué fase hay que volver y por qué? Y en el siguiente vídeo vemos quién se encarga de cada fase y qué entrega: roles, artefactos y entregables.}
+\end{frame}
+
+\end{document}

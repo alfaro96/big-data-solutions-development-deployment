@@ -1,0 +1,19 @@
+% % % % % % % % % % Language and fonts % % % % % % % % % %
+% Spanish without shorthands: babel's < and > would break the overlay specs
+\RequirePackage[spanish, es-noshorthands]{babel}
+% OpenType fonts under XeTeX (Tectonic), instead of inputenc and fontenc
+\RequirePackage{fontspec}
+
+% % % % % % % % % % Drawing and boxes % % % % % % % % % %
+\RequirePackage{tikz} % Diagrams, timelines and the agenda discs
+\usetikzlibrary{arrows.meta, positioning, calendar}
+\RequirePackage[skins, raster]{tcolorbox} % Cards, key idea and code boxes
+\RequirePackage{varwidth} % Lets the key idea box shrink to its text
+
+% % % % % % % % % % Tables % % % % % % % % % %
+\RequirePackage{tabularx} % Tables as wide as the text
+\RequirePackage{booktabs} % Rules with their own thickness and spacing
+\RequirePackage{colortbl} % Rules in the palette colors
+
+% % % % % % % % % % Code % % % % % % % % % %
+\RequirePackage{fvextra} % Snippets with highlighted lines and line breaking

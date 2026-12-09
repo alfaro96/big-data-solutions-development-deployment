@@ -1,0 +1,295 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{Por qué fallan los proyectos \texorpdfstring{\textit{big data}}{big data}}
+\subtitle{Semana 1 · Vídeo 1}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola y bienvenido al curso. En estas quince semanas vamos a ver cómo se lleva una solución \textit{big data} desde el problema de negocio hasta producción, y cómo se mantiene allí. Empezamos por una pregunta incómoda: por qué tantos proyectos con buenos modelos no llegan a ninguna parte.}
+
+\begin{frame}{Hasta ahora, el modelo vive en tu \textit{notebook}}
+  \centering
+  % A notebook window with its three cells, and dashed arrows to everyone who
+  % would need the model and cannot reach it from there
+  \begin{tikzpicture}[x=1em, y=1em]
+    \fill[bigdataHeading!6!bigdataBackground] (0, 0) rectangle (17, 11);
+    \fill[bigdataHeading!18!bigdataBackground] (0, 9.8) rectangle (17, 11);
+    \foreach \dot in {0.8, 1.6, 2.4} \fill[bigdataMuted] (\dot, 10.4) circle (0.22);
+    \node[anchor=west, font=\usebeamerfont{card}, text=bigdataMuted] at (3.2, 10.4) {modelo\_final.ipynb};
+    \foreach \cell/\label/\y in {1/{Cargar el CSV}/8, 2/{Entrenar el modelo}/5.5, 3/{Evaluar: métricas excelentes}/3} {
+      \node[anchor=west, font=\usebeamerfont{code source}, text=bigdataMuted] at (0.6, \y) {[\cell]};
+      \fill[bigdataBackground] (2.4, \y - 0.9) rectangle (16.2, \y + 0.9);
+      \node[anchor=west, font=\usebeamerfont{card title}, text=bigdataText] at (2.9, \y) {\label};
+    }
+    \begin{scope}[visible on=<2->]
+      \foreach \target/\y in {{El sistema de pagos}/9, {Los analistas de fraude}/5.5, {Los datos de mañana}/2} {
+        \draw[bigdataMuted, line width=1pt, dashed, -{Latex[length=2mm]}] (17.4, 5.5) -- (23.4, \y);
+        \node[anchor=west, font=\usebeamerfont{card title}, text=bigdataMuted] at (23.8, \y) {\target};
+      }
+      \node[font=\usebeamerfont{prompt}, text=bigdataAccentText] at (28, -1.4) {¿Quién lo usa?};
+    \end{scope}
+  \end{tikzpicture}
+  \note{[1 min] Empecemos por lo que ya sabes hacer. Hasta ahora, cuando has construido un modelo, lo has hecho en un \textit{notebook}: cargas un CSV, entrenas el modelo y lo evalúas. Y las métricas salen excelentes. Clic: pero piensa quién iba a usar ese modelo. El sistema de pagos, que tiene que decidir sobre cada transacción. Los analistas de fraude, que revisan las alertas. Y los datos de mañana, que todavía no existen. Ninguno de ellos puede llegar a un modelo que vive en tu \textit{notebook}. Ahí, por bueno que sea, no le sirve a nadie.}
+\end{frame}
+
+\begin{frame}{Antes de empezar}
+  \guidingquestion{¿Por qué un proyecto con un buen modelo puede no aportar valor?}
+  \note{[0,75 min] Antes de la pregunta, cómo funcionan los vídeos. Cada uno tiene tres bloques; cada bloque parte de un caso, te pide que pares a pensar y termina con una decisión y una frase clave. Cada semana hay un cuestionario sobre los tres vídeos, y en la sesión síncrona aplicamos todo al proyecto del curso. Y ahora la pregunta que guía este vídeo: ¿por qué un proyecto con un buen modelo puede no aportar valor? No la respondas todavía; al final del vídeo tendrás tres respuestas.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{El modelo funciona, el sistema no}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Vamos a ver tres causas de fracaso, una por bloque. Empezamos por la que más sorprende: el modelo era bueno y, aun así, el proyecto fracasó.}
+\end{frame}
+
+\begin{frame}{El modelo era bueno y el proyecto se aparcó}{Bloque 1 · Situación}
+  \eventcalendar[1]{3}{14/{Métricas muy buenas en el notebook}/ok, 42/{Los datos de producción no llegan como en el notebook}/warn, 70/{El proyecto se aparca sin desplegar}/error}
+  \keyidea<4->{El modelo no falló: falló \hl{todo lo que lo rodea}.}
+  \note{[2 min] Es un escenario construido para el curso, pero muy habitual. En la semana 2 el equipo celebra; el modelo tiene métricas excelentes en el notebook. Clic: en la semana 6 intentan conectarlo con los sistemas reales y los datos no llegan como en el notebook: con otro formato, con retraso, sin algunos campos. Clic: en la semana 10 el proyecto se aparca sin haberse desplegado. Clic: fíjate en lo importante. Nadie se equivocó con el modelo; lo que falló fue todo lo que lo rodea.}
+\end{frame}
+
+\begin{frame}{¿Qué falló?}
+  \pauseprompt{Si el modelo era bueno, ¿qué parte del sistema falló?}
+  \note{[0,5 min] Para el vídeo un momento y anota tu respuesta: si el modelo era bueno, ¿qué parte del sistema falló? Cuando la tengas, sigue.}
+\end{frame}
+
+\begin{frame}{El código del modelo es la parte más pequeña}{Bloque 1 · Por qué}
+  \centering
+  % A grid of equal boxes, as in the paper's figure: the model's code is the
+  % only dark one and the rest of the system appears around it
+  \begin{tikzpicture}[
+    x=8.6em, y=3.2em,
+    every node/.append style={text width=7em, minimum height=2.3em},
+  ]
+    \node[flow box, fill=bigdataText, draw=bigdataText, text=bigdataBackground] at (1, -1) {Código del modelo};
+    \begin{scope}[visible on=<2->]
+      \node[flow box] at (0, 0) {Configuración};
+      \node[flow box] at (1, 0) {Recogida de datos};
+      \node[flow box] at (2, 0) {Verificación de datos};
+      \node[flow box] at (3, 0) {Gestión de recursos};
+      \node[flow box] at (0, -1) {Extracción de \textit{features}};
+      \node[flow box] at (2, -1) {Herramientas de análisis};
+      \node[flow box] at (3, -1) {Infraestructura de servicio};
+      \node[flow box] at (1, -2) {Gestión de procesos};
+      \node[flow box=warn] at (2, -2) {Monitorización};
+    \end{scope}
+  \end{tikzpicture}
+
+  \source{adaptado de la figura 1 de Sculley et al. (2015), \textit{Hidden Technical Debt in Machine Learning Systems}, NeurIPS.}
+  \keyidea<3->{Solo una pequeña fracción de un sistema de ML real es \hl{código del modelo}.}
+  \note{[2 min] Esta figura es de un artículo de ingenieros de Google de 2015. Empezamos solo con la caja oscura: el código del modelo, lo que solemos llamar «el modelo». Clic: y esto es todo lo que lo rodea en un sistema real: recoger y verificar los datos, extraer las \textit{features}, gestionar recursos y procesos, servir las predicciones y vigilarlas. Clic: la frase del artículo es «Only a small fraction of real-world ML systems is composed of the ML code». Vuelve a la situación: lo que falló fue la recogida y la verificación de datos y la infraestructura de servicio. La monitorización, en naranja, la retomaremos en el tercer bloque.}
+\end{frame}
+
+\begin{frame}{Medir solo el modelo es ver la punta del iceberg}{Bloque 1 · Decisión}
+  \centering
+  % The model's metrics above the waterline; what fails, below it
+  \begin{tikzpicture}[x=1em, y=1em]
+    \fill[bigdataHeading!10!bigdataBackground] (-13, 0) rectangle (13, -9.5);
+    \draw[bigdataHeading!45!bigdataBackground, line width=1pt] (-13, 0) -- (13, 0);
+    \fill[bigdataBackground] (-3.2, 0) -- (-1.4, 2.8) -- (0, 4.2) -- (1.3, 2.4) -- (2.9, 0) -- cycle;
+    \draw[bigdataHeading, line width=0.8pt, line join=round] (-3.2, 0) -- (-1.4, 2.8) -- (0, 4.2) -- (1.3, 2.4) -- (2.9, 0);
+    \node[anchor=west, font=\usebeamerfont{card title}, text=bigdataHeading] at (3.4, 2.4) {Métricas del modelo};
+    \node[anchor=west, font=\usebeamerfont{card}, text=bigdataMuted] at (3.4, 1.3) {Lo único que se medía};
+    \begin{scope}[visible on=<2->]
+      \fill[bigdataHeading!28!bigdataBackground] (2.9, 0) -- (6.5, -3.8) -- (5, -7.8) -- (0, -9) -- (-5.6, -7.2) -- (-7.2, -3.4) -- (-3.2, 0) -- cycle;
+      \foreach \label/\y in {{Datos que no llegan como en el notebook}/-2.6, {Integración con los sistemas reales}/-4.8, {Operación y vigilancia}/-7} 
+        \node[font=\usebeamerfont{card title}, text=bigdataText] at (-0.3, \y) {\label};
+    \end{scope}
+  \end{tikzpicture}
+  \note{[1 min] Esta es la decisión que llevó al fracaso: medir el éxito solo con las métricas del modelo. Es como mirar la punta de un iceberg: lo que asoma sobre el agua son las métricas del notebook. Clic: y debajo, donde nadie mira, está lo que de verdad falló: los datos que no llegan como en el notebook, la integración con los sistemas reales y la operación. La alternativa es diseñar desde el primer día cómo llegan los datos, cómo se sirve el modelo y cómo se vigila. Es lo que recorre el curso, unidad a unidad.}
+\end{frame}
+
+\begin{frame}
+  \statement{Un buen modelo es una pieza pequeña: hay que diseñar \hl{el sistema completo}.}
+  \note{[0,5 min] Primera idea del vídeo: un buen modelo es una pieza pequeña; lo que hay que diseñar es el sistema completo.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Un problema mal formulado}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segunda causa: el modelo resuelve muy bien un problema que no era el del negocio.}
+\end{frame}
+
+\begin{frame}{99,9\,\% de exactitud y ningún fraude detectado}{Bloque 2 · Situación}
+  \begin{columns}[c, onlytextwidth]
+    \column{0.6\textwidth}
+      \proportiongrid{20}{50}{1}\par\vspace{0.4em}
+      {\usebeamerfont{card}\color{bigdataMuted}1000 transacciones: \hl{una} es fraude. El modelo responde siempre «no es fraude».\par}
+    \column{0.34\textwidth}
+      \bigfigure<2->[ok]{99,9\,\%}{de exactitud: acierta 999 de cada 1000.}
+      \vspace{1em}
+      \bigfigure<3->[error]{0}{fraudes detectados.}
+  \end{columns}
+  \keyidea<4->{Una métrica puede ser excelente y \hl{no medir lo que importa}.}
+  \note{[2 min] Un ejemplo con números redondos, no con datos del proyecto. Supón que una de cada mil transacciones es fraude, y un modelo muy perezoso que responde siempre «no es fraude». Clic: ¿qué exactitud tiene? Acierta 999 de cada 1000: un 99,9 por ciento. Clic: ¿y cuántos fraudes detecta? Ninguno. Clic: la métrica es excelente y no mide lo que le importa al negocio. El fraude es el ejemplo clásico de clases desbalanceadas, y por eso lo usamos en todo el curso.}
+\end{frame}
+
+\begin{frame}{¿Qué habrías medido?}
+  \pauseprompt{¿Qué métrica habrías pedido antes de entrenar el modelo?}
+  \note{[0,5 min] Para el vídeo: ¿qué métrica habrías pedido antes de entrenar? Una pista: piensa en lo que pierde el negocio con cada tipo de error.}
+\end{frame}
+
+\begin{frame}{Cada métrica responde a una pregunta distinta}{Bloque 2 · Alternativas}
+  % The metric column takes 1.6 shares and each criterion 0.8 (they add up to 4)
+  \begin{alternatives}{>{\hsize=1.6\hsize}X *{3}{>{\centering\arraybackslash\hsize=0.8\hsize}X}}
+    \textcolor{bigdataHeading}{Métrica} & \textcolor{bigdataHeading}{Sirve con desbalanceo} & \textcolor{bigdataHeading}{Mide el negocio} & \textcolor{bigdataHeading}{Fácil de explicar} \\ \headrule
+    Exactitud & \markerror & \markerror & \markok \\ \rowrule
+    Sensibilidad (\textit{recall}) de fraude & \markok & \markwarn & \markok \\ \rowrule
+    Precisión de fraude & \markok & \markwarn & \markok \\ \rowrule
+    Coste del fraude no detectado y de las falsas alarmas & \markok & \markok & \markwarn
+  \end{alternatives}
+  \keyidea<2->{La métrica técnica se elige para \hl{aproximar la de negocio}.}
+  \note{[1,25 min] Comparemos cuatro métricas con tres criterios. La exactitud ya la hemos visto: es fácil de explicar, pero no sirve con clases desbalanceadas. La sensibilidad responde a qué parte del fraude detectamos; la precisión, a cuántas de nuestras alarmas son fraude de verdad. Las dos sirven con desbalanceo, pero solo miden el negocio a medias. El coste combina ambas con lo que cuesta cada error: es la que habla el idioma del negocio, aunque hay que acordarla. Clic: la métrica técnica se elige para aproximar la de negocio. La unidad 2 define la métrica de negocio y la unidad 4, las métricas para desbalanceo.}
+\end{frame}
+
+\begin{frame}{La métrica de negocio se fija antes de entrenar}{Bloque 2 · Decisión}
+  \vspace{1.5em}
+  \centering
+  % The same three steps in the wrong order and in the right one
+  \begin{tikzpicture}[
+    node distance=1.2em,
+    every node/.append style={text width=8.4em, minimum height=2.6em},
+  ]
+    \node[anchor=east, font=\usebeamerfont{card title}, text=bigdataError, text width=5em, align=right] at (-0.6em, 0) {Al revés};
+    \node[flow box=neutral] (a1) at (4.6em, 0) {Entrenar};
+    \node[flow box=neutral, right=of a1] (a2) {Elegir la métrica que salga bien};
+    \node[flow box=neutral, right=of a2] (a3) {Evaluar por lo que acierta};
+    \draw[flow arrow, draw=bigdataMuted] (a1) -- (a2);
+    \draw[flow arrow, draw=bigdataMuted] (a2) -- (a3);
+    \draw[bigdataError, line width=1.2pt] ([xshift=-0.4em]a1.west) -- ([xshift=0.4em]a3.east);
+    \begin{scope}[visible on=<2->]
+      \node[anchor=east, font=\usebeamerfont{card title}, text=bigdataOk, text width=5em, align=right] at (-0.6em, -5em) {En orden};
+      \node[flow box=ok] (b1) at (4.6em, -5em) {Acordar la métrica de negocio};
+      \node[flow box=ok, right=of b1] (b2) {Entrenar};
+      \node[flow box=ok, right=of b2] (b3) {Evaluar por lo que aporta};
+      \draw[flow arrow, draw=bigdataOk] (b1) -- (b2);
+      \draw[flow arrow, draw=bigdataOk] (b2) -- (b3);
+    \end{scope}
+  \end{tikzpicture}
+  \note{[0,5 min] Arriba, el orden habitual y equivocado: entrenar, elegir después la métrica que mejor sale y evaluar por lo que acierta. Clic: abajo, el orden correcto: acordar primero la métrica de negocio, entrenar y evaluar por lo que aporta.}
+\end{frame}
+
+\begin{frame}
+  \statement{Una métrica excelente puede \hl{no medir lo que importa} al negocio.}
+  \note{[0,5 min] Segunda idea: una métrica excelente puede no medir lo que importa al negocio.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{Nadie es dueño de producción}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Tercera causa: el modelo llega a producción y allí se queda solo.}
+\end{frame}
+
+\begin{frame}{El modelo se degradó y nadie se enteró}{Bloque 3 · Situación}
+  \trendchart[1]{0.85,0.86,0.85,0.84,0.76,0.66,0.58,0.52,0.48,0.46}{0/{Despliegue con buenas métricas}/ok, 3/{Los defraudadores cambian de patrón}/warn, 9/{El área financiera detecta las pérdidas}/error}
+  \keyidea<4->{El modelo no avisó porque \hl{nadie lo vigilaba}.}
+  \note{[2 min] Otro escenario construido para el curso. En la semana 0 el modelo se despliega con buenas métricas. Clic: en la semana 3 los defraudadores cambian su forma de actuar; pasa constantemente, porque se adaptan a lo que se detecta. El modelo, entrenado con el patrón antiguo, empieza a fallar. Clic: en la semana 9 es el área financiera quien descubre las pérdidas. Clic: el modelo no avisó porque nadie medía su rendimiento en producción.}
+\end{frame}
+
+\begin{frame}{¿Quién debía enterarse?}
+  \pauseprompt{¿Quién debería haberse enterado primero, y cómo?}
+  \note{[0,5 min] Para el vídeo: ¿quién debería haberse enterado primero, y cómo? Una pista: no basta con un sistema; hace falta también una persona.}
+\end{frame}
+
+\begin{frame}{Faltaban un monitor, un responsable y un plan}{Bloque 3 · Por qué}
+  \centering
+  % The three missing pieces close a loop around the model in production
+  \begin{tikzpicture}[x=1em, y=1em, every node/.append style={align=center}]
+    \node[flow box=info, text width=7em, minimum height=2.4em] (model) at (0, -0.8) {Modelo en producción};
+    \node[text width=10em] (monitor) at (0, 3.4)
+      {{\usebeamerfont{card title}\color{bigdataAccentText}1 · Monitorización\par}{\usebeamerfont{card}Mide datos y predicciones}};
+    \begin{scope}[visible on=<2->]
+      \node[text width=10em] (owner) at (12, -1.8)
+        {{\usebeamerfont{card title}\color{bigdataAccentText}2 · Responsable\par}{\usebeamerfont{card}Recibe la alerta y decide}};
+      \draw[flow arrow, draw=bigdataAccent] (monitor.east) to[bend left=30] node[flow label, right, pos=0.4] {alerta} (owner.north);
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \node[text width=10em] (retrain) at (-12, -1.8)
+        {{\usebeamerfont{card title}\color{bigdataAccentText}3 · Reentrenamiento\par}{\usebeamerfont{card}Sustituye el modelo degradado}};
+      \draw[flow arrow, draw=bigdataAccent] (owner.south) to[bend left=12] (retrain.south);
+      \draw[flow arrow, draw=bigdataAccent] (retrain.north) to[bend left=30] (monitor.west);
+    \end{scope}
+  \end{tikzpicture}
+  \keyidea<4->{En el proyecto: un monitor y una \hl{alerta sobre el F1 de la clase fraude}.}
+  \note{[1,5 min] Faltaban tres piezas. La primera, monitorizar: medir los datos y las predicciones en producción, no solo al entrenar. Clic: la segunda, un responsable que recibe la alerta y decide qué hacer. Clic: la tercera, un camino definido para sustituir el modelo cuando se degrada. Clic: el proyecto del curso tiene las tres; por ejemplo, según su README, una alerta avisa cuando cae el F1 de la clase fraude. Lo veremos a fondo en la unidad 5.}
+\end{frame}
+
+\begin{frame}{Desplegar sin operar traslada el fallo al negocio}{Bloque 3 · Decisión}
+  \vspace{2.5em}
+  \centering
+  % The project's line goes on after the deployment flag: that part is operation
+  \begin{tikzpicture}[x=1em, y=1em]
+    \draw[bigdataHeading, line width=3pt] (0, 0) -- (12, 0);
+    \node[anchor=south, font=\usebeamerfont{card title}, text=bigdataHeading] at (6, 0.6) {Proyecto};
+    \node[anchor=north, font=\usebeamerfont{card}, text=bigdataMuted] at (6, -0.6) {semanas};
+    \draw[bigdataText, line width=1pt] (12, 0) -- (12, 3.4);
+    \fill[bigdataAccent] (12, 3.4) -- (14.2, 2.7) -- (12, 2) -- cycle;
+    \node[anchor=south west, font=\usebeamerfont{card title}, text=bigdataText] at (12.2, 3.5) {Despliegue};
+    \begin{scope}[visible on=<2->]
+      \draw[bigdataError, line width=3pt, dashed, -{Latex[length=3mm]}] (12, 0) -- (33, 0);
+      \node[anchor=south, font=\usebeamerfont{card title}, text=bigdataError] at (22.5, 0.6) {Operación sin dueño};
+      \node[anchor=north, font=\usebeamerfont{card}, text=bigdataMuted] at (22.5, -0.6) {meses o años};
+      \node[anchor=north, align=center, text width=11em, font=\usebeamerfont{card}, text=bigdataText] at (27, -2.4)
+        {El fallo lo detecta \hl{el negocio}, semanas después};
+    \end{scope}
+  \end{tikzpicture}
+  \note{[0,5 min] La decisión equivocada fue dar el proyecto por terminado al desplegar, como si la bandera del despliegue fuera la meta. Clic: pero la línea sigue: después vienen meses o años de operación. Si nadie es dueño de ese tramo, el fallo lo detecta el negocio, semanas después y en forma de pérdidas.}
+\end{frame}
+
+\begin{frame}
+  \statement{El despliegue \hl{no es el final}: es el principio de la operación.}
+  \note{[0,5 min] Tercera idea: el despliegue no es el final; es el principio de la operación.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \vspace{1em}
+  % Each idea under a miniature of the visual that carried it
+  \begin{columns}[T, onlytextwidth]
+    \column{0.3\textwidth}
+      \begin{tikzpicture}[x=0.9em, y=0.9em]
+        \foreach \x in {0, 1, 2} \foreach \y in {0, 1}
+          \fill[bigdataHeading!25!bigdataBackground] (\x * 1.2, \y * 1.2) rectangle ++(1, 1);
+        \fill[bigdataText] (1.2, 0) rectangle ++(1, 1);
+      \end{tikzpicture}\par\vspace{0.6em}
+      {\usebeamerfont{card title}\color{bigdataHeading}El sistema\par}\vspace{0.2em}
+      {\usebeamerfont{card}Un buen modelo es una pieza pequeña: hay que diseñar el sistema completo.\par}
+    \column{0.3\textwidth}
+      \uncover<2->{%
+        \begin{tikzpicture}[x=0.5em, y=0.5em]
+          \foreach \x in {0, ..., 9} \foreach \y in {0, 1, 2, 3}
+            \fill[bigdataHeading!30!bigdataBackground] (\x, \y) circle (0.22);
+          \fill[bigdataError] (9, 0) circle (0.45);
+        \end{tikzpicture}\par\vspace{0.6em}
+        {\usebeamerfont{card title}\color{bigdataHeading}La formulación\par}\vspace{0.2em}
+        {\usebeamerfont{card}Una métrica excelente puede no medir lo que importa al negocio.\par}}
+    \column{0.3\textwidth}
+      \uncover<3->{%
+        \begin{tikzpicture}[x=0.9em, y=0.9em]
+          \draw[bigdataHeading, line width=2pt] (0, 0.6) -- (3, 0.6);
+          \draw[bigdataText, line width=0.8pt] (3, 0.6) -- (3, 2);
+          \fill[bigdataAccent] (3, 2) -- (4, 1.7) -- (3, 1.4) -- cycle;
+          \draw[bigdataAccent, line width=2pt, -{Latex[length=1.5mm]}] (3, 0.6) -- (8, 0.6);
+        \end{tikzpicture}\par\vspace{0.6em}
+        {\usebeamerfont{card title}\color{bigdataHeading}La operación\par}\vspace{0.2em}
+        {\usebeamerfont{card}El despliegue no es el final: es el principio de la operación.\par}}
+  \end{columns}
+  \keyidea<4->{Un buen modelo no basta: hace falta \hl{un proceso} que cubra todo el ciclo de vida.}
+  \note{[0,75 min] Volvamos a la pregunta del principio: ¿por qué un proyecto con un buen modelo puede no aportar valor? Tres respuestas. Porque un buen modelo es una pieza pequeña y hay que diseñar el sistema completo. Clic: porque una métrica excelente puede no medir lo que importa al negocio. Clic: y porque el despliegue no es el final, sino el principio de la operación. Clic: en resumen, un buen modelo no basta; hace falta un proceso que cubra todo el ciclo de vida.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \nextup{Ante un proyecto que fracasa, ¿cuál de las tres causas lo explica?}{Siguiente vídeo}{Si hace falta un proceso, ¿qué fases tiene y por qué no son una secuencia?}
+  \note{[0,5 min] Para el cuestionario, practica esto: ante un proyecto que fracasa, ¿cuál de las tres causas lo explica? Y en el siguiente vídeo vemos ese proceso: qué fases tiene y por qué no son una secuencia.}
+\end{frame}
+
+\end{document}

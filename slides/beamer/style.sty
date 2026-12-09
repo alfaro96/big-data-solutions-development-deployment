@@ -1,0 +1,15 @@
+% General style of every video: the visual identity of the reference course
+% (https://github.com/alfaro96/programming-fundamentals-ii), redrawn in Beamer.
+% A video only holds its slides:
+%   \documentclass[aspectratio=169]{beamer}
+%   \usepackage{style}
+% Each concern lives in its own file, all of them in this folder.
+\ProvidesPackage{style}[2026/11/03 Big data course slides]
+
+\input{packages} % Every package the style uses
+\input{colors} % Palette and the roles that use it
+\input{fonts} % Inter for text, DM Mono for code, and every size
+\input{layout} % Margins, frame title, frame number, lists, agenda, speaker notes
+\input{cover} % Course, author and degree, and the cover slide
+\input{commands} % Components of the slides: cards, key idea, code, diagrams...
+\InputIfFileExists{unit}{}{} % The unit of the video: \unit{1}{Name}, in its unit folder

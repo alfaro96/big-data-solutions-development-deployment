@@ -1,0 +1,165 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{El caso de fraude de principio a fin}
+\subtitle{Semana 2 · Vídeo 6}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola de nuevo. Este es el último vídeo de la unidad 1. Hasta ahora has visto el ciclo de vida en general: sus fases, sus roles, MLOps y una arquitectura de referencia. Hoy lo aterrizamos en el proyecto de fraude que vas a usar durante todo el curso.}
+
+\begin{frame}{Dónde estamos}
+  \recap{Viste la arquitectura de referencia: medallion, \textit{feature store} y monitorización.}
+  \guidingquestion{¿Cómo encaja cada parte del proyecto en el ciclo de vida?}
+  \note{[1 min] En el vídeo anterior viste la arquitectura de referencia: la arquitectura medallion, el \textit{feature store} y la monitorización. Hoy la ves en el proyecto del curso, un caso de detección de fraude con tarjetas que usaremos todas las semanas. Este vídeo no enseña código. Te da el mapa, para que sepas dónde está cada parte cuando lleguemos a ella. Y esta es la pregunta que guía el vídeo: ¿cómo encaja cada parte del proyecto en el ciclo de vida? No la respondas todavía; al final tendrás tres respuestas, una por bloque.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{El problema}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] Vamos en tres bloques. Primero, el problema: qué hay que detectar y qué lo hace difícil. Después, un recorrido por el proyecto, de la llegada de los datos a la alerta. Y por último, cómo vamos a trabajar con él durante el curso. Empezamos por el problema.}
+\end{frame}
+
+\begin{frame}{Los datos no paran de llegar y las etiquetas, tarde}{Bloque 1 · Situación}
+  \begin{cards}{3}
+    \begin{card}{El objetivo}Marcar las transacciones con tarjeta que probablemente son fraude.\end{card}
+    \begin{card}<2->[warn]{Los datos}Las transacciones llegan de forma continua desde sistemas externos.\end{card}
+    \begin{card}<3->[warn]{Las etiquetas}Que una transacción era fraude se confirma más tarde que la transacción.\end{card}
+  \end{cards}
+  \keyidea<4->{Dos dificultades: datos que no paran de llegar y \hl{etiquetas que llegan tarde}.}
+  \note{[2 min] Empecemos por el objetivo del proyecto: marcar las transacciones con tarjeta que probablemente son fraude. Parece sencillo, pero el caso tiene dos dificultades. Clic: la primera, los datos. Las transacciones no llegan en un fichero cerrado; llegan de forma continua desde sistemas externos. En el proyecto no tenemos esos sistemas, así que el notebook 10 simula esa llegada incremental. Clic: la segunda, las etiquetas. Que una transacción era fraude no se sabe al pagar; se confirma más tarde. En el proyecto, el notebook 09 incorpora esas etiquetas de fraude confirmado cuando llegan. Clic: quédate con las dos: datos que no paran de llegar y etiquetas que llegan tarde. La segunda tiene una consecuencia importante. Condiciona cómo se mide el modelo en producción, porque durante un tiempo no sabes si acertó. Lo veremos en la unidad 5.}
+\end{frame}
+
+\begin{frame}{¿Tiempo real o por lotes?}
+  \pauseprompt{¿Puntuarías cada transacción al llegar o en lotes periódicos? ¿Qué cambia?}
+  \note{[0,5 min] Para el vídeo un momento y piensa: ¿puntuarías cada transacción en cuanto llega, o en lotes periódicos? Y, sobre todo, ¿qué cambia entre una opción y otra? Una pista: piensa en lo rápido que reaccionas ante el fraude y en lo que cuesta cada opción. Cuando lo tengas, sigue.}
+\end{frame}
+
+\begin{frame}{Puntuar al llegar reacciona antes, pero cuesta más}{Bloque 1 · Alternativas}
+  \begin{alternatives}{l X X}
+    & \textcolor{bigdataHeading}{Al llegar cada transacción} & \textcolor{bigdataHeading}{Por lotes periódicos} \\ \headrule
+    Reacción ante el fraude & Inmediata & Con el retraso del periodo \\ \rowrule
+    Infraestructura & Servicio siempre disponible y \textit{features} en línea & \textit{Jobs} programados sobre tablas \\ \rowrule
+    Complejidad y coste & Mayores & Menores \\ \rowrule
+    En el proyecto & Se muestra cómo se publicarían las \textit{features} & Inferencia cada dos horas
+  \end{alternatives}
+  \keyidea<2->{El proyecto puntúa \hl{por lotes cada dos horas}; su viabilidad se justifica en la unidad 2.}
+  \note{[1,5 min] Comparemos las dos opciones fila a fila. Si puntúas cada transacción al llegar, reaccionas ante el fraude de inmediato; por lotes, con el retraso del periodo. La infraestructura también cambia. Puntuar al llegar exige un servicio siempre disponible y las \textit{features} en línea; por lotes bastan \textit{jobs} programados sobre tablas. Por eso la complejidad y el coste son mayores en la primera opción y menores en la segunda. Es un compromiso entre rapidez de reacción y coste. Clic: según su README, el proyecto hace inferencia por lotes cada dos horas. Aun así, el notebook 04 muestra cómo se publicarían las \textit{features} para servir en tiempo real. Por qué esta decisión es viable lo argumentamos en la unidad 2, y la implementamos en la unidad 5.}
+\end{frame}
+
+\begin{frame}
+  \statement{Cuándo puntuar es un compromiso entre \hl{rapidez de reacción} y coste.}
+  \note{[0,5 min] Primera idea del vídeo: cuándo puntuar es un compromiso entre rapidez de reacción y coste. Nuestro proyecto lo resuelve por lotes, cada dos horas.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Recorrido por el proyecto}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segundo bloque: el recorrido de los datos por el proyecto, desde que llegan hasta que salta una alerta.}
+\end{frame}
+
+\begin{frame}{Los datos recorren el proyecto hasta la alerta}{Bloque 2 · Flujo}
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.6em,
+    every node/.append style={text width=6.4em, minimum height=2.8em},
+  ]
+    \node[flow box] (landing) {\textit{Landing zone}};
+    \node[flow box, right=of landing, visible on=<2->] (bronze) {Bronce};
+    \node[flow box, right=of bronze, visible on=<2->] (silver) {Plata};
+    \node[flow box, right=of silver, visible on=<2->] (gold) {Oro: \textit{features}};
+    \node[flow box, below=3em of gold, visible on=<3->] (training) {Conjunto de entrenamiento};
+    \node[flow box, left=of training, visible on=<3->] (model) {Modelos y experimentos};
+    \node[flow box=ok, left=of model, visible on=<4->] (champion) {Modelo \textit{champion}};
+    \node[flow box, left=of champion, visible on=<5->] (inference) {Inferencia por lotes};
+    \node[flow box=warn, below=2.2em of inference, visible on=<6->] (monitor) {Monitor y alertas};
+    \draw[flow arrow, visible on=<2->] (landing) -- (bronze);
+    \draw[flow arrow, visible on=<2->] (bronze) -- (silver);
+    \draw[flow arrow, visible on=<2->] (silver) -- (gold);
+    \draw[flow arrow, visible on=<3->] (gold) -- (training);
+    \draw[flow arrow, visible on=<3->] (training) -- (model);
+    \draw[flow arrow, visible on=<4->] (model) -- (champion);
+    \draw[flow arrow, visible on=<5->] (champion) -- (inference);
+    \draw[flow arrow, visible on=<6->] (inference) -- (monitor);
+  \end{tikzpicture}
+  \note{[3 min] Vamos a construir el recorrido paso a paso. Todo empieza aquí: los ficheros con las transacciones llegan a un volumen, la \textit{landing zone} o zona de aterrizaje. Clic: el \textit{pipeline} medallion los recoge y los lleva por tres capas: bronce, plata y oro. En oro están las \textit{features}, lo que el modelo necesita. Clic: con esas \textit{features} se construye el conjunto de entrenamiento, y sobre él se experimenta con modelos. Fíjate en que el recorrido gira: del flujo de los datos pasamos al del modelo. Clic: de todos los experimentos, el mejor se promociona como modelo \textit{champion}. Clic: ese modelo puntúa las transacciones por lotes, como vimos en el primer bloque. Clic: y por último, un monitor con alertas vigila el resultado. Es la pieza que faltaba en el fracaso del primer vídeo: si algo va mal, alguien se entera. Mira el diagrama completo: de la \textit{landing zone} a la alerta, cada caja es una parte del ciclo de vida.}
+\end{frame}
+
+\begin{frame}{Cada pieza del diagrama tiene su carpeta y su unidad}{Bloque 2 · El proyecto}
+  \begin{alternatives}{X l l}
+    \textcolor{bigdataHeading}{En \texttt{code/}} & \textcolor{bigdataHeading}{Fase} & \textcolor{bigdataHeading}{Unidad} \\ \headrule
+    \texttt{src/medallion\_pipeline/}: bronce, plata y oro & 2 & 3 \\ \rowrule
+    \texttt{notebooks/04}: publicación de las \textit{features} & 2 & 3 \\ \rowrule
+    \texttt{notebooks/05} a \texttt{08}: entrenamiento, experimentos y promoción & 3 & 4 \\ \rowrule
+    \texttt{notebooks/09} y \texttt{10}: inferencia, etiquetas y simulación & 4 & 5 \\ \rowrule
+    \texttt{alerts/} y \texttt{resources/}: alertas, \textit{dashboard} y \textit{pipeline} & 4 & 5 \\ \rowrule
+    \texttt{databricks.yml}: despliegue del proyecto como código & Todas & 4 y 5
+  \end{alternatives}
+  \note{[2,5 min] Ahora pon cada pieza del diagrama en su sitio: su carpeta en \texttt{code/}, su fase del proyecto y la unidad en la que la estudiarás. La carpeta \texttt{src/medallion\_pipeline/} contiene bronce, plata y oro: fase 2, unidad 3. En la misma fase y unidad está el notebook 04, que publica las \textit{features}. Los notebooks 05 a 08 cubren el entrenamiento, los experimentos y la promoción del modelo: fase 3, unidad 4. Los notebooks 09 y 10 se ocupan de la inferencia, de las etiquetas y de la simulación: fase 4, unidad 5. En la misma fase y unidad están \texttt{alerts/} y \texttt{resources/}, con las alertas, el \textit{dashboard} y el \textit{pipeline}. \texttt{databricks.yml} describe el despliegue del proyecto como código, así que afecta a todas las fases y aparece en las unidades 4 y 5. ¿Y la fase 1? Es el alcance y la viabilidad, y no tiene código: es la unidad 2. No hace falta que memorices esta tabla. Cada sesión síncrona empieza por la parte del proyecto que toca.}
+\end{frame}
+
+\begin{frame}{¿Dónde buscarías?}
+  \pauseprompt{Si una transacción llega con el importe vacío, ¿en qué parte del proyecto se trata?}
+  \note{[0,5 min] Para el vídeo y piensa: si una transacción llega con el importe vacío, ¿en qué parte del proyecto se trata? Cuando lo tengas, sigue. La respuesta: en la capa plata del \textit{pipeline} medallion, que limpia y valida los datos. La verás en la unidad 3.}
+\end{frame}
+
+\begin{frame}
+  \statement{Cada parte del proyecto tiene \hl{su fase y su unidad}.}
+  \note{[0,5 min] Segunda idea: cada parte del proyecto tiene su fase y su unidad. Si sabes en qué fase estás, sabes dónde buscar.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{Cómo vamos a trabajar}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Último bloque: cómo vas a usar el proyecto durante el curso.}
+\end{frame}
+
+\begin{frame}{Cada semana combina vídeos, cuestionario y sesión síncrona}{Bloque 3 · Dinámica}
+  \vspace{1em}
+  \begin{steps}{3}
+    \step{Semana X}{Tres vídeos como este y un cuestionario.}
+    \step<2->{Semana X+1}{Sesión síncrona: dudas y la teoría aplicada al proyecto.}
+    \step<3->[ok]{El proyecto}{Está en Databricks para leerlo; se ejecuta en las sesiones síncronas.}
+  \end{steps}
+  \note{[2 min] La dinámica del curso se repite cada semana. Durante la semana X ves tres vídeos como este y haces el cuestionario sobre ellos. Clic: en la semana X+1 tienes la sesión síncrona. Allí resolvemos las dudas y aplicamos la teoría de los vídeos al proyecto. Por eso conviene que llegues a la sesión con los vídeos vistos y el cuestionario hecho. Clic: y el proyecto. Está en Databricks y puedes leerlo en cualquier momento: sus carpetas, sus notebooks, la estructura que acabamos de recorrer. Lo que no haces por tu cuenta es ejecutarlo: la ejecución se hace en las sesiones síncronas. Así, cuando un vídeo mencione una carpeta o un notebook, puedes abrirlo y leerlo antes de verlo funcionar en la sesión.}
+\end{frame}
+
+\begin{frame}{Las unidades con código son las más largas}{Bloque 3 · Calendario}
+  \rangecalendar{4}{1/2/{Ciclo de vida}/neutral, 3/4/{Alcance y viabilidad}/warn, 5/8/{Preparación de datos}/info, 9/12/{Modelado}/ok, 13/15/{Despliegue y monitorización}/error}
+  \keyidea<2->{Las unidades 3, 4 y 5 \hl{recorren el proyecto} en el orden del diagrama de datos.}
+  \note{[2 min] Este es el calendario de las quince semanas. Las semanas 1 y 2 son esta unidad, el ciclo de vida. Las semanas 3 y 4, el alcance y la viabilidad: la fase sin código. De la 5 a la 8, la preparación de datos. De la 9 a la 12, el modelado. Y de la 13 a la 15, el despliegue y la monitorización. Fíjate en que las unidades con código son las más largas, porque concentran la parte técnica. Clic: y fíjate también en el orden. Las unidades 3, 4 y 5 recorren el proyecto en el mismo orden que el diagrama de datos del segundo bloque: primero las capas medallion y las \textit{features}, después los modelos, y por último la inferencia y el monitor.}
+\end{frame}
+
+\begin{frame}{Un único proyecto conecta las decisiones de cada fase}{Bloque 3 · Decisión}
+  \decisionconsequence<2->[ok]{Aprender cada fase sobre el mismo proyecto}{Cada decisión se ve en un código real y conectada con las demás}
+  \note{[0,5 min] La decisión del curso: aprender cada fase sobre el mismo proyecto, en lugar de con ejercicios sueltos. Clic: así cada decisión se ve en un código real y conectada con las demás, porque las decisiones de una fase condicionan las siguientes.}
+\end{frame}
+
+\begin{frame}
+  \statement{Cada fase se aprende sobre \hl{el mismo proyecto}, conectada con las demás.}
+  \note{[0,5 min] Tercera idea: cada fase se aprende sobre el mismo proyecto, conectada con las demás.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \begin{numbered}
+    \numbereditem{El problema}{Cuándo puntuar es un compromiso entre rapidez de reacción y coste.}
+    \numbereditem<2->{El recorrido}{Cada parte del proyecto tiene su fase y su unidad.}
+    \numbereditem<3->{El método}{Cada fase se aprende sobre el mismo proyecto, conectada con las demás.}
+  \end{numbered}
+  \note{[1 min] Volvamos a la pregunta del principio: ¿cómo encaja cada parte del proyecto en el ciclo de vida? Tres respuestas. Cuándo puntuar es un compromiso entre rapidez de reacción y coste; el proyecto lo resuelve por lotes cada dos horas. Clic: cada parte del proyecto tiene su fase y su unidad, de la \textit{landing zone} a la alerta. Clic: y cada fase se aprende sobre el mismo proyecto, conectada con las demás. En resumen: cada carpeta del proyecto es una fase del ciclo de vida, y las recorremos en orden.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y la unidad 2}
+  \nextup{Dado un requisito, ¿en qué fase y en qué parte del proyecto se resolvería?}{Unidad 2}{Antes de construir nada: ¿merece la pena el proyecto y cómo se define su alcance?}
+  \note{[0,5 min] Para el cuestionario, practica esto: dado un requisito, ¿en qué fase y en qué parte del proyecto se resolvería? Y con esto cerramos la unidad 1. La unidad 2 empieza antes de construir nada: ¿merece la pena el proyecto y cómo se define su alcance?}
+\end{frame}
+
+\end{document}

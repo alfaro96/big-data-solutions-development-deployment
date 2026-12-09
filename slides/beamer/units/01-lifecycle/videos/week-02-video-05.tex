@@ -1,0 +1,168 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{style}
+
+\title{Arquitectura de referencia}
+\subtitle{Semana 2 · Vídeo 5}
+
+\begin{document}
+
+% % % % % % % % % % Apertura % % % % % % % % % %
+\coverframe{[0,5 min] Hola de nuevo. Este es el segundo vídeo de la semana y el quinto de la unidad. Hoy vamos a ver la arquitectura de referencia: cómo se ordenan los datos y los modelos de una solución \textit{big data}.}
+
+\begin{frame}{Dónde estamos}
+  \recap{Pasar de un notebook a producción: automatizar, versionar y desplegar como código.}
+  \guidingquestion{¿Cómo se organizan datos y modelos para que el sistema se pueda mantener?}
+  \note{[1 min] En el vídeo anterior viste cómo pasar de un notebook a producción: automatizar, versionar y desplegar como código. Pero automatizar no basta si lo que automatizas está desordenado. Hoy vemos cómo se organiza eso que se automatiza. La pregunta que guía el vídeo es esta: ¿cómo se organizan datos y modelos para que el sistema se pueda mantener? Guárdala; al final tendrás tres respuestas, una por bloque.}
+\end{frame}
+
+% % % % % % % % % % Bloque 1 % % % % % % % % % %
+\section{Los datos por capas}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,5 min] El vídeo tiene tres piezas, una por bloque: las capas de datos, el \textit{feature store} y la monitorización. Empezamos por la primera: dónde y cómo guardas los datos según los vas transformando.}
+\end{frame}
+
+\begin{frame}{Limpiar al cargar borra el origen}{Bloque 1 · Situación}
+  \vspace{1em}
+  \begin{steps}{3}
+    \step{La ingesta}{Limpia los datos al cargarlos y sobrescribe la tabla.}
+    \step<2->[warn]{El error}{Una regla de limpieza descarta registros que eran válidos.}
+    \step<3->[error]{La consecuencia}{Los datos originales ya no existen: no se puede reprocesar.}
+  \end{steps}
+  \note{[2 min] Es un escenario ilustrativo, pero fácil de reconocer. Un equipo monta la ingesta así: lee los datos, los limpia en el mismo paso y sobrescribe una única tabla. Parece eficiente. Hay una sola tabla, siempre limpia, y nada más que mantener. Clic: un día descubres que una regla de limpieza estaba mal. Descartaba registros que eran válidos. No es raro: las reglas de limpieza son código, y el código tiene errores. Clic: y aquí está el problema de verdad. Corriges la regla, pero no tienes sobre qué volver a aplicarla. Los datos originales ya no existen, porque la tabla se sobrescribió. No puedes reprocesar. El error de limpieza tenía arreglo; lo que no tiene arreglo es haber perdido el origen.}
+\end{frame}
+
+\begin{frame}{¿Qué habrías guardado?}
+  \pauseprompt{¿Qué habrías guardado antes de limpiar los datos?}
+  \note{[0,5 min] Para el vídeo un momento y piénsalo: ¿qué habrías guardado antes de limpiar los datos? Anota tu respuesta y sigue cuando la tengas.}
+\end{frame}
+
+\begin{frame}{Las capas medallion separan lo crudo de lo refinado}{Bloque 1 · Por qué}
+  {\centering
+  \begin{tikzpicture}[node distance=2.2em, every node/.append style={text width=7em, minimum height=4.2em}]
+    \node[flow box] (bronze) {Bronce\\{\usebeamerfont{card}Datos crudos, sin validar}};
+    \node[flow box, right=of bronze, visible on=<2->] (silver) {Plata\\{\usebeamerfont{card}Validados, limpios y enriquecidos}};
+    \node[flow box=ok, right=of silver, visible on=<3->] (gold) {Oro\\{\usebeamerfont{card}Refinados para análisis y ML}};
+    \draw[flow arrow, visible on=<2->] (bronze) -- (silver);
+    \draw[flow arrow, visible on=<3->] (silver) -- (gold);
+    \node[flow label, below=0.6em of bronze, text width=7em, align=center, minimum height=0pt] {Reprocesar y auditar};
+    \node[flow label, below=0.6em of silver, text width=7em, align=center, minimum height=0pt, visible on=<2->] {Una versión validada de cada registro};
+    \node[flow label, below=0.6em of gold, text width=7em, align=center, minimum height=0pt, visible on=<3->] {Preagregado para consultar};
+  \end{tikzpicture}\par}
+  \keyidea<4->{Un patrón \hl{recomendado, no obligatorio}: la calidad mejora capa a capa.}
+  \source{Databricks, \textit{What is the medallion lakehouse architecture?}}
+  \note{[2 min] La respuesta habitual es la arquitectura medallion, tal como la describe Databricks. Empieza por bronce. Según la documentación, guarda «raw, unvalidated data»: los datos crudos, sin validar, en su forma original. Sirve para reprocesar y para auditar. Clic: de bronce pasas a plata, con datos «validated, cleaned, and enriched». Aquí tienes una versión validada de cada registro. Clic: y de plata pasas a oro: vistas refinadas y preagregadas que alimentan el análisis y los modelos. Clic: fíjate en dos cosas. La calidad mejora capa a capa. Y la propia página dice que es un patrón recomendado, no un requisito. Vuelve a la situación: con bronce, el error de limpieza se habría corregido sin perder nada. El detalle de cada capa lo verás en la unidad 3.}
+\end{frame}
+
+\begin{frame}{Bronce guarda el origen para poder reprocesar}{Bloque 1 · Decisión}
+  \decisionconsequence<2->[ok]{Guardar los datos de origen en bronce antes de transformarlos}{Un error en la limpieza se corrige reprocesando desde bronce}
+  \note{[0,5 min] Esta es la respuesta a la pausa: guarda los datos de origen en bronce antes de transformarlos. Clic: así, un error en la limpieza se corrige reprocesando desde bronce.}
+\end{frame}
+
+\begin{frame}
+  \statement{Guardar el origen en bronce permite \hl{reprocesar cuando la limpieza falla}.}
+  \note{[0,5 min] Primera idea del vídeo: guardar el origen en bronce permite reprocesar cuando la limpieza falla.}
+\end{frame}
+
+% % % % % % % % % % Bloque 2 % % % % % % % % % %
+\section{Las \textit{features}, una sola vez}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Segunda pieza: cómo se calculan las \textit{features} para entrenar y para predecir.}
+\end{frame}
+
+\begin{frame}{Dos cálculos de la misma \textit{feature} acaban divergiendo}{Bloque 2 · Situación}
+  \contrast<2->[warn]{Entrenamiento}{Gasto del cliente en las últimas 24 horas, calculado en un notebook.}{Inferencia}{Otro equipo lo reimplementa e incluye la transacción actual.}
+  \vspace{0.8em}
+  \begin{card}<3->[error]{Resultado}El modelo recibe valores que nunca vio al entrenar.\end{card}
+  \keyidea<4->{Desajuste entre entrenamiento y servicio (\textit{training-serving skew}).}
+  \note{[2 min] Otro escenario ilustrativo. Para entrenar el modelo de fraude, alguien calcula en un notebook una \textit{feature}: el gasto del cliente en las últimas 24 horas. Clic: cuando llega la hora de predecir, otro equipo reimplementa ese cálculo en el código de inferencia. Parece el mismo, pero con una diferencia pequeña: incluye la transacción actual en la suma. Clic: el resultado es que el modelo recibe valores que nunca vio al entrenar. No falla nada de forma visible; simplemente predice peor. Clic: esto tiene nombre: desajuste entre entrenamiento y servicio, en inglés \textit{training-serving skew}. Un detalle que te servirá más adelante: en el proyecto, las agregaciones excluyen a propósito la transacción actual. Lo verás en la unidad 3.}
+\end{frame}
+
+\begin{frame}{¿Cómo lo evitarías?}
+  \pauseprompt{¿Cómo garantizarías que entrenamiento e inferencia usan el mismo cálculo?}
+  \note{[0,5 min] Para el vídeo y piénsalo: ¿cómo garantizarías que entrenamiento e inferencia usan el mismo cálculo? Cuando tengas una idea, sigue.}
+\end{frame}
+
+\begin{frame}{Una tabla de \textit{features} sirve para entrenar y para predecir}{Bloque 2 · Por qué}
+  \begin{numbered}
+    \numbereditem{Tablas de \textit{features}}{Cualquier tabla Delta con clave primaria puede serlo.}
+    \numbereditem<2->{En el tiempo correcto}{Cada etiqueta se cruza con el valor de la \textit{feature} en su instante: sin fuga de información.}
+    \numbereditem<3->[ok]{Un solo cálculo}{El mismo cálculo sirve para entrenar y para predecir.}
+  \end{numbered}
+  \keyidea<4->{En el proyecto: las tablas oro son las \textit{features} del modelo.}
+  \source{Databricks, \textit{Feature tables in Unity Catalog} y \textit{Point-in-time support using time series feature tables}.}
+  \note{[2 min] En Databricks, la respuesta es el \textit{feature engineering} en Unity Catalog. Lo primero: no necesitas un sistema aparte. La documentación lo dice así: «Any Delta table with a primary key constraint can serve as a feature table». Clic: si la tabla tiene además una clave temporal, el cruce \textit{point-in-time} toma el valor más reciente de la \textit{feature} en el instante de cada etiqueta. Así evitas la fuga de información: el modelo no ve el futuro. Clic: y lo más importante para nuestro problema. Según Databricks, usar las mismas computaciones al entrenar y al predecir elimina el desajuste. Clic: el proyecto del curso construye así su conjunto de entrenamiento, en el notebook 05: las tablas oro son las \textit{features} del modelo. El detalle, en la unidad 3.}
+\end{frame}
+
+\begin{frame}{Reimplementar las \textit{features} degrada el modelo sin avisar}{Bloque 2 · Decisión}
+  \decisionconsequence<2->[error]{Reimplementar las \textit{features} en el código de inferencia}{El modelo empeora en producción sin que haya cambiado nada}
+  \note{[0,5 min] Esta vez, el error típico: reimplementar las \textit{features} en el código de inferencia. Clic: la consecuencia es que el modelo empeora en producción sin que haya cambiado nada. Una única definición lo evita.}
+\end{frame}
+
+\begin{frame}
+  \statement{Las \textit{features} se definen \hl{una sola vez} para entrenar y para predecir.}
+  \note{[0,5 min] Segunda idea: las \textit{features} se definen una sola vez, para entrenar y para predecir.}
+\end{frame}
+
+% % % % % % % % % % Bloque 3 % % % % % % % % % %
+\section{La monitorización en la arquitectura}
+
+\begin{frame}{\inserttitle}{Agenda}
+  \agenda
+  \note{[0,25 min] Tercera pieza: la monitorización, que suele llegar la última.}
+\end{frame}
+
+\begin{frame}{La monitorización llegó después del incidente}{Bloque 3 · Situación}
+  \eventcalendar[1]{3}{7/{Modelo en producción, sin métricas}/ok, 56/{Incidente: pérdidas por fraude}/error, 70/{Se crea el primer \textit{dashboard}}/warn}
+  \keyidea<4->{Se midió \hl{después del problema}, no antes.}
+  \note{[1,5 min] Un escenario ilustrativo más. Es el mismo patrón del vídeo 1, pero ahora lo miras desde la arquitectura. En la semana 1 el modelo entra en producción, sin ninguna métrica. Clic: en la semana 8 llega el incidente: pérdidas por fraude. Clic: y en la semana 10, como reacción, alguien crea el primer \textit{dashboard}. Clic: la monitorización llegó como un parche tras el incidente. Se midió después del problema, no antes.}
+\end{frame}
+
+\begin{frame}{¿Qué medirías?}
+  \pauseprompt{¿Qué medirías desde el primer día en un modelo de fraude?}
+  \note{[0,5 min] Para el vídeo: ¿qué medirías desde el primer día en un modelo de fraude? Una pista: piensa en los datos de entrada, en las predicciones y, cuando lleguen, en las etiquetas.}
+\end{frame}
+
+\begin{frame}{Databricks calcula las métricas; las alertas las defines tú}{Bloque 3 · Por qué}
+  {\centering
+  \begin{tikzpicture}[node distance=1.6em, every node/.append style={text width=10.4em, minimum height=5.6em}]
+    \node[flow box] (profile) {\textit{Data profiling}\\{\usebeamerfont{card}Antes \textit{Lakehouse Monitoring}: perfiles de series temporales, de inferencia o de toda la tabla}};
+    \node[flow box, right=of profile, visible on=<2->] (metrics) {Métricas\\{\usebeamerfont{card}Tablas de métricas del perfil y de deriva, y un \textit{dashboard}}};
+    \node[flow box=ok, right=of metrics, visible on=<3->] (alerts) {Alertas\\{\usebeamerfont{card}Alertas SQL sobre esas tablas; no hay alertas predefinidas}};
+    \draw[flow arrow, visible on=<2->] (profile) -- (metrics);
+    \draw[flow arrow, visible on=<3->] (metrics) -- (alerts);
+  \end{tikzpicture}\par}
+  \keyidea<4->{En el proyecto: alertas por \hl{degradación del modelo} y por deriva de las puntuaciones.}
+  \source{Databricks, \textit{Data profiling} y \textit{Create alerts based on profile metrics}.}
+  \note{[2 min] En Databricks, la pieza se llama \textit{data profiling}. La documentación lo aclara: «Data profiling was formerly known as Lakehouse Monitoring». Puedes crear perfiles de series temporales, de inferencia o de toda la tabla. Para un modelo te interesa el de inferencia: se aplica a tablas con las entradas, las predicciones y, opcionalmente, las etiquetas. Clic: a partir del perfil se generan tablas de métricas, del perfil y de deriva, y un \textit{dashboard}. Clic: las alertas no vienen hechas. Las creas tú, como cualquier alerta SQL, con una consulta sobre esas tablas de métricas. Clic: el proyecto del curso tiene dos alertas en la carpeta \texttt{alerts/}: una por degradación del modelo y otra por deriva de las puntuaciones. Las estudiarás en la unidad 5.}
+\end{frame}
+
+\begin{frame}{Diseñar la monitorización permite alertar desde el despliegue}{Bloque 3 · Decisión}
+  \decisionconsequence<2->[ok]{Diseñar la monitorización junto con el modelo}{Se mide y se alerta desde el primer despliegue}
+  \note{[0,5 min] La decisión correcta: diseñar la monitorización junto con el modelo. Clic: así se mide y se alerta desde el primer despliegue, no después del incidente.}
+\end{frame}
+
+\begin{frame}
+  \statement{La monitorización es parte del diseño, \hl{no un parche} tras el incidente.}
+  \note{[0,5 min] Tercera idea: la monitorización es parte del diseño, no un parche tras el incidente.}
+\end{frame}
+
+% % % % % % % % % % Cierre % % % % % % % % % %
+\begin{frame}{Lo que te llevas}{Resumen}
+  \begin{numbered}
+    \numbereditem{Capas}{Guardar el origen en bronce permite reprocesar cuando la limpieza falla.}
+    \numbereditem<2->{\textit{Features}}{Las \textit{features} se definen una sola vez para entrenar y para predecir.}
+    \numbereditem<3->{Monitorización}{La monitorización es parte del diseño, no un parche tras el incidente.}
+  \end{numbered}
+  \note{[1 min] Volvamos a la pregunta del principio: ¿cómo se organizan datos y modelos para que el sistema se pueda mantener? Tres respuestas. Por capas: guardar el origen en bronce permite reprocesar cuando la limpieza falla. Clic: con una sola definición: las \textit{features} se definen una sola vez para entrenar y para predecir. Clic: y con la monitorización dentro: es parte del diseño, no un parche tras el incidente.}
+\end{frame}
+
+\begin{frame}{Para el cuestionario y el siguiente vídeo}
+  \nextup{Ante un problema descrito, ¿qué pieza de la arquitectura lo evita?}{Siguiente vídeo}{¿Cómo se ven estas piezas en nuestro proyecto de fraude?}
+  \note{[0,5 min] Para el cuestionario, practica esto: ante un problema descrito, ¿qué pieza de la arquitectura lo evita? Y en el siguiente vídeo lo vemos en nuestro caso: el proyecto de fraude de principio a fin.}
+\end{frame}
+
+\end{document}
