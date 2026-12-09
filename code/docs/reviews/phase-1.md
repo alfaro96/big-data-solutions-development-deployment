@@ -375,7 +375,7 @@ Falsos positivos descartados: las coincidencias `dbc-` de `06_MLlib_Seminar.ipyn
 Hallazgos que se repiten en varios ficheros:
 
 1. **Nombres vigentes de la plataforma.** «En código, comentarios y documentación se usa el nombre vigente del producto según `code/docs/databricks-reference.md` (Lakeflow Spark Declarative Pipelines, Declarative Automation Bundles, data profiling, Lakeflow Jobs); el nombre anterior solo entre paréntesis la primera vez.» (README-1, SRC-3, `01_bronze_ingestion.py:5`).
-2. **Sin identificadores de usuario ni de *workspace*.** «`code/` no contiene hosts de workspace, correos ni rutas `/Workspace/Users/...`; se usan variables del bundle (`${workspace.current_user.userName}`) o rutas relativas. También en los metadatos de los notebooks.» (D-1, PY-1, N-2).
+2. **Sin identificadores de usuario ni de *workspace*.** «`code/` no contiene hosts de workspace, correos fuera de la autoría ni rutas `/Workspace/Users/...`; se usan variables del bundle (`${workspace.current_user.userName}`) o rutas relativas. También en los metadatos de los notebooks.» (D-1, PY-1, N-2).
 3. **Una única fuente de dependencias.** «Cada dependencia se declara una sola vez, con versión exacta, y la versión del entorno serverless se fija igual en todos los notebooks y jobs.» (R-1, N-1, N-3, N-5).
 4. **Sin restos de plantilla.** «Al generar un proyecto con una plantilla, se elimina todo lo que no se usa (comentarios, entradas de configuración, carpetas descritas).» (pasada abierta, punto 2).
 5. **La documentación describe lo que existe.** «Toda ruta, carpeta o fichero citado en un README o YAML debe existir; se comprueba antes de cada commit (`databricks bundle validate` y revisión del árbol).» (P-1, README-3, SRC-1).
@@ -420,9 +420,11 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 ### Aplicado
 
 * **`fix/bundle-pipeline-paths`**, junto con la parte de `databricks.yml` de `chore/remove-personal-identifiers` (en `main`, *commit* `5d04134`): P-1, P-2, D-1, D-2 y D-5. P-4, en parte: el recurso se llama `medallion_pipeline`, como su carpeta; falta alinear los README (rama 7). D-3, en parte, por decisión del profesor de mantener `prod`: rutas, permisos y `run_as` salen del usuario que despliega; que los *notebooks* lean el esquema de cada entorno queda para `refactor/centralize-config`.
-* **`chore/remove-personal-identifiers`**: PY-1, por decisión del profesor de quitar los datos personales (se elimina `authors`, que es opcional), y N-2 (el entorno del *notebook* 05 ya no instala nada; la dependencia se instala con `%pip`, como en el resto).
+* **`chore/remove-personal-identifiers`**: PY-1 (se elimina `authors`, donde el correo estaba en `name`), y N-2 (el entorno del *notebook* 05 ya no instala nada; la dependencia se instala con `%pip`, como en el resto).
 
 * **`fix/pip-install-specs`**: N-1, con comillas en el especificador de 04, 05 y 09. La versión exacta propuesta (`0.13.0.1`) no se aplica: el 2026-12-09 la última en PyPI es la 0.19.0 y las recientes exigen `databricks-sdk>=0.173.0`, por encima del que trae el entorno *serverless* 6 (0.122.0). Qué versión fijar se decide en `chore/serverless-environment-6`, junto con N-5 y R-1.
+
+* **`chore/restore-project-author`**: PY-1, cerrado por decisión del profesor de hacer pública su autoría. `authors` vuelve a `pyproject.toml` con el nombre en `name` y el correo en `email`, y la cabecera «Autor» de los *notebooks* añade el correo.
 
 ### Pendiente de verificar en el *workspace*
 

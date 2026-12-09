@@ -116,7 +116,7 @@ Todos los *commits* y *pull requests* salen **a nombre del profesor**, con la id
 
 ## Seguridad
 
-* Sin credenciales, *tokens*, datos personales ni rutas personales en ningún fichero.
+* Sin credenciales, *tokens*, datos personales ni rutas personales en ningún fichero. La única excepción es la autoría que el profesor decide hacer pública: su nombre y su correo de contacto donde se declara el autor (licencias, `pyproject.toml`, portadas y cabeceras de los *notebooks*).
 * Si se confirma una credencial, se rota: borrarla del repositorio no basta.
 * El repositorio es público: ningún fichero versionado puede contener nada que no deba ver cualquiera, ni los estudiantes (respuestas de los cuestionarios, notas, datos personales).
 
