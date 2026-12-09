@@ -13,7 +13,7 @@
       "source.organizeImports.ruff": "explicit"
     }
   },
-  // Line length of the code rules in docs/coding-standards.md
+  // Line length of the code rules in code/docs/coding-standards.md
   "editor.rulers": [100],
 
   // Every file ends with a single newline and has no trailing whitespace

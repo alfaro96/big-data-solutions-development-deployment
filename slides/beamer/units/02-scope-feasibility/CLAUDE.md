@@ -1,22 +1,29 @@
 # Unidad 2: Definición de alcance y viabilidad
 
 ## Alcance
-- Semanas: 3-4 · Vídeos: 6 · Fase del proyecto: ninguna
+
+* Semanas: 3-4 · Vídeos: 6 · Fase del proyecto: ninguna
 
 ## Objetivos de aprendizaje
-- (a completar)
+
+* (a completar)
 
 ## Ficheros de `code/` que se enseñan
-- (ruta → vídeo N)
+
+* (ruta → vídeo N)
 
 ## Errores típicos y casos reales a incluir
-- (a completar)
+
+* (a completar)
 
 ## Instrucciones del profesor
-- (vídeo NN: ...)
+
+* (vídeo NN: ...)
 
 ## Decisiones tomadas
-- (el agente registra qué decide y por qué)
+
+* (el agente registra qué decide y por qué)
 
 ## No repetir de otras unidades
-- (a completar)
+
+* (a completar)

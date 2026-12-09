@@ -46,3 +46,6 @@ dist/
 .eggs/
 *.tar.gz
 *.whl
+
+# Local settings of Claude Code
+.claude/settings.local.json

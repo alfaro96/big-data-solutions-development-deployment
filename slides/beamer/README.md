@@ -1,6 +1,6 @@
 # Estilo Beamer
 
-Estilo común a todos los vídeos, de estilo editorial: sin cajas ni fondos en las ideas, con líneas finas de color y mucho aire. Toma de la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii, hecha con reveal.js) la paleta e Inter para el texto, con DM Mono para el código. Qué se hereda, qué no y por qué está en `docs/pedagogical-decisions.md`.
+Estilo común a todos los vídeos, de estilo editorial: sin cajas ni fondos en las ideas, con líneas finas de color y mucho aire. Toma de la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii, hecha con reveal.js) la paleta e Inter para el texto, con DM Mono para el código. Qué se hereda, qué no y por qué está en `slides/docs/pedagogical-decisions.md`.
 
 Un vídeo solo contiene sus diapositivas:
 
@@ -9,7 +9,7 @@ Un vídeo solo contiene sus diapositivas:
 \usepackage{style}
 ```
 
-Se parte de `templates/video-template.tex`, se guarda en `units/<unidad>/videos/week-WW-video-VV.tex` y se compila con `python slides/scripts/build_slides.py` (ver la sección "Build" de `slides/CLAUDE.md`), que añade esta carpeta y `slides/` a las rutas de búsqueda de Tectonic.
+Se parte de `templates/video-template.tex`, se guarda en `units/<unidad>/videos/week-WW-video-VV.tex` y se compila con `python slides/scripts/build_slides.py` (ver la sección «Build» de `slides/CLAUDE.md`), que añade esta carpeta y `slides/` a las rutas de búsqueda de Tectonic.
 
 ## Ficheros
 
@@ -49,8 +49,6 @@ Las medidas son las de Beamer y LaTeX, no los px de la referencia: tamaños de l
 | Cuadrícula de proporción | `\proportiongrid[tono]{filas}{columnas}{destacados}`: p. ej., 1 punto rojo de 1000 |
 | Pictogramas | `\picto[tono]{person\|database\|document\|model}` y, en fila, `\begin{pictorow}{n} \pictoitem<2->[tono]{icono}{Título}{Texto} \end{pictorow}`; en TikZ, `\pic{database=color}` |
 | Curva de tendencia | `\trendchart[primer paso]{valores 0-1}{x/etiqueta/tono, …}`: una curva esquemática sin cifras, con sucesos marcados y el aviso «Curva ilustrativa» |
-
-Las fechas de los calendarios se cuentan desde `\bigdatatoday` (en `cover.tex`, ahora `2026-11-03`): al cambiarla se mueven todas. Los tonos son `info`, `ok`, `warn`, `error` y `neutral`.
 | Agenda | Un `\section{…}` por bloque y, tras él, un *frame* `{\inserttitle}{Agenda}` con `\agenda` |
 | Idea clave al pie | `\keyidea{…}`, al final del *frame*, bajo un trazo corto naranja; admite `\keyidea<2->{…}` |
 | Idea (tarjeta) | `\begin{card}<2->[warn]{Título} Frase. \end{card}`: título y frase bajo una línea fina del color de su tono, sin fondo; tonos `info` (por defecto), `ok`, `warn` y `error` |
@@ -61,5 +59,7 @@ Las fechas de los calendarios se cuentan desde `\bigdatatoday` (en `cover.tex`, 
 | Línea temporal de un fallo | `\incidenttimeline[2]{09:00/Despliegue/ok, 11:30/{Alerta, sin dueño}/warn}`; con `[n]`, un evento por paso desde el paso n |
 | Diagrama de flujo | TikZ con los estilos `flow box` (o `flow box=ok`, `warn`, `error`), `flow arrow` y `flow label`; `visible on=<2->` para construirlo por pasos |
 | Código | `\snippet[highlightlines={2-3}]{<id>}` o, por pasos, `\snippetsteps{<id>}{2-3\|5}`; la ruta del fichero sale sola encima del bloque y la fase va en el subtítulo del *frame* |
+
+Las fechas de los calendarios se cuentan desde `\bigdatatoday` (en `cover.tex`, ahora `2026-11-03`): al cambiarla se mueven todas. Los tonos son `info`, `ok`, `warn`, `error` y `neutral`.
 
 El código no necesita `[fragile]`: `\VerbatimInput` lo lee de `slides/snippets/`.
