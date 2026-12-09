@@ -414,3 +414,14 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 * **Decisiones que requieren al profesor.** D-3 (mantener o no el *target* `prod`), PY-1 (`authors`), PY-2 (fichero de bloqueo), PY-3 (empaquetado, junto con la fase 2), R-1 (`pyproject.toml` frente a `requirements.txt`), N-4 (MLflow por entorno o instalado), README-4 (generador de datos y cómo acceden los estudiantes), E-3 (seminario MLlib), E-4 (`.ipynb` frente a `.py`), *dashboard* versionado o automático, y titular de `LICENSE`.
 * **Orden de corrección.** Ramas 1 → 2 → 3 → 4 (tras `/research-databricks`) → 5 → 6 → 7; las 8 y 9 se planifican con las fases 2-4 y 7.
 * **Impacto en otras fases.** La fase 2 depende de PY-3 y N-6 (paquete de utilidades); la fase 3, de P-3 (ruta del volumen por `configuration`) y de la discrepancia de `inferColumnTypes`; las fases 5-7, de la subida a MLflow 3.12.0 y `databricks-sdk` 0.122.0 (`w.data_quality`) y de los recursos de *jobs*, *dashboard* y alertas (D-4). Los vídeos S1-V1, S1-V2, S2-V4 y S2-V6 muestran ficheros de esta fase y deben esperar a las ramas 1-4 y 7.
+
+## 8. Registro de cambios
+
+### Aplicado
+
+* **`fix/bundle-pipeline-paths`**, junto con la parte de `databricks.yml` de `chore/remove-personal-identifiers` (en `main`, *commit* `5d04134`): P-1, P-2, D-1, D-2 y D-5. P-4, en parte: el recurso se llama `medallion_pipeline`, como su carpeta; falta alinear los README (rama 7). D-3, en parte, por decisión del profesor de mantener `prod`: rutas, permisos y `run_as` salen del usuario que despliega; que los *notebooks* lean el esquema de cada entorno queda para `refactor/centralize-config`.
+* **`chore/remove-personal-identifiers`**: PY-1, por decisión del profesor de quitar los datos personales (se elimina `authors`, que es opcional), y N-2 (el entorno del *notebook* 05 ya no instala nada; la dependencia se instala con `%pip`, como en el resto).
+
+### Pendiente de verificar en el *workspace*
+
+* `databricks bundle validate`, `deploy` y una ejecución del *pipeline*, incluido que funcione `from rules import get_rules` (sección 0, punto 4).
