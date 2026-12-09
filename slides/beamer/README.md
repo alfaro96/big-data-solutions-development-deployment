@@ -1,6 +1,6 @@
 # Estilo Beamer
 
-Estilo común a todos los vídeos, de estilo editorial: sin cajas ni fondos en las ideas, con líneas finas de color y mucho aire. Toma de la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii, hecha con reveal.js) la paleta e Inter para el texto, con DM Mono para el código. Qué se hereda, qué no y por qué está en `slides/docs/pedagogical-decisions.md`.
+Estilo común a todos los vídeos, de estilo editorial: sin cajas ni fondos en las ideas, con líneas finas de color y mucho aire. Toma de la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii) la paleta e Inter para el texto, con DM Mono para el código. Qué se hereda, qué no y por qué está en `slides/docs/pedagogical-decisions.md`.
 
 Un vídeo solo contiene sus diapositivas:
 
@@ -20,19 +20,19 @@ Se parte de `templates/video-template.tex`, se guarda en `units/<unidad>/videos/
 | `colors.tex` | Paleta y roles de color; ningún otro fichero usa un color suelto |
 | `fonts.tex` | Familias (Inter, DM Mono) y todos los tamaños |
 | `layout.tex` | Márgenes, título y subtítulo, número de diapositiva, listas, agenda y notas del orador |
-| `cover.tex` | Curso, autor y titulación, y la portada |
+| `cover.tex` | Asignatura, autor y titulación, y la portada |
 | `commands.tex` | Componentes del catálogo |
 | `fonts/` | Inter 4.1 y DM Mono, con su licencia OFL (Tectonic no descarga tipografías) |
 | `templates/` | Plantilla de vídeo |
 | `units/` | Una carpeta por unidad: `CLAUDE.md`, `videos/` y `quizzes/` |
 
-Las medidas son las de Beamer y LaTeX, no los px de la referencia: tamaños de letra relativos al cuerpo de 11 pt de la clase (`\scriptsize` … `\huge`), espacios en `em` para que escalen con la letra, grosores de línea en `pt` y márgenes de página en `mm`. Para cambiar el aspecto de todos los vídeos se edita solo el fichero de la responsabilidad correspondiente; un vídeo nunca lleva estilo propio.
+Las medidas son las de Beamer y LaTeX: tamaños de letra relativos al cuerpo de 11 pt de la clase (`\scriptsize` … `\huge`), espacios en `em` para que escalen con la letra, grosores de línea en `pt` y márgenes de página en `mm`. Para cambiar el aspecto de todos los vídeos se edita solo el fichero de la responsabilidad correspondiente; un vídeo nunca lleva estilo propio.
 
 ## Componentes
 
 | Componente | Uso |
 |---|---|
-| Portada | `\coverframe{nota}`: el curso; la unidad como título («Unidad N: nombre», de `units/<unidad>/unit.tex`, que el estilo carga solo); el título del vídeo (`\title`) debajo; y, más pequeño, `\subtitle` («Semana S · Vídeo V») |
+| Portada | `\coverframe{nota}`: la asignatura; la unidad como título («Unidad N: nombre», de `units/<unidad>/unit.tex`, que el estilo carga solo); el título del vídeo (`\title`) debajo; y, más pequeño, `\subtitle` («Semana S · Vídeo V») |
 | Pregunta guía | `\guidingquestion{¿…?}` |
 | Fuente | `\source{autor (año), título}`, bajo la figura o el dato que respalda |
 | Énfasis | `\hl{…}`: las 2-5 palabras que llevan la idea, en el color de acento, una vez por diapositiva (en lugar de la negrita) |
@@ -45,7 +45,7 @@ Las medidas son las de Beamer y LaTeX, no los px de la referencia: tamaños de l
 | Cita | `\quoteblock{Frase literal}{Fuente}`: una frase de una fuente, grande |
 | Cierre | `\nextup{Pregunta del cuestionario}{Siguiente vídeo}{Texto}` |
 | Calendario de sucesos | `\eventcalendar[primer paso]{meses}{días desde hoy/etiqueta/tono, …}`: meses reales, hoy con un anillo naranja y cada suceso en su día y su tono, con leyenda |
-| Calendario del curso | `\rangecalendar{meses}{primera semana/última semana/etiqueta/tono, …}`: rangos de semanas sombreados, contados desde hoy como semana 1 |
+| Calendario de la asignatura | `\rangecalendar{meses}{primera semana/última semana/etiqueta/tono, …}`: rangos de semanas sombreados, contados desde hoy como semana 1 |
 | Cuadrícula de proporción | `\proportiongrid[tono]{filas}{columnas}{destacados}`: p. ej., 1 punto rojo de 1000 |
 | Pictogramas | `\picto[tono]{person\|database\|document\|model}` y, en fila, `\begin{pictorow}{n} \pictoitem<2->[tono]{icono}{Título}{Texto} \end{pictorow}`; en TikZ, `\pic{database=color}` |
 | Curva de tendencia | `\trendchart[primer paso]{valores 0-1}{x/etiqueta/tono, …}`: una curva esquemática sin cifras, con sucesos marcados y el aviso «Curva ilustrativa» |
@@ -60,6 +60,6 @@ Las medidas son las de Beamer y LaTeX, no los px de la referencia: tamaños de l
 | Diagrama de flujo | TikZ con los estilos `flow box` (o `flow box=ok`, `warn`, `error`), `flow arrow` y `flow label`; `visible on=<2->` para construirlo por pasos |
 | Código | `\snippet[highlightlines={2-3}]{<id>}` o, por pasos, `\snippetsteps{<id>}{2-3\|5}`; la ruta del fichero sale sola encima del bloque y la fase va en el subtítulo del *frame* |
 
-Las fechas de los calendarios se cuentan desde `\bigdatatoday` (en `cover.tex`, ahora `2026-11-03`): al cambiarla se mueven todas. Los tonos son `info`, `ok`, `warn`, `error` y `neutral`.
+Las fechas de los calendarios se cuentan desde `\bigdatatoday` (en `cover.tex`): al cambiarla se mueven todas. Los tonos son `info`, `ok`, `warn`, `error` y `neutral`.
 
 El código no necesita `[fragile]`: `\VerbatimInput` lo lee de `slides/snippets/`.

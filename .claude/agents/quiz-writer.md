@@ -10,7 +10,7 @@ Lee `slides/CLAUDE.md` (sección de cuestionarios), el `CLAUDE.md` de la unidad 
 
 ## Reglas
 
-* Salida en `slides/beamer/units/<unidad>/quizzes/week-WW.md`.
+* Salida en `slides/beamer/units/<unidad>/quizzes/week-WW.md`. Esa carpeta está ignorada por Git porque el repositorio es público: no copies las preguntas ni las respuestas a ningún otro fichero.
 * Preguntas **solo sobre lo que aparece en los vídeos**; cada una indica el vídeo y la diapositiva de origen.
 * Evalúan comprensión y criterio de ingeniería (escenarios, decisiones, consecuencias), no memorización de nombres.
 * Distractores plausibles basados en errores reales. Evita «todas las anteriores» y negaciones dobles.

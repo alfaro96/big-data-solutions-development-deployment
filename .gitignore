@@ -8,6 +8,11 @@ __pycache__/
 .venv/
 .env
 
+# Quizzes carry their answers, so they stay out of the public repository and
+# are imported into Moodle; only the empty folders are kept
+slides/beamer/units/*/quizzes/*
+!slides/beamer/units/*/quizzes/.gitkeep
+
 # Slides: build output (PDFs and logs) and any exported PDF
 slides/build/
 *.pdf

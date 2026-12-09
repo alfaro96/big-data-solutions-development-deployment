@@ -226,3 +226,19 @@ Todos usan la paleta heredada. Cada uno se implementa una sola vez en el tema, c
 * **Contexto:** las reglas generales (principio rector, idioma, redacción, formato y flujo de Git) estaban en `code/CLAUDE.md` y `code/docs/git-workflow.md`, y el `CLAUDE.md` raíz las importaba. El motivo era que `code/` fuera autocontenido, pero los estudiantes también ven los ficheros de la raíz con el *sparse checkout*, y Claude Code carga el `CLAUDE.md` raíz aunque se abra en `code/`.
 * **Decisión del profesor:** un único criterio. Lo que vale para todo el repositorio está en el `CLAUDE.md` raíz, incluido el flujo de Git; `code/CLAUDE.md` solo tiene lo propio del proyecto (documentación de Databricks, bucle por fase, configuración de despliegue y reglas del código) y `slides/CLAUDE.md`, lo de las diapositivas y los cuestionarios.
 * **Consecuencias:** desaparece `code/docs/git-workflow.md` y el `CLAUDE.md` raíz ya no importa `code/CLAUDE.md`. Sustituye a la parte de la entrada «`code/` autocontenido» que situaba las reglas generales en `code/CLAUDE.md`.
+
+## 2026-12-09 · Repositorio público
+
+* **Contexto:** el repositorio era privado y los estudiantes solo veían `code/` en Databricks.
+* **Decisión del profesor:** hacer público el repositorio entero, con su historial tal como está.
+* **Consecuencias:**
+  * Los cuestionarios llevan las respuestas, así que Git ignora su contenido y solo viven en local y en Moodle.
+  * Ningún fichero versionado puede contener nada que no deba ver cualquiera.
+  * Las diapositivas y la documentación necesitan su propia licencia, además de la MIT de `code/`.
+  * Antes de publicar se ha comprobado que el historial no contiene credenciales; el correo del profesor (autor de los *commits*) y la URL del *workspace* (en *commits* antiguos) quedan visibles, y el profesor lo acepta.
+
+## 2026-12-09 · La referencia ya es Beamer
+
+* **Contexto:** la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii, consultada el 2026-12-09) ha pasado de reveal.js a Beamer con XeLaTeX. Su paleta (`slides/beamer/palette.tex`) mantiene los colores que se heredan aquí y añade dos para su temario; el texto sigue en Inter y el código está en JetBrains Mono NL.
+* **Decisión del profesor:** quitar de las guías vigentes (`slides/CLAUDE.md`, `slides/beamer/README.md` y los comentarios del estilo) las referencias a reveal.js.
+* **Consecuencias:** se sigue heredando lo mismo (paleta y tipografía del texto) y el estilo de esta asignatura sigue siendo propio. Las entradas anteriores de este fichero describen la referencia tal como era cuando se escribieron.

@@ -34,17 +34,13 @@ Todo lo que se produzca debe ser lo que un profesional sénior consideraría cor
 * Pasa *linter*, formateador y *tests* si existen.
 * Comprueba la consistencia con el resto del repositorio (nombres, configuración, convenciones, idioma).
 * Declara qué has verificado y qué no has podido verificar.
-
-### Honestidad
-
-* No declares algo terminado sin haberlo comprobado.
 * Si no puedes verificar una afirmación técnica, márcala como pendiente de verificación.
 * No inventes resultados, métricas ni capturas del proyecto.
 
 ## Estructura
 
 * `code/`: proyecto de referencia, con su código, su documentación técnica (`code/docs/`: reglas del código, referencia de Databricks, *prompt* e informes de revisión) y su configuración de Claude Code (`code/CLAUDE.md`, `code/.claude/`). Los estudiantes lo ven en Databricks (carpeta Git con *sparse checkout* de `code/`, solo lectura), incluidas las instrucciones y los agentes de Claude, como ejemplo de buenas prácticas.
-* `slides/`: material docente privado: diapositivas Beamer, cuestionarios, *scripts* y documentación docente (`slides/docs/`: plan docente, trazabilidad, decisiones pedagógicas, puesta en marcha y *prompts*).
+* `slides/`: material docente: diapositivas Beamer, cuestionarios (no versionados), *scripts* y documentación docente (`slides/docs/`: plan docente, trazabilidad, decisiones pedagógicas y *prompts*).
 * `.claude/`: agentes y comandos de la asignatura. Los del código viven en `code/.claude/` y aquí hay enlaces simbólicos a ellos, para que funcionen tanto abriendo Claude Code en la raíz como en `code/`.
 * Rutas: en todos los documentos, relativas a la raíz del repositorio (`code/…`, `slides/…`), salvo las importaciones con `@`, que son relativas al fichero que las contiene.
 
@@ -122,7 +118,7 @@ Todos los *commits* y *pull requests* salen **a nombre del profesor**, con la id
 
 * Sin credenciales, *tokens*, datos personales ni rutas personales en ningún fichero.
 * Si se confirma una credencial, se rota: borrarla del repositorio no basta.
-* Los ficheros de la raíz del repositorio también se ven con el *sparse checkout* de los estudiantes (ver `code/docs/databricks-reference.md`): no deben contener nada que no pueda ver el estudiantado.
+* El repositorio es público: ningún fichero versionado puede contener nada que no deba ver cualquiera, ni los estudiantes (respuestas de los cuestionarios, notas, datos personales).
 
 ## Bucle de trabajo por unidad (obligatorio, en este orden)
 
@@ -143,10 +139,6 @@ No avances de paso sin dejar registrado el anterior.
 * Si algo no puede mantenerse sincronizado, dilo explícitamente.
 * Cambios de texto, analogías o maquetación en `slides/` no tocan `code/`.
 * `code/` no depende de `slides/` ni menciona vídeos, cuestionarios, rúbricas o unidades.
-
-## Identidad visual y pedagogía
-
-Identidad visual heredada de https://github.com/alfaro96/programming-fundamentals-ii (colores, tipografías, tema). Pedagogía propia, diseñada para el perfil del Máster. Detalle en `slides/CLAUDE.md`.
 
 ## Autoactualización de criterios
 

@@ -1,6 +1,6 @@
 # Unidad 1: Ciclo de vida de soluciones *big data*
 
-> Diseño validado por el profesor el 2026-11-03. Los seis vídeos están escritos en `videos/` (pendientes de su revisión) y su temporización está en `timing.md`. Siguen la estructura de vídeo validada (apertura, tres bloques de decisión y cierre; ver `slides/CLAUDE.md`).
+Diseño validado por el profesor el 2026-11-03. Los vídeos están en `videos/` y su temporización en `timing.md`.
 
 ## Alcance
 
@@ -52,10 +52,6 @@ Hilado: cada vídeo cierra con la pregunta que abre el siguiente (1 → «entonc
 * Chapman et al. (2000), *CRISP-DM 1.0* (vídeo 2): las seis fases y que su orden no es rígido, confirmados con fuentes secundarias; el PDF original no se pudo descargar (403). **Pendiente:** comprobar las flechas de vuelta atrás del diagrama con la guía original antes de grabar.
 * Google Cloud, *MLOps: Continuous delivery and automation pipelines in machine learning* (vídeo 4): niveles 0, 1 y 2 verificados en https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning.
 * Databricks (vídeos 4, 5 y 6): todas las afirmaciones están en `code/docs/databricks-reference.md` con su cita (*medallion*, historial de Delta, MLOps y patrones de despliegue, modelos en Unity Catalog, *feature engineering*, *bundles*, *data profiling* y alertas).
-
-## Instrucciones del profesor
-
-* (vídeo NN: ...)
 
 ## Decisiones tomadas
 

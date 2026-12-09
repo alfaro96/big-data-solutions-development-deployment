@@ -1,6 +1,6 @@
-# Diapositivas (Beamer)
+# Diapositivas
 
-> Las pautas de este fichero son un mínimo. Aplica las mejores prácticas de diseño instruccional, de presentación y de accesibilidad aunque no estén listadas, y justifica en `slides/docs/pedagogical-decisions.md` cualquier decisión que se aparte de ellas.
+Justifica en `slides/docs/pedagogical-decisions.md` cualquier decisión que se aparte de estas pautas.
 
 Antes de escribir nada, lee `slides/docs/teaching-plan.md` y el `CLAUDE.md` de la unidad (`beamer/units/XX-nombre/CLAUDE.md`).
 
@@ -11,8 +11,8 @@ Referencia: https://github.com/alfaro96/programming-fundamentals-ii (Java, prime
 ### Se hereda: identidad visual
 
 * Paleta de colores y tipografías. El aspecto de los componentes ya no es el de la referencia: es editorial, por decisión del profesor (ver `slides/docs/pedagogical-decisions.md`).
-* La referencia está hecha con reveal.js y esta asignatura con Beamer, así que el tema no se copia: se **reproduce** en un estilo Beamer propio (`slides/beamer/`, ver su `README.md`) con los mismos colores y tipografías. Cada diferencia inevitable entre ambos (componentes CSS sin equivalente directo, animaciones, pizarra, *handouts*) se documenta en `slides/docs/pedagogical-decisions.md`. Misma marca visual.
-* La parte técnica (*build*, exportación, *plugins* de reveal.js) **no** se hereda: la define la sección «Build» de este fichero.
+* El estilo no se copia de la referencia: es propio (`slides/beamer/`, ver su `README.md`) y comparte con ella la paleta y la tipografía del texto. La del código es otra (ver `slides/docs/pedagogical-decisions.md`).
+* La parte técnica (*build* y exportación) **no** se hereda: la define la sección «Build» de este fichero.
 * Se pueden **añadir** componentes nuevos dentro de la paleta y del estilo editorial.
 * Sin emoticonos ni iconos decorativos: las valoraciones se escriben con palabras y el énfasis se hace con tipografía y color.
 
@@ -30,15 +30,6 @@ Referencia: https://github.com/alfaro96/programming-fundamentals-ii (Java, prime
 | Ejemplo pequeño → código | Fallo real → diagnóstico → solución |
 | Tarjetas con conceptos | Diagramas de flujo de datos, tablas de *trade-offs* |
 | El código es el contenido | El código es la evidencia de una decisión |
-
-Componentes candidatos (a validar): diagrama de arquitectura, comparativa de alternativas, línea temporal de un fallo, «decisión → consecuencia», fragmento de código anotado, pregunta guía.
-
-### Primera tarea obligatoria
-
-1. Analizar la referencia y escribir en `slides/docs/pedagogical-decisions.md` qué se hereda y qué se descarta, con justificación.
-2. Proponer la estructura de diapositivas y el catálogo de componentes, y **esperar mi validación** antes de producir los 45 vídeos.
-3. Crear el estilo Beamer en `slides/beamer/` (hecho; ver `slides/beamer/README.md`).
-4. Producir un **vídeo piloto** con el tema heredado y la nueva forma de enseñar, para revisión del profesor.
 
 ## Público y formato
 
@@ -67,7 +58,7 @@ Un vídeo puede tener dos bloques si el tema no da para tres, nunca un único bl
 
 ## Estilo
 
-* Español técnico. Términos estándar en inglés, en cursiva en todas sus apariciones (*watermark*, *feature store*), en las diapositivas y en las notas; no en el código ni en los nombres de producto.
+* Español técnico. Términos estándar en inglés, en cursiva en todas sus apariciones (*watermark*, *feature store*), en las diapositivas y en las notas; no en el código ni en los nombres de producto. En LaTeX, `\textit{big data}`, y en `\title` y `\section`, con `\texorpdfstring` para los marcadores del PDF.
 * Una idea por diapositiva. Sin párrafos largos.
 * Títulos que afirman la idea de la diapositiva («El código del modelo es la parte más pequeña»), no títulos de tema («Qué medir»); el subtítulo indica el bloque y su paso.
 * Énfasis con `\hl{…}` (2-5 palabras, una vez por diapositiva), no con negrita.
@@ -92,11 +83,11 @@ Un vídeo puede tener dos bloques si el tema no da para tres, nunca un único bl
   Se repiten los formatos que dan ritmo: agenda, pausa, frase clave sobre fondo oscuro y cierre.
 * Revelado progresivo con *overlays* (`\pause`, `<2->`) solo cuando aporta al razonamiento, no como decoración.
 * Accesibilidad: buen contraste, fuente legible en vídeo.
-* No inventar resultados, métricas ni capturas del proyecto.
 
 ## Cuestionarios
 
-* Uno por semana (15), en `beamer/units/XX-nombre/quizzes/week-WW.md`.
+* Uno por semana (15).
+* **No se versionan:** llevan las respuestas y el repositorio es público, así que Git ignora su contenido (`.gitignore`) y solo viven en local y en Moodle. Nunca se copian a otra carpeta versionada ni se citan sus respuestas en otros ficheros.
 * Preguntas ligadas a vídeos concretos (con vídeo y diapositiva de origen); evalúan comprensión y criterio, no memorización. Con respuesta correcta y justificación.
 * Formato Markdown (pendiente decidir exportación a GIFT/XML de Moodle).
 
@@ -115,10 +106,9 @@ Un vídeo puede tener dos bloques si el tema no da para tres, nunca un único bl
 * Temporización: la nota de cada diapositiva empieza por su duración (`\note{[1,5 min] …}`; la portada, `\coverframe{[0,5 min] …}`). `python slides/scripts/video_timing.py` genera con ellas `beamer/units/XX-nombre/timing.md` (una tabla por vídeo con el minuto de inicio, la duración y el total) y falla si alguna diapositiva no la tiene. El profesor graba siguiendo esa tabla; no se edita a mano.
 * Un vídeo se da por compilado solo si el *script* termina sin errores: falla si Tectonic falla o si el *log* contiene *overfull boxes* o referencias sin resolver.
 
-## Instrucciones del profesor (se ampliarán)
+## Instrucciones del profesor
 
 * Los números de vídeo y de semana se escriben sin ceros a la izquierda en el texto («Vídeo 1», «Semana 1»); los ceros solo están en los nombres de fichero, para ordenarlos.
 * Portada: «Unidad N: nombre de la unidad» como título, el título del vídeo como subtítulo y «Semana S · Vídeo V» debajo, más pequeño. El nombre de la unidad está una sola vez, en `beamer/units/XX-nombre/unit.tex`.
 * Cada diapositiva de contenido tiene un visual diseñado para lo que enseña (un iceberg, un ciclo, una línea de tiempo con un hito, etc.), no una plantilla de tarjetas o columnas de texto. Los componentes del estilo son piezas para construirlo, no el diseño.
 * El primer vídeo parte de lo que el estudiantado ya ha hecho: un modelo en un *notebook*, que por bueno que sea no le sirve a nadie.
-* *Big data* va siempre en cursiva en las diapositivas y en las notas (`\textit{big data}`; en `\title` y `\section`, con `\texorpdfstring` para los marcadores del PDF).
