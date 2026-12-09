@@ -5,7 +5,7 @@
 | Fase | Unidad | Revisión | Código | *Snippets* | Vídeos | Cuestionarios |
 |---|---|---|---|---|---|---|
 | 0. Preparación (análisis de la referencia, estructura pedagógica, piloto) | — | ☐ | — | — | ☐ | — |
-| 1. Estructura, config y utils | 3 | ☐ | ☐ | ☐ | ☐ | ☐ |
+| 1. Estructura y configuración | 3 | ☐ | ☐ | ☐ | ☐ | ☐ |
 | 2. *Medallion* bronce/plata | 3 | ☐ | ☐ | ☐ | ☐ | ☐ |
 | 3. *Medallion* oro | 3 | ☐ | ☐ | ☐ | ☐ | ☐ |
 | 4. MLflow y experimentación | 4 | ☐ | ☐ | ☐ | ☐ | ☐ |

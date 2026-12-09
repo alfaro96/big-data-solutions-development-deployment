@@ -417,6 +417,8 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 
 ## 8. Registro de cambios
 
+Las fases que citan las secciones anteriores siguen la numeración vigente al escribir este informe. Desde el 2026-12-09 las fases son: 2, *medallion* bronce y plata; 3, oro; 4, MLflow; 5, *champion-challenger*; 6, inferencia, simulación y monitor. Cada `*_Utils.py` se revisa con su *notebook* (ver `code/docs/code-review-prompt.md`).
+
 ### Aplicado
 
 * **`fix/bundle-pipeline-paths`**, junto con la parte de `databricks.yml` de `chore/remove-personal-identifiers` (en `main`, *commit* `5d04134`): P-1, P-2, D-1, D-2 y D-5. P-4, en parte: el recurso se llama `medallion_pipeline`, como su carpeta; falta alinear los README (rama 7). D-3, en parte, por decisión del profesor de mantener `prod`: rutas, permisos y `run_as` salen del usuario que despliega; que los *notebooks* lean el esquema de cada entorno queda para `refactor/centralize-config`.

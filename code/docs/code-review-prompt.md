@@ -13,13 +13,14 @@ PySpark MLlib, MLflow, Delta Live Tables, Feature Store, Lakehouse Monitoring. C
 ## Fases
 
 1. Estructura de carpetas, README, configuración y dependencias
-2. Utilidades (07/08/09 Utils)
-3. *Medallion*: bronce y plata
-4. *Medallion*: oro
-5. MLflow: experimentación y *grid search*
-6. Producción: *champion-challenger*
-7. Inferencia, simulación y monitor
-8. (Memoria LaTeX: fuera del alcance de este repositorio)
+2. *Medallion*: bronce y plata
+3. *Medallion*: oro
+4. MLflow: experimentación y *grid search*
+5. Producción: *champion-challenger*
+6. Inferencia, simulación y monitor
+7. (Memoria LaTeX: fuera del alcance de este repositorio)
+
+Cada fichero de utilidades se revisa con el *notebook* que lo usa: `07_Utils.py` en la fase 4, `08_Utils.py` en la 5 y `09_Utils.py` en la 6.
 
 ## Criterios universales (todas las fases)
 
@@ -35,12 +36,12 @@ PySpark MLlib, MLflow, Delta Live Tables, Feature Store, Lakehouse Monitoring. C
 ## Criterios específicos por fase
 
 * **F1:** estructura estándar Databricks/DLT, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, cuatro *jobs* y cadencias).
-* **F2:** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* completos; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
-* **F3:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
-* **F4:** fuentes de *spine* y agregaciones (*training* vs *inference*), ventanas con límite -1 ms, constantes de ventana, `coalesce` selectivo, nombres únicos de *constraints*, plantilla de schema, `_compute_aggregations` compartida, CDF.
-* **F5:** aislamiento con `dbutils.notebook.run()`, hiperparámetros como parámetros de MLflow, artefactos, umbral óptimo, métrica de selección (AUC-PR), ejemplos de entrada/salida, alias `candidate`, ruta del experimento.
-* **F6:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla *baseline* y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
-* **F7:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_date`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
+* **F2:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
+* **F3:** fuentes de *spine* y agregaciones (*training* vs *inference*), ventanas con límite -1 ms, constantes de ventana, `coalesce` selectivo, nombres únicos de *constraints*, plantilla de schema, `_compute_aggregations` compartida, CDF.
+* **F4:** aislamiento con `dbutils.notebook.run()`, hiperparámetros como parámetros de MLflow, artefactos, umbral óptimo, métrica de selección (AUC-PR), ejemplos de entrada/salida, alias `candidate`, ruta del experimento.
+* **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla *baseline* y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
+* **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_date`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
+* **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* completos; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 
 ## Criterio adicional: adecuación a la plataforma
 
