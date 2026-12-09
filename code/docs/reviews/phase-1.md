@@ -26,7 +26,7 @@ La referencia cubre *bundles*, *pipelines* declarativos, versiones del entorno *
 
 #### 🔴 Errores críticos
 
-**D-1. Datos personales e identificadores del *workspace* visibles para los estudiantes.** Líneas 27 y 34 (`host: https://dbc-8f4f65e6-359f.cloud.databricks.com`), 35-36 (`/Workspace/Users/juancarlos.alfaro@uclm.es/...`) y 41 (`user_name: juancarlos.alfaro@uclm.es`). Incumple «sin rutas personales» del `CLAUDE.md` y ya está registrado en la referencia («Discrepancias»: «Datos personales en `code/databricks.yml`»). Además, el modo `production` comprueba que las rutas no dependan de un usuario cuando no hay *service principal* (https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes, consultada el 2026-11-03). Corrección propuesta:
+**D-1. Datos personales e identificadores del *workspace* visibles para los estudiantes.** Líneas 27 y 34 (`host` con la URL del *workspace* del profesor), 35-36 (`root_path` en la carpeta personal del profesor, que incluye su correo) y 41 (`user_name` con el correo del profesor). Incumple «sin rutas personales» del `CLAUDE.md` y ya está registrado en la referencia («Discrepancias»: «Datos personales en `code/databricks.yml`»). Además, el modo `production` comprueba que las rutas no dependan de un usuario cuando no hay *service principal* (https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes, consultada el 2026-11-03). Corrección propuesta:
 
 ```yaml
 targets:
@@ -126,7 +126,7 @@ y en el código, `spark.conf.get("landing_zone_path")`. El campo `configuration`
 
 #### 🔴 Errores críticos
 
-**PY-1. Correo personal como nombre de autor.** Línea 4: `authors = [{ name = "juancarlos.alfaro@uclm.es" }]`. Visible para los estudiantes y, además, mal formado (el correo va en `email`, no en `name`). Corrección: eliminar `authors` (es opcional en los metadatos del proyecto y la autoría ya figura en `LICENSE`), o usar un nombre neutro. **Decisión del profesor.**
+**PY-1. Correo personal como nombre de autor.** Línea 4: `authors` con el correo del profesor en el campo `name`. Visible para los estudiantes y, además, mal formado (el correo va en `email`, no en `name`). Corrección: eliminar `authors` (es opcional en los metadatos del proyecto y la autoría ya figura en `LICENSE`), o usar un nombre neutro. **Decisión del profesor.**
 
 #### 🟡 Mejoras importantes
 
@@ -192,7 +192,7 @@ dbutils.library.restartPython()
 
 (o la referencia a la lista única de R-1).
 
-**N-2. Ruta personal y obsoleta en los metadatos de 05.** `05_Training_Dataset_Generation.ipynb`, `metadata.application/vnd.databricks.v1+notebook.environmentMetadata.dependencies` (línea 1020 del JSON): `-r '/Workspace/Users/juancarlos.alfaro@uclm.es/Credit Card Fraud Detection/requirements.txt'`. Expone el correo, apunta a una carpeta que ya no es la del proyecto y falla para cualquier otro usuario. Corrección: vaciar `dependencies` en los metadatos (desde el panel *Environment* del *notebook*) y dejar la instalación en un único sitio (R-1).
+**N-2. Ruta personal y obsoleta en los metadatos de 05.** `05_Training_Dataset_Generation.ipynb`, `metadata.application/vnd.databricks.v1+notebook.environmentMetadata.dependencies` (línea 1020 del JSON): un `-r` a un `requirements.txt` de la carpeta personal del profesor, cuya ruta incluye su correo. Expone el correo, apunta a una carpeta que ya no es la del proyecto y falla para cualquier otro usuario. Corrección: vaciar `dependencies` en los metadatos (desde el panel *Environment* del *notebook*) y dejar la instalación en un único sitio (R-1).
 
 #### 🟡 Mejoras importantes
 
