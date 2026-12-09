@@ -433,6 +433,8 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
   * Límite de línea: por decisión del profesor es **88**, no 100 como proponía este informe. Es el valor por defecto de `ruff` y de Black, el formateador de los *notebooks* de Databricks (https://docs.databricks.com/aws/en/notebooks/notebooks-code, consultada el 2026-12-09), así que se quita `[tool.ruff]` y se actualiza `code/docs/coding-standards.md`. Los comentarios de `databricks.yml` y del recurso del *pipeline* se ajustan a 88; el código Python se ajusta al revisar cada fichero.
   * Pendiente para su momento: la configuración completa de `ruff` y `version`.
 
+* **`chore/remove-requirements-file`**: R-1, en parte. Se borra `code/requirements.txt`, que nadie usaba desde N-2, y su línea del árbol de `code/README.md`. Dónde se declara `databricks-feature-engineering` y con qué versión exacta se decide al revisar los *notebooks*, con la versión del entorno *serverless*.
+
 ### Pendiente de verificar en el *workspace*
 
 * `databricks bundle validate`, `deploy` y una ejecución del *pipeline*, incluido que funcione `from rules import get_rules` (sección 0, punto 4).
