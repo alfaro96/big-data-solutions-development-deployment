@@ -435,7 +435,7 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 
 * **`chore/remove-requirements-file`**: R-1, en parte. Se borra `code/requirements.txt`, que nadie usaba desde N-2, y su línea del árbol de `code/README.md`. Dónde se declara `databricks-feature-engineering` y con qué versión exacta se decide al revisar los *notebooks*, con la versión del entorno *serverless*.
 
-* **`chore/gitignore-fixes`**: G-1 (se quitan `scratch/` y `explorations/`, restos de la plantilla, incluida la negación mal escrita) y G-2 (se ignora el fichero `.env`, y el título del bloque lo menciona). Los detalles de estilo del `.gitignore` se dejan como están, por decisión del profesor.
+* **`chore/gitignore-fixes`**: G-1 (se quitan `scratch/` y `explorations/`, restos de la plantilla, incluida la negación mal escrita) y G-2 (se ignora el fichero `.env`, en un bloque propio de variables de entorno locales). Los detalles de estilo del `.gitignore` se dejan como están, por decisión del profesor.
 
 ### Pendiente de verificar en el *workspace*
 
