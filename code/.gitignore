@@ -1,9 +1,5 @@
 # Databricks asset bundles
 .databricks/
-scratch/**
-!scratch/README.md
-**/explorations/**
-**/!explorations/README.md
 
 # Python
 __pycache__/
@@ -16,9 +12,10 @@ __pycache__/
 *.egg
 *.log
 
-# Virtual environments
+# Virtual environments and local environment variables
 .venv/
 venv/
+.env
 .env/
 .env.*
 
