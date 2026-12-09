@@ -426,6 +426,13 @@ Según `slides/docs/traceability.md` (líneas 7-12). Ninguno debe extraerse ante
 
 * **`chore/restore-project-author`**: PY-1, cerrado por decisión del profesor de hacer pública su autoría. `authors` vuelve a `pyproject.toml` con el nombre en `name` y el correo en `email`, y la cabecera «Autor» de los *notebooks* añade el correo.
 
+* **`chore/project-config-cleanup`**, revisado con el profesor:
+  * PY-3, opción (a): se quitan `[project.scripts]`, `[build-system]` y `[tool.hatch.build.targets.wheel]`. Si las utilidades pasan a ser un paquete, se añade de nuevo con la configuración correcta.
+  * PY-2, en parte: se quitan `databricks-dlt` y `pytest`. `requires-python` y `databricks-connect` se deciden con la versión del entorno *serverless*.
+  * Estilo: se quita el comentario de plantilla de `dependencies` y `authors` pasa a un autor por línea.
+  * Límite de línea: por decisión del profesor es **88**, no 100 como proponía este informe. Es el valor por defecto de `ruff` y de Black, el formateador de los *notebooks* de Databricks (https://docs.databricks.com/aws/en/notebooks/notebooks-code, consultada el 2026-12-09), así que se quita `[tool.ruff]` y se actualiza `code/docs/coding-standards.md`. Los comentarios de `databricks.yml` y del recurso del *pipeline* se ajustan a 88; el código Python se ajusta al revisar cada fichero.
+  * Pendiente para su momento: la configuración completa de `ruff` y `version`.
+
 ### Pendiente de verificar en el *workspace*
 
 * `databricks bundle validate`, `deploy` y una ejecución del *pipeline*, incluido que funcione `from rules import get_rules` (sección 0, punto 4).

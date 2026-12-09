@@ -75,7 +75,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 ## Formato
 
-* 4 espacios, líneas de hasta 100 caracteres, *imports* ordenados (stdlib → terceros → locales).
+* 4 espacios, líneas de hasta 88 caracteres (el valor por defecto de `ruff` y de Black, que es el formateador de los *notebooks* de Databricks), *imports* ordenados (stdlib → terceros → locales).
 * Formateo numérico homogéneo en *f-strings*.
 * *Linter* y formateador (p. ej. `ruff`) configurados en `pyproject.toml` y ejecutados antes de cada *commit*.
 
