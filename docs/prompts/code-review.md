@@ -24,7 +24,7 @@ PySpark MLlib, MLflow, Delta Live Tables, Feature Store, Lakehouse Monitoring. C
 2. **Arquitectura de ficheros:** configuración centralizada y separada (YAML, TOML, dataclasses); utils solo con funciones, sin I/O ni efectos al importarse; datos cargados en el notebook y pasados por parámetro; notebooks vs scripts; lógica en el sitio correcto.
 3. **Nomenclatura:** PEP 8, nombres descriptivos, booleanos `is_/has_`, funciones con verbo, type hints, sufijos de columnas homogéneos, convención `capa_entidad` en tablas.
 4. **Consistencia interna:** mismos nombres y valores en todos los ficheros, columnas excluidas iguales en entrenamiento e inferencia, schemas DLT coherentes con lo que escriben los notebooks, DRY.
-5. **Calidad del código:** comentarios (porqué, no qué; ver `docs/reglas-codigo.md`), docstrings, código comentado, imports sin usar, duplicación, SRP, funciones largas, *magic numbers*.
+5. **Calidad del código:** comentarios (porqué, no qué; ver `docs/coding-standards.md`), docstrings, código comentado, imports sin usar, duplicación, SRP, funciones largas, *magic numbers*.
 6. **Robustez:** casos límite, retries, idempotencia, fallos silenciosos, excepciones específicas, mensajes de error, validaciones previas.
 7. **Formato y estilo:** indentación, longitud de línea, f-strings, prints, separadores, alineación.
 8. **Arquitectura y patrones:** training-serving split, *point-in-time correctness*, dependencias entre jobs por desfase, champion-challenger, aliases, DRY, YAGNI, mínima sorpresa.
@@ -41,13 +41,13 @@ PySpark MLlib, MLflow, Delta Live Tables, Feature Store, Lakehouse Monitoring. C
 
 ## Criterio adicional: adecuación a la plataforma
 - ¿Se usan APIs vigentes (no deprecadas) de Databricks, MLflow y Spark?
-- ¿Todo lo que usa el código está disponible en nuestra edición y respeta sus límites? Cita `docs/referencia-databricks.md` (URL y fecha).
+- ¿Todo lo que usa el código está disponible en nuestra edición y respeta sus límites? Cita `docs/databricks-reference.md` (URL y fecha).
 - ¿Se siguen las buenas prácticas oficiales (DLT, Auto Loader, Unity Catalog, jobs, feature engineering, registro de modelos, monitorización)?
 - Lo no verificable en documentación se marca "pendiente de verificación en el workspace".
 
 ## Dos pasadas (obligatorio)
 1. **Guiada:** esta lista.
-2. **Abierta:** ignora la lista. "¿Qué haría que rechazara este PR en una empresa?" Lista todo aunque no encaje en categorías. Los hallazgos de la pasada abierta que se repitan se proponen como regla nueva en `docs/reglas-codigo.md`.
+2. **Abierta:** ignora la lista. "¿Qué haría que rechazara este PR en una empresa?" Lista todo aunque no encaje en categorías. Los hallazgos de la pasada abierta que se repitan se proponen como regla nueva en `docs/coding-standards.md`.
 
 ## Formato del informe (por fichero)
 - 🔴 Errores críticos (fragmento exacto + corrección con código)

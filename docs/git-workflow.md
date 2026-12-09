@@ -48,8 +48,8 @@ Un solo repositorio, privado. Los estudiantes ven `code/` en Databricks a travé
 
 ## Versionado
 
-- Etiquetar al cerrar cada fase con prefijo `code-` (`code-v0.3.0-medallion`…) y registrar en `docs/trazabilidad.md` la etiqueta o el commit de `code/` que usa cada vídeo.
-- Registrar en `docs/trazabilidad.md` la etiqueta o commit que usa cada vídeo.
+- Etiquetar al cerrar cada fase con prefijo `code-` (`code-v0.3.0-medallion`…) y registrar en `docs/traceability.md` la etiqueta o el commit de `code/` que usa cada vídeo.
+- Registrar en `docs/traceability.md` la etiqueta o commit que usa cada vídeo.
 
 ## Antes de cada push
 
@@ -60,4 +60,4 @@ Un solo repositorio, privado. Los estudiantes ven `code/` en Databricks a travé
 ## Gestión del trabajo
 
 - `TODO.md` por fase con su definition of done.
-- Toda decisión no trivial queda en `docs/revisiones/` o `docs/decisiones-pedagogicas.md`.
+- Toda decisión no trivial queda en `docs/reviews/` o `docs/pedagogical-decisions.md`.

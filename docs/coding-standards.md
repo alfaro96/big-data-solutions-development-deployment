@@ -81,6 +81,6 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 ## Base en la documentación de la plataforma
 
-- Cada decisión que dependa de Databricks, MLflow o Spark debe poder respaldarse con la documentación oficial (ver `docs/referencia-databricks.md`).
+- Cada decisión que dependa de Databricks, MLflow o Spark debe poder respaldarse con la documentación oficial (ver `docs/databricks-reference.md`).
 - No usar APIs deprecadas ni funciones no disponibles en nuestra edición.
 - Si se opta por un patrón distinto al recomendado oficialmente, se documenta el motivo en un comentario (el porqué) y en el informe de revisión.

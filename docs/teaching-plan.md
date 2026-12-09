@@ -18,15 +18,15 @@ Las unidades 3 y 4 pesan más por concentrar la parte técnica.
 
 | Sem. | Vídeo | Título provisional | Ficheros de `code/` |
 |---|---|---|---|
-| 1 | 01 | Por qué fallan los proyectos big data | — |
-| 1 | 02 | Del problema de negocio al sistema: visión del ciclo de vida | — |
-| 1 | 03 | Roles, artefactos y entregables | — |
-| 2 | 04 | MLOps: de notebook a producción | — |
-| 2 | 05 | Arquitectura de referencia (Medallion + feature store + monitor) | — |
-| 2 | 06 | El caso de fraude de principio a fin | — |
-| 3 | 07 | Formular el problema: métricas de negocio y KPIs | — |
-| 3 | 08 | Alternativas: heurística, ML clásico, big data | — |
-| 3 | 09 | Las V del big data como argumento técnico | — |
+| 1 | 1 | Por qué fallan los proyectos big data | — |
+| 1 | 2 | Del problema de negocio al sistema: visión del ciclo de vida | — |
+| 1 | 3 | Roles, artefactos y entregables | — |
+| 2 | 4 | MLOps: de notebook a producción | — |
+| 2 | 5 | Arquitectura de referencia (Medallion + feature store + monitor) | — |
+| 2 | 6 | El caso de fraude de principio a fin | — |
+| 3 | 7 | Formular el problema: métricas de negocio y KPIs | — |
+| 3 | 8 | Alternativas: heurística, ML clásico, big data | — |
+| 3 | 9 | Las V del big data como argumento técnico | — |
 | 4 | 10 | Viabilidad técnica y económica (ROI conservador) | — |
 | 4 | 11 | Viabilidad ética y legal (privacidad, *fairness*) | — |
 | 4 | 12 | Planificación, equipo y *stack* | — |
