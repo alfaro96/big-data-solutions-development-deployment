@@ -30,8 +30,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ├── databricks.yml  # Configuración del Databricks Asset Bundle
 ├── LICENSE  # Información sobre la licencia del repositorio
 ├── pyproject.toml  # Configuración y dependencias
-├── README.md  # Esta documentación principal
-└── requirements.txt  # Lista de dependencias necesarias para el entorno
+└── README.md  # Esta documentación principal
 ```
 
 ---
