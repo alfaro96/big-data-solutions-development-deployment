@@ -17,7 +17,7 @@ import pyspark.pipelines as dp
 from pyspark.sql.functions import coalesce, col, expr, to_timestamp
 
 # Centralized data quality rules repository
-from rules import get_rules
+from rules import build_quarantine_expr, get_rules
 
 
 ###############################################################################
@@ -40,9 +40,7 @@ cust_quarantine_flow_name = "flow_quarantine_cust"
 # Extract the constraints from the data quality rules
 # dictionary to build a dynamic quarantine expression.
 cust_rules_dict = get_rules("customers")
-cust_rule_constraints = cust_rules_dict.values()
-cust_combined_rules = " AND ".join(cust_rule_constraints)
-cust_quarantine_expr = "NOT " + "(" + cust_combined_rules + ")"
+cust_quarantine_expr = build_quarantine_expr(cust_rules_dict)
 
 
 # We create a temporary table to evaluate all data quality expectations
@@ -165,9 +163,7 @@ tx_clean_view_name = "vw_clean_transactions"
 tx_quarantine_flow_name = "flow_quarantine_tx"
 
 tx_rule_dict = get_rules("transactions")
-tx_rule_constraints = tx_rule_dict.values()
-tx_combined_rules = " AND ".join(tx_rule_constraints)
-tx_quarantine_expr = "NOT " + "(" + tx_combined_rules + ")"
+tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
 
 dp.create_streaming_table(
     name = tx_quarantine_table_name,
@@ -245,9 +241,7 @@ lbl_clean_view_name = "vw_clean_labels"
 lbl_quarantine_flow_name = "flow_quarantine_lbl"
 
 lbl_rules_dict = get_rules("labels")
-lbl_rule_constraints = lbl_rules_dict.values()
-lbl_combined_rules = " AND ".join(lbl_rule_constraints)
-lbl_quarantine_expr = "NOT " + "(" + lbl_combined_rules + ")"
+lbl_quarantine_expr = build_quarantine_expr(lbl_rules_dict)
 
 dp.create_streaming_table(
     name = lbl_quarantine_table_name,

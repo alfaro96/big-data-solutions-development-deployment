@@ -49,3 +49,17 @@ def get_rules(tag):
         for row in _get_all_rules_as_list_of_dict()
         if row["tag"] == tag
     }
+
+
+def build_quarantine_expr(rules: dict[str, str]) -> str:
+    """
+    Builds a SQL predicate that is true when a row fails any of the rules.
+
+    In SQL a rule on a null column can evaluate to NULL instead of FALSE, and
+    a row whose predicate is NULL matches neither `is_quarantined = true` nor
+    `is_quarantined = false`, so it would be lost without a trace. Counting a
+    NULL result as a failure sends every row either to the clean view or to
+    the quarantine table.
+    """
+    checks = " AND ".join(f"COALESCE(({rule}), FALSE)" for rule in rules.values())
+    return f"NOT ({checks})"

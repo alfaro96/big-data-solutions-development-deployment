@@ -71,7 +71,7 @@ def get_contextual_and_categorical_rules():
         },
         {
             "name": "valid_mcc_code",
-            "constraint": "mcc_code > 0 AND mcc_code <= 9999",
+            "constraint": "mcc_code IS NOT NULL AND mcc_code BETWEEN 1 AND 9999",
             "tag": "transactions"
         },
         {
