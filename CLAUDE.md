@@ -39,7 +39,7 @@ Todo lo que se produzca debe ser lo que un profesional sénior consideraría cor
 
 ## Estructura
 
-* `code/`: proyecto de referencia, con su código, su documentación técnica (`code/docs/`: reglas del código, referencia de Databricks, *prompt* e informes de revisión) y su configuración de Claude Code (`code/CLAUDE.md`, `code/.claude/`). Los estudiantes lo ven en Databricks (carpeta Git con *sparse checkout* de `code/`, solo lectura), incluidas las instrucciones y los agentes de Claude, como ejemplo de buenas prácticas.
+* `code/`: proyecto de referencia, con su código, su documentación técnica (`code/docs/`: reglas del código, referencia de Databricks y *prompt* de revisión; los informes de revisión son locales, en `code/docs/reviews/`, y Git los ignora) y su configuración de Claude Code (`code/CLAUDE.md`, `code/.claude/`). Los estudiantes lo ven en Databricks (carpeta Git con *sparse checkout* de `code/`, solo lectura), incluidas las instrucciones y los agentes de Claude, como ejemplo de buenas prácticas.
 * `slides/`: material docente: diapositivas Beamer, cuestionarios (no versionados), *scripts* y documentación docente (`slides/docs/`: plan docente, trazabilidad, decisiones pedagógicas y *prompts*).
 * `.claude/`: agentes y comandos de la asignatura. Los del código viven en `code/.claude/` y aquí hay enlaces simbólicos a ellos, para que funcionen tanto abriendo Claude Code en la raíz como en `code/`.
 * Rutas: en todos los documentos, relativas a la raíz del repositorio (`code/…`, `slides/…`), salvo las importaciones con `@`, que son relativas al fichero que las contiene.
@@ -122,7 +122,7 @@ Todos los *commits* y *pull requests* salen **a nombre del profesor**, con la id
 
 ## Bucle de trabajo por unidad (obligatorio, en este orden)
 
-1. Los pasos del bucle por fase de `code/CLAUDE.md`: referencia de Databricks, revisión (`/review-phase`, pidiendo además los candidatos a fragmentos para los vídeos), mejoras en una rama e informe actualizado. El profesor valida el informe antes de cambiar `code/`.
+1. Los pasos del bucle por fase de `code/CLAUDE.md`: referencia de Databricks, revisión (`/review-phase`, pidiendo además los candidatos a fragmentos para los vídeos), mejoras en una rama. El profesor valida el informe antes de cambiar `code/`.
 2. Declarar los fragmentos en `slides/snippets.yaml` y extraerlos (`python slides/scripts/extract_snippets.py`).
 3. Escribir los vídeos de la unidad (`slide-author`).
 4. Revisar coherencia, duración y alineación (`slide-reviewer`).

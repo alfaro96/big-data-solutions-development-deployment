@@ -19,9 +19,8 @@ Todo el código debe basarse en lo que la plataforma permite en **nuestra edici�
 ## Bucle de trabajo por fase
 
 1. Verificar o actualizar `code/docs/databricks-reference.md` para la fase (`/research-databricks`).
-2. Revisar el código de la fase (`/review-phase <n>`, con el *prompt* de `code/docs/code-review-prompt.md`). El informe queda en `code/docs/reviews/phase-<n>.md` y lo valida el responsable del proyecto antes de cambiar nada.
-3. Aplicar las mejoras en una rama, con *commits* pequeños y descriptivos.
-4. Registrar en el informe de la fase qué se aplicó, qué se descartó y por qué.
+2. Revisar el código de la fase (`/review-phase <n>`, con el *prompt* de `code/docs/code-review-prompt.md`). El informe queda en `code/docs/reviews/phase-<n>.md`, solo en local (Git lo ignora): es la lista de trabajo de la fase y lo valida el responsable del proyecto antes de cambiar nada.
+3. Aplicar las mejoras en una rama, con *commits* pequeños que expliquen qué cambia y por qué: son el registro de lo aplicado.
 
 ## Configuración de despliegue
 

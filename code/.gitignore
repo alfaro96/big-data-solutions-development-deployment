@@ -48,3 +48,6 @@ dist/
 
 # Local settings of Claude Code
 .claude/settings.local.json
+
+# Code review reports: local work lists, the commits record what is applied
+docs/reviews/

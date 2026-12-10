@@ -1,6 +1,6 @@
 # Seguimiento
 
-*Definition of done* por fase: revisión hecha · informe registrado · mejoras integradas en `code/` · *snippets* regenerados · vídeos escritos · `/sync-check` limpio · cuestionario generado · trazabilidad actualizada.
+*Definition of done* por fase: revisión hecha · mejoras integradas en `code/` · *snippets* regenerados · vídeos escritos · `/sync-check` limpio · cuestionario generado · trazabilidad actualizada.
 
 | Fase | Unidad | Revisión | Código | *Snippets* | Vídeos | Cuestionarios |
 |---|---|---|---|---|---|---|

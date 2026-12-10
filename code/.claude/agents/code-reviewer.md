@@ -25,7 +25,7 @@ Antes de empezar lee:
 
 ## Salida
 
-Escribe el informe en `code/docs/reviews/phase-<n>.md` con el formato definido en el *prompt* (🔴 🟡 🟠 🟢 ✅ y resumen ejecutivo). Incluye además:
+Escribe el informe en `code/docs/reviews/phase-<n>.md`, que es local (Git lo ignora), con el formato definido en el *prompt* (🔴 🟡 🟠 🟢 ✅ y resumen ejecutivo). Incluye además:
 
 * Cambios propuestos priorizados, agrupados por rama de Git sugerida.
 * Los fragmentos más representativos de la fase (ficheros y líneas), si se piden.
