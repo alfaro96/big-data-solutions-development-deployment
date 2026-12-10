@@ -14,7 +14,7 @@
 * Nombres descriptivos y autoexplicativos. Prohibidos `df`, `df2`, `tmp`, `x`, `aux`, `data` salvo en ámbitos de una o dos líneas.
 * Booleanos con `is_`, `has_`, `should_`; funciones con verbo (`build_`, `load_`, `compute_`, `save_`).
 * Un mismo concepto tiene el mismo nombre en DLT, *notebooks*, utils y documentación.
-* Tablas: `capa_entidad` (`bronze_transactions`, `gold_fraud_spine`). Sufijos de columnas transformadas homogéneos (`_imp`, `_dbl`, `_idx`, `_ohe`).
+* Tablas: `capa_entidad`, con el uso como sufijo cuando una entidad tiene una tabla por uso (`bronze_transactions`, `gold_transaction_spine_training` y `gold_transaction_spine_inference`). Sufijos de columnas transformadas homogéneos (`_imp`, `_dbl`, `_idx`, `_ohe`).
 
 ## Configuración
 

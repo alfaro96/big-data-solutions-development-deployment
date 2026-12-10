@@ -32,7 +32,7 @@ inference_events_source = "silver_transactions"
 # Training spine
 ###############################################################################
 
-gold_spine_table_name = "gold_fraud_spine"
+gold_spine_training_table_name = "gold_transaction_spine_training"
 gold_spine_comment = """
 This managed table acts as the spine DataFrame for machine learning
 training. It contains the primary keys (`customer_id`), event times
@@ -43,8 +43,8 @@ correctness during training.
 """
 
 
-@dp.table(name=gold_spine_table_name, comment=gold_spine_comment)
-def gold_fraud_spine():
+@dp.table(name=gold_spine_training_table_name, comment=gold_spine_comment)
+def gold_transaction_spine_training():
     """
     Reads the enriched transactions from `silver_fraud_events` to build the
     machine learning training spine. Passes through the primary keys, event
@@ -95,7 +95,7 @@ def gold_fraud_spine():
 # Inference spine
 ###############################################################################
 
-gold_inference_spine_table_name = "gold_fraud_inference_spine"
+gold_spine_inference_table_name = "gold_transaction_spine_inference"
 gold_inference_spine_comment = """
 This managed table acts as the spine DataFrame for production inference.
 It reads `silver_transactions`, which holds every transaction as soon as it
@@ -108,8 +108,8 @@ enrichment step in `09_Inference_And_Label_Enrichment`.
 """
 
 
-@dp.table(name=gold_inference_spine_table_name, comment=gold_inference_spine_comment)
-def gold_fraud_inference_spine():
+@dp.table(name=gold_spine_inference_table_name, comment=gold_inference_spine_comment)
+def gold_transaction_spine_inference():
     """
     Reads every transaction from `silver_transactions`, valid or not, without
     any dependency on the stream-stream join watermark of `silver_fraud_events`.

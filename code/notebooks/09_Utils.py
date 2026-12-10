@@ -14,7 +14,7 @@ from databricks.feature_engineering import FeatureEngineeringClient, FeatureLook
 # Table configuration
 ###############################################################################
 
-spine_table = f"{catalog}.{database}.gold_fraud_inference_spine"
+spine_table = f"{catalog}.{database}.gold_transaction_spine_inference"
 customer_profile_table = f"{catalog}.{database}.gold_customer_profile"
 customer_agg_table = f"{catalog}.{database}.gold_customer_aggregations_inference"
 inference_enriched_table = f"{catalog}.{database}.gold_fraud_inference_enriched"

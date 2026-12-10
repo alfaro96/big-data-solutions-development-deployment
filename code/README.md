@@ -13,7 +13,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 * **Fase 1: Alcance y viabilidad:** Definición del caso de uso, cálculo del retorno de inversión y justificación de la arquitectura.
 * **Fase 2: Preparación y gestión de datos:** Ingesta, limpieza, enriquecimiento y creación del *feature store* utilizando programación declarativa con Delta Live Tables y la arquitectura *Medallion*. [Ver detalles del *pipeline* aquí](./src/medallion_pipeline/README.md).
 * **Fase 3: Modelado y experimentación:** Entrenamiento de modelos de aprendizaje automático con Spark MLlib, seguimiento de métricas y gestión del ciclo de vida del modelo mediante MLflow.
-* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo mediante inferencia en *batch* cada dos horas sobre `gold_fraud_inference_spine`, integración continua con el patrón *champion-challenger* y monitorización de degradación (*data drift* y *concept drift*) mediante Databricks Lakehouse Monitoring. Las métricas de rendimiento y equidad se actualizan automáticamente en cada ciclo del *pipeline* y una alerta sobre el *F1-score* de la clase fraude notifica al equipo cuando el modelo requiere reentrenamiento.
+* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo mediante inferencia en *batch* cada dos horas sobre `gold_transaction_spine_inference`, integración continua con el patrón *champion-challenger* y monitorización de degradación (*data drift* y *concept drift*) mediante Databricks Lakehouse Monitoring. Las métricas de rendimiento y equidad se actualizan automáticamente en cada ciclo del *pipeline* y una alerta sobre el *F1-score* de la clase fraude notifica al equipo cuando el modelo requiere reentrenamiento.
 
 ---
 

@@ -92,7 +92,7 @@ gold_aggregations_schema_template = """
 """
 
 gold_aggregations_schema = gold_aggregations_schema_template.format(
-    pk_name="gold_customer_aggregations_pk"
+    pk_name="gold_customer_aggregations_training_pk"
 )
 
 gold_aggregations_inference_schema = gold_aggregations_schema_template.format(
@@ -241,7 +241,7 @@ def _compute_aggregations(df):
 # Training feature table: rolling window aggregations
 ###############################################################################
 
-gold_aggregations_table_name = "gold_customer_aggregations"
+gold_aggregations_training_table_name = "gold_customer_aggregations_training"
 gold_aggregations_comment = """
 This managed table acts as the behavioral feature table in the Feature
 Store for model training. It consolidates time-windowed aggregations per
@@ -255,12 +255,12 @@ training.
 
 
 @dp.table(
-    name=gold_aggregations_table_name,
+    name=gold_aggregations_training_table_name,
     comment=gold_aggregations_comment,
     table_properties=gold_profile_table_properties,
     schema=gold_aggregations_schema,
 )
-def gold_customer_aggregations():
+def gold_customer_aggregations_training():
     """
     Computes rolling window aggregations for training in a single pass using
     batch processing. Reads from `silver_fraud_events` to ensure confirmed
@@ -281,7 +281,7 @@ gold_aggregations_inference_table_name = "gold_customer_aggregations_inference"
 gold_aggregations_inference_comment = """
 This managed table acts as the behavioral feature table in the Feature
 Store for production inference. It is structurally identical to
-`gold_customer_aggregations` but reads `silver_transactions` instead of
+`gold_customer_aggregations_training` but reads `silver_transactions` instead of
 `silver_fraud_events`, without waiting for the stream-stream join watermark,
 so that every transaction, valid or not, is available for scoring immediately.
 
