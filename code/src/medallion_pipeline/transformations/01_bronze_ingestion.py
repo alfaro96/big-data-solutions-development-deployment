@@ -4,8 +4,8 @@ architecture (medallion architecture) known as the bronze layer.
 It handles the ingestion of raw files from the landing zone into managed
 Delta tables using Databricks Lakeflow Declarative Pipelines.
 
-It covers batch ingestion for master data (customers) and continuous
-streaming ingestion via Auto Loader for events (transactions and labels).
+It ingests customer master data and events (transactions and labels)
+incrementally with Auto Loader: each file that lands is appended once.
 """
 
 
@@ -30,34 +30,36 @@ landing_zone_path = spark.conf.get("medallion_pipeline.landing_zone_path")
 
 
 ###############################################################################
-# Customer ingestion (batch)
+# Customer ingestion (streaming)
 ###############################################################################
 
 customers_table_name = "bronze_customers"
 customers_comment = """
-This managed table belongs to the bronze layer and stores customer
-via batch loads using a full refresh strategy. It contains the raw information
-master data (context). It acts as a static snapshot of user profiles and is
-updated extracted from the landing zone, serving as the static foundation to
-enrich transactional events.
+This managed table stores the raw customer master data within the bronze
+layer. It is fed by a streaming pipeline (Auto Loader) with an initial load of
+every customer and then with files holding only the customers created or
+updated since the previous one. Every row keeps the original CSV fields as
+strings and includes technical audit metadata (`ingestion_timestamp`,
+`source_file`) for data lineage.
 """
 
 path_context = f"{landing_zone_path}/context"
 
 
 @dp.table(name=customers_table_name, comment=customers_comment)
-def bronze_customers():
+def bronze_customers_flow():
     """
-    We use a standard batch read because customer data is a snapshot.
+    Reads the customer files using Auto Loader (`cloudFiles`).
 
-    The framework automatically handles the "overwrite" (full refresh) logic.
+    Each CSV file is ingested once, as it arrives.
     """
     return (
-        spark.read.format("csv")
-        .option("header", "true")  # The first row contains column names
-        .option("inferSchema", "true")  # Automatically infer schema
-        .load(path_context)  # Load from the volume
-        # Add technical metadata columns for data lineage and auditing
+        spark.readStream.format("cloudFiles")
+        .option("cloudFiles.format", "csv")
+        .option("header", "true")
+        # Auto Loader stores every CSV field as a string; silver casts them to the
+        # types declared in `schemas.py`.
+        .load(path_context)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
     )

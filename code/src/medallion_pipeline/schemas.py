@@ -1,12 +1,35 @@
 """
-Column types that the silver layer guarantees for each event table.
+Column types that the silver layer guarantees for each bronze table.
 
-Bronze stores every field of the event files as a string. Silver casts each
+Bronze stores every field of the source files as a string. Silver casts each
 column to the type declared here, so the layers that read silver always get
 the same types, whatever the source sends.
 
 Types use Spark SQL names, as `try_cast` expects them.
 """
+
+CUSTOMER_SCHEMA = {
+    "customer_id": "STRING",
+    "customer_updated_at": "TIMESTAMP",
+    "age": "INT",
+    "gender": "STRING",
+    "income_bracket": "STRING",
+    "country": "STRING",
+    "state_region": "STRING",
+    "city_tier": "INT",
+    "occupation": "STRING",
+    "customer_segment": "STRING",
+    "card_type": "STRING",
+    "credit_score": "INT",
+    "join_date": "DATE",
+    "num_cards_issued": "INT",
+    "two_fa_enabled": "INT",
+    "paperless_billing": "INT",
+    "email_verified": "INT",
+    "phone_verified": "INT",
+    "preferred_channel": "STRING",
+    "loyalty_points_balance": "INT",
+}
 
 TRANSACTION_SCHEMA = {
     "transaction_id": "STRING",

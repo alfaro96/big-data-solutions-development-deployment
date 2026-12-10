@@ -20,12 +20,38 @@ from pyspark.sql.functions import coalesce, col, expr, struct
 # Centralized data quality rules repository
 from rules import build_quarantine_expr, build_type_rules, get_rules
 
-# Column types that silver guarantees for each event table
-from schemas import LABEL_SCHEMA, TRANSACTION_SCHEMA
+# Column types that silver guarantees for each bronze table
+from schemas import CUSTOMER_SCHEMA, LABEL_SCHEMA, TRANSACTION_SCHEMA
 
 
 ###############################################################################
-# Customer dimension (quarantine & AUTO CDC)
+# Typing helpers
+###############################################################################
+
+# Ingestion metadata that bronze adds to every row.
+audit_columns = ["_rescued_data", "ingestion_timestamp", "source_file"]
+
+
+def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
+    """
+    Casts the string columns of a bronze table to the types of `schema`.
+
+    `try_cast` returns NULL for a value that does not match its type instead
+    of failing the whole update. The original strings are kept in the `_raw`
+    struct, so the type rules can tell a cast failure from a missing value and
+    the quarantine table shows what actually arrived.
+    """
+    typed_columns = [
+        expr(f"try_cast(`{column}` AS {data_type})").alias(column)
+        for column, data_type in schema.items()
+    ]
+    raw_columns = struct(*[col(f"`{column}`") for column in schema]).alias("_raw")
+
+    return df.select(*typed_columns, raw_columns, *audit_columns)
+
+
+###############################################################################
+# Customer dimension (typing, quarantine and AUTO CDC)
 ###############################################################################
 
 cust_quarantine_table_name = "silver_quarantine_customers"
@@ -33,80 +59,74 @@ cust_quarantine_comment = """
 This managed table acts as the dead letter queue (DLQ) for customer
 profiles within the silver layer. It captures all records from
 `bronze_customers` that failed to pass the established business and data
-quality rules (expectations).
+quality rules (expectations), with the original strings in `_raw`.
 """
 
 cust_bronze_source = "bronze_customers"
-cust_eval_table_name = "silver_evaluated_customers"  # Private table for rule evaluation
-cust_clean_view_name = "vw_clean_customers"  # View name for the valid records
+cust_eval_table_name = "silver_evaluated_customers"
+cust_valid_view_name = "silver_valid_customers"
 cust_quarantine_flow_name = "flow_quarantine_customers"
 
-# Extract the constraints from the data quality rules
-# dictionary to build a dynamic quarantine expression.
-cust_rules_dict = get_rules("customers")
+cust_rules_dict = build_type_rules(CUSTOMER_SCHEMA) | get_rules("customers")
 cust_quarantine_expr = build_quarantine_expr(cust_rules_dict)
+
+dp.create_streaming_table(
+    name=cust_quarantine_table_name, comment=cust_quarantine_comment
+)
 
 
 # Private table: it evaluates every expectation once and tags each row, so the
-# quarantine table and the clean view split the same evaluation. It is stored
-# for the lifetime of the pipeline but not published to Unity Catalog.
+# quarantine table and the valid records come from the same evaluation. It is
+# stored for the lifetime of the pipeline but not published to Unity Catalog.
 @dp.table(name=cust_eval_table_name, private=True)
 @dp.expect_all(cust_rules_dict)
 def eval_customers():
     """
-    Reads raw customer data (full snapshot), imputes missing sequence dates,
-    and evaluates data quality expectations.
+    Casts the raw customer records to their declared types and evaluates the
+    type and data quality rules.
 
-    Adds a boolean flag (`is_quarantined`) to identify records
-    that fail rules.
+    Adds a boolean flag (`is_quarantined`) to identify the records that fail
+    a rule.
     """
-    df_raw = (
-        spark.readStream
-        # Instructs the streaming reader to process the full snapshot (overwrite)
-        # as new data, enabling the AUTO CDC engine to calculate the actual changes.
-        .option("ignoreChanges", "true").table(cust_bronze_source)
-    )
-
-    # Impute missing update timestamps with the join date to ensure
-    # new customers have a valid sequencing key for the AUTO CDC engine.
-    df_imputed = df_raw.withColumn(
-        "customer_updated_at", coalesce(col("customer_updated_at"), col("join_date"))
-    )
-
-    df_evaluated = df_imputed.withColumn("is_quarantined", expr(cust_quarantine_expr))
+    df_raw = spark.readStream.table(cust_bronze_source)
+    df_typed = cast_to_schema(df_raw, CUSTOMER_SCHEMA)
+    df_evaluated = df_typed.withColumn("is_quarantined", expr(cust_quarantine_expr))
 
     return df_evaluated
 
 
-@dp.table(name=cust_quarantine_table_name, comment=cust_quarantine_comment)
+@dp.append_flow(target=cust_quarantine_table_name, name=cust_quarantine_flow_name)
 def quarantine_customers():
     """
-    Overwrites the DLQ with the current snapshot of invalid customer records
-    (`is_quarantined = true`).
+    Appends the invalid customer records (`is_quarantined = true`) to the DLQ
+    table.
     """
-    df_evaluated = spark.read.table(cust_eval_table_name)
+    df_evaluated = spark.readStream.table(cust_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
 
     return df_invalid
 
 
-# We use a view to define the "happy path" for our pipeline.
-# It filters the evaluated snapshot to retain only the valid
-# records and strips away the temporary routing flag, providing
-# a pristine dataset for the downstream process to consume.
-@dp.temporary_view(name=cust_clean_view_name)
-def clean_customers():
+@dp.temporary_view(name=cust_valid_view_name)
+def valid_customers():
     """
-    Provides a clean, filtered snapshot of valid customers
-    (`is_quarantined = false`).
+    Provides the valid customer records (`is_quarantined = false`), the source
+    of the AUTO CDC flow below.
 
-    This view acts as the foundational source for the AUTO CDC flow defined
-    below.
+    A customer that has never been updated takes its join date as the start of
+    its first version, so every record has a sequencing value. The original
+    strings and `_rescued_data` stay only in the quarantine table.
     """
     df_evaluated = spark.readStream.table(cust_eval_table_name)
-    df_valid = df_evaluated.filter("is_quarantined = false").drop("is_quarantined")
+    df_valid = df_evaluated.filter("is_quarantined = false").drop(
+        "is_quarantined", "_raw", "_rescued_data"
+    )
+    df_sequenced = df_valid.withColumn(
+        "customer_updated_at",
+        coalesce(col("customer_updated_at"), col("join_date").cast("timestamp")),
+    )
 
-    return df_valid
+    return df_sequenced
 
 
 customers_history_table_name = "silver_customers_history"
@@ -120,7 +140,7 @@ point-in-time accurate foundation required for exact feature enrichment in
 downstream machine learning models.
 """
 
-cdc_source = cust_clean_view_name  # Source view containing the valid incoming updates
+cdc_source = cust_valid_view_name  # Source view containing the valid incoming updates
 cdc_keys = ["customer_id"]  # List of columns that form the primary key
 cdc_sequence_by = col(
     "customer_updated_at"
@@ -136,7 +156,7 @@ dp.create_streaming_table(
 )
 
 
-# This declares the "apply changes" logic. It automatically merges the clean
+# This declares the AUTO CDC flow. It automatically merges the valid
 # incoming updates into the target history table based on the primary key.
 # It uses customer_updated_at to handle out-of-order data properly and
 # automatically generates and maintains the SCD Type 2 validity intervals.
@@ -148,32 +168,6 @@ dp.create_auto_cdc_flow(
     except_column_list=cdc_except_columns,
     stored_as_scd_type=cdc_scd_type,
 )
-
-
-###############################################################################
-# Events: typing helpers
-###############################################################################
-
-# Ingestion metadata that bronze adds to every event row.
-audit_columns = ["_rescued_data", "ingestion_timestamp", "source_file"]
-
-
-def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
-    """
-    Casts the string columns of a bronze event table to the types of `schema`.
-
-    `try_cast` returns NULL for a value that does not match its type instead
-    of failing the whole update. The original strings are kept in the `_raw`
-    struct, so the type rules can tell a cast failure from a missing value and
-    the quarantine table shows what actually arrived.
-    """
-    typed_columns = [
-        expr(f"try_cast(`{column}` AS {data_type})").alias(column)
-        for column, data_type in schema.items()
-    ]
-    raw_columns = struct(*[col(f"`{column}`") for column in schema]).alias("_raw")
-
-    return df.select(*typed_columns, raw_columns, *audit_columns)
 
 
 ###############################################################################

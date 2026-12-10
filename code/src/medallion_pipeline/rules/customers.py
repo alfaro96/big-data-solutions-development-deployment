@@ -23,11 +23,6 @@ def get_identity_and_time_rules():
             "tag": "customers",
         },
         {
-            "name": "valid_updated_at",
-            "constraint": "customer_updated_at IS NOT NULL",
-            "tag": "customers",
-        },
-        {
             "name": "valid_join_date",
             "constraint": "join_date IS NOT NULL",
             "tag": "customers",
@@ -142,6 +137,23 @@ def get_security_and_history_rules():
     ]
 
 
+def get_schema_rules():
+    """
+    Rules to detect fields that do not fit the schema of the source files.
+
+    Auto Loader stores in `_rescued_data` the fields that are not in the
+    schema or differ from it only in letter case, so without this rule the
+    row would pass as valid with those values lost.
+    """
+    return [
+        {
+            "name": "no_rescued_data",
+            "constraint": "_rescued_data IS NULL",
+            "tag": "customers",
+        },
+    ]
+
+
 def get_customer_rules():
     """
     Main entry point for customer data quality expectations.
@@ -153,5 +165,6 @@ def get_customer_rules():
     all_customer_rules.extend(get_demographic_rules())
     all_customer_rules.extend(get_financial_and_account_rules())
     all_customer_rules.extend(get_security_and_history_rules())
+    all_customer_rules.extend(get_schema_rules())
 
     return all_customer_rules
