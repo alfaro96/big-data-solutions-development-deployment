@@ -1,13 +1,8 @@
-"""
-The purpose of this script is to establish the first layer of our data
-architecture (medallion architecture) known as the bronze layer.
-It handles the ingestion of raw files from the landing zone into managed
-Delta tables using Databricks Lakeflow Declarative Pipelines.
+"""Bronze layer: ingests the landing zone files into Delta tables.
 
-It ingests customer master data and events (transactions and labels)
-incrementally with Auto Loader: each file that lands is appended once.
-Auto Loader stores every JSON field as a string; silver casts them to the
-types declared in `schemas.py`.
+Auto Loader reads each new file of the landing zone once and appends its records,
+so every table keeps all the deliveries as they arrived. Auto Loader stores every
+JSON field as a string; silver casts them to the types declared in `schemas.py`.
 """
 
 
@@ -15,121 +10,81 @@ types declared in `schemas.py`.
 # Imports
 ###############################################################################
 
-# Declarative pipelines
 import pyspark.pipelines as dp
-
-# Functions for metadata
+from pyspark.sql import DataFrame
 from pyspark.sql.functions import col, current_timestamp
 
 
 ###############################################################################
-# Configuration variables and constants
+# Configuration
 ###############################################################################
 
 # Set per target in the bundle (`configuration` of the pipeline resource), so the
 # same code reads the landing zone of the environment it is deployed to.
-landing_zone_path = spark.conf.get("medallion_pipeline.landing_zone_path")
+LANDING_ZONE_PATH = spark.conf.get("medallion_pipeline.landing_zone_path")
+
+CUSTOMERS_PATH = f"{LANDING_ZONE_PATH}/master/customers"
+TRANSACTIONS_PATH = f"{LANDING_ZONE_PATH}/events/transactions"
+LABELS_PATH = f"{LANDING_ZONE_PATH}/events/labels"
 
 
 ###############################################################################
-# Customer ingestion (streaming)
+# Ingestion
 ###############################################################################
 
-customers_table_name = "bronze_customers"
-customers_comment = """
-This managed table stores the raw customer master data within the bronze
-layer. It is fed by a streaming pipeline (Auto Loader) with an initial load of
-every customer and then with files holding only the customers created or
-updated since the previous one. Every row keeps the original JSON fields as
-strings and includes technical audit metadata (`ingestion_timestamp`,
-`source_file`) for data lineage.
-"""
 
-path_customers = f"{landing_zone_path}/master/customers"
+def _read_landing_zone(path: str) -> DataFrame:
+    """Reads the new JSON Lines files of a landing zone folder with Auto Loader.
 
-
-@dp.table(name=customers_table_name, comment=customers_comment)
-def bronze_customers_flow():
-    """
-    Reads the customer files using Auto Loader (`cloudFiles`).
-
-    Each JSON Lines file is ingested once, as it arrives.
+    Adds the ingestion time and the source file of every record, for lineage.
     """
     return (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        .load(path_customers)
+        .load(path)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
     )
 
 
 ###############################################################################
-# Events ingestion: transactions (streaming)
+# Tables (each one takes the name of its function)
 ###############################################################################
 
-tx_table_name = "bronze_transactions"
-tx_comment = """
-This managed table acts as the historical and real-time repository for raw
-financial events within the bronze layer. It is continuously fed by
-a streaming pipeline (Auto Loader), capturing every credit card transaction
-in an append-only format. It preserves the original JSON schema and includes
-technical audit metadata (`ingestion_timestamp`, `source_file`) to ensure data
-lineage and traceability.
-"""
-
-path_events_tx = f"{landing_zone_path}/events/transactions"
+CUSTOMERS_COMMENT = (
+    "Bronze layer. Raw customer master data: an initial load of every customer "
+    "followed by files with only the customers created or updated since the "
+    "previous one. Fields are kept as strings, with `ingestion_timestamp` and "
+    "`source_file` for lineage."
+)
 
 
-# The decorator automatically infers that this is a streaming table.
-# It instructs the engine to continuously append new records read by
-# Auto Loader to the end of the table, without modifying or overwriting
-# any existing data.
-@dp.table(name=tx_table_name, comment=tx_comment)
-def bronze_tx_flow():
-    """
-    Reads the transaction stream using Auto Loader (`cloudFiles`).
-
-    It acts as a continuous sensor to ingest new JSON files as they
-    arrive.
-    """
-    return (
-        spark.readStream.format("cloudFiles")
-        .option("cloudFiles.format", "json")
-        .load(path_events_tx)
-        .withColumn("ingestion_timestamp", current_timestamp())
-        .withColumn("source_file", col("_metadata.file_path"))
-    )
+@dp.table(comment=CUSTOMERS_COMMENT)
+def bronze_customers() -> DataFrame:
+    """Appends the records of each new customer file."""
+    return _read_landing_zone(CUSTOMERS_PATH)
 
 
-###############################################################################
-# Events ingestion: fraud labels (streaming)
-###############################################################################
-
-labels_table_name = "bronze_labels"
-labels_comment = """
-This managed bronze layer table captures the delayed feedback (labels)
-regarding the legitimacy of the operations. It is asynchronously fed by a
-streaming pipeline (Auto Loader) as the fraud status of a purchase is
-confirmed. It maintains the original raw format and includes lineage metadata,
-setting the stage for an exact `JOIN` with `bronze_transactions` in downstream
-layers.
-"""
-
-path_events_labels = f"{landing_zone_path}/events/labels"
+TRANSACTIONS_COMMENT = (
+    "Bronze layer. Raw credit card transactions, append-only. Fields are kept as "
+    "strings, with `ingestion_timestamp` and `source_file` for lineage."
+)
 
 
-@dp.table(name=labels_table_name, comment=labels_comment)
-def bronze_labels_flow():
-    """
-    Reads the delayed fraud labels stream using Auto Loader (`cloudFiles`).
+@dp.table(comment=TRANSACTIONS_COMMENT)
+def bronze_transactions() -> DataFrame:
+    """Appends the records of each new transaction file."""
+    return _read_landing_zone(TRANSACTIONS_PATH)
 
-    Continuously ingests new feedback JSON files from the landing zone.
-    """
-    return (
-        spark.readStream.format("cloudFiles")
-        .option("cloudFiles.format", "json")
-        .load(path_events_labels)
-        .withColumn("ingestion_timestamp", current_timestamp())
-        .withColumn("source_file", col("_metadata.file_path"))
-    )
+
+LABELS_COMMENT = (
+    "Bronze layer. Raw fraud labels, which arrive after their transaction once "
+    "its fraud status is confirmed, append-only. Fields are kept as strings, with "
+    "`ingestion_timestamp` and `source_file` for lineage."
+)
+
+
+@dp.table(comment=LABELS_COMMENT)
+def bronze_labels() -> DataFrame:
+    """Appends the records of each new fraud label file."""
+    return _read_landing_zone(LABELS_PATH)
