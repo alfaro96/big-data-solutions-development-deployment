@@ -46,7 +46,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 * Cuando repite el código (`# suma amount` sobre `sum("amount")`).
 * Cuando un mejor nombre lo haría innecesario: primero se renombra.
-* Para historial de cambios (eso es `git log`) ni autoría.
+* Para historial de cambios (eso es `git log`) ni autoría. Comentarios, *docstrings*, celdas Markdown y documentación describen el código actual, nunca cómo era antes ni qué se quitó: el «antes y después» va en el mensaje del *commit*.
 * Código comentado: se elimina.
 * Explicaciones teóricas largas: van a las diapositivas o a la documentación.
 

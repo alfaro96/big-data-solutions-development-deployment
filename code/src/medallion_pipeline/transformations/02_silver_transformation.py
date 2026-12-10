@@ -246,8 +246,8 @@ def quarantine_transactions():
 @dp.table(name=tx_table_name, comment=tx_comment)
 def silver_transactions():
     """
-    Publishes every transaction, typed, with `is_valid` instead of the routing
-    flag.
+    Publishes every transaction, typed, with `is_valid` telling whether it
+    passed the quality rules.
 
     A customer's transaction is always scored, even when it fails a rule, so
     invalid transactions are kept here as well as in the quarantine table. The

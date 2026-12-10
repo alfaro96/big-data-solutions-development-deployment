@@ -94,9 +94,8 @@ def bronze_tx_flow():
     return (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        # Without type inference every field is stored as a string, as it arrives.
-        # Bronze never fails or loses a value because of its type: silver casts
-        # each column to the types declared in `schemas.py`.
+        # Auto Loader stores every JSON field as a string; silver casts them to the
+        # types declared in `schemas.py`.
         .load(path_events_tx)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
@@ -130,7 +129,6 @@ def bronze_labels_flow():
     return (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        # Fields stored as strings, as in `bronze_tx_flow()`.
         .load(path_events_labels)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
