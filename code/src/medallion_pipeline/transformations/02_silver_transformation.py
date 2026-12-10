@@ -48,7 +48,7 @@ cust_quarantine_expr = build_quarantine_expr(cust_rules_dict)
 # snapshot: it reads the raw data and attaches a boolean flag to separate
 # valid and invalid records, without permanently storing this intermediate
 # evaluation state to disk.
-@dp.table(name = cust_tmp_eval_name, temporary = True)
+@dp.table(name=cust_tmp_eval_name, temporary=True)
 @dp.expect_all(cust_rules_dict)
 def eval_customers():
     """
@@ -60,22 +60,23 @@ def eval_customers():
     """
     df_raw = (
         spark.readStream
-             # Instructs the streaming reader to process the full snapshot (overwrite) 
-             # as new data, enabling the AUTO CDC engine to calculate the actual changes.
-             .option("ignoreChanges", "true")
-             .table(cust_bronze_source)
+        # Instructs the streaming reader to process the full snapshot (overwrite)
+        # as new data, enabling the AUTO CDC engine to calculate the actual changes.
+        .option("ignoreChanges", "true").table(cust_bronze_source)
     )
 
     # Impute missing update timestamps with the join date to ensure
     # new customers have a valid sequencing key for the AUTO CDC engine.
-    df_imputed = df_raw.withColumn("customer_updated_at", coalesce(col("customer_updated_at"), col("join_date")))
+    df_imputed = df_raw.withColumn(
+        "customer_updated_at", coalesce(col("customer_updated_at"), col("join_date"))
+    )
 
     df_evaluated = df_imputed.withColumn("is_quarantined", expr(cust_quarantine_expr))
 
     return df_evaluated
 
 
-@dp.table(name = cust_quarantine_table_name, comment = cust_quarantine_comment)
+@dp.table(name=cust_quarantine_table_name, comment=cust_quarantine_comment)
 def quarantine_customers():
     """
     Overwrites the `DLQ` with the current snapshot of invalid customer records
@@ -91,7 +92,7 @@ def quarantine_customers():
 # It filters the evaluated snapshot to retain only the valid
 # records and strips away the temporary routing flag, providing
 # a pristine dataset for the downstream process to consume.
-@dp.view(name = cust_clean_view_name)
+@dp.view(name=cust_clean_view_name)
 def clean_customers():
     """
     Provides a clean, filtered snapshot of valid customers
@@ -106,7 +107,7 @@ def clean_customers():
     return df_valid
 
 
-customers_history_table_name  = "silver_customers_history"
+customers_history_table_name = "silver_customers_history"
 customers_history_comment = """
 This managed table belongs to the **`silver`** layer and acts as the historical
 dimension for customer profiles. It is continuously maintained by a declarative
@@ -119,13 +120,17 @@ downstream machine learning models.
 
 cdc_source = cust_clean_view_name  # Source view containing the valid incoming updates
 cdc_keys = ["customer_id"]  # List of columns that form the primary key
-cdc_sequence_by = col("customer_updated_at")  # Expression defining the logical time of the event
-cdc_except_columns = ["ingestion_timestamp", "source_file"]  # List of columns to exclude
+cdc_sequence_by = col(
+    "customer_updated_at"
+)  # Expression defining the logical time of the event
+cdc_except_columns = [
+    "ingestion_timestamp",
+    "source_file",
+]  # List of columns to exclude
 cdc_scd_type = "2"  # Keeps the full history
 
 dp.create_streaming_table(
-    name = customers_history_table_name,
-    comment = customers_history_comment
+    name=customers_history_table_name, comment=customers_history_comment
 )
 
 
@@ -134,12 +139,12 @@ dp.create_streaming_table(
 # It uses customer_updated_at to handle out-of-order data properly and
 # automatically generates and maintains the SCD Type 2 validity intervals.
 dp.create_auto_cdc_flow(
-    target = customers_history_table_name,
-    source = cdc_source,
-    keys = cdc_keys,
-    sequence_by = cdc_sequence_by,
-    except_column_list = cdc_except_columns,
-    stored_as_scd_type = cdc_scd_type
+    target=customers_history_table_name,
+    source=cdc_source,
+    keys=cdc_keys,
+    sequence_by=cdc_sequence_by,
+    except_column_list=cdc_except_columns,
+    stored_as_scd_type=cdc_scd_type,
 )
 
 
@@ -147,7 +152,7 @@ dp.create_auto_cdc_flow(
 # Events: transactions (quarantine & typing)
 ###############################################################################
 
-tx_quarantine_table_name  = "silver_quarantine_tx"
+tx_quarantine_table_name = "silver_quarantine_tx"
 tx_quarantine_comment = """
 This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for credit
 card transactions within the **`silver`** layer. It captures all events
@@ -165,13 +170,10 @@ tx_quarantine_flow_name = "flow_quarantine_tx"
 tx_rule_dict = get_rules("transactions")
 tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
 
-dp.create_streaming_table(
-    name = tx_quarantine_table_name,
-    comment = tx_quarantine_comment
-)
+dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_comment)
 
 
-@dp.table(name = tx_tmp_eval_name, temporary = True)
+@dp.table(name=tx_tmp_eval_name, temporary=True)
 @dp.expect_all(tx_rule_dict)
 def eval_transactions():
     """
@@ -190,7 +192,7 @@ def eval_transactions():
     return df_evaluated
 
 
-@dp.append_flow(target = tx_quarantine_table_name, name = tx_quarantine_flow_name)
+@dp.append_flow(target=tx_quarantine_table_name, name=tx_quarantine_flow_name)
 def quarantine_transactions():
     """
     Filters the evaluated transactions and appends **only** the invalid ones
@@ -204,7 +206,7 @@ def quarantine_transactions():
     return df_invalid
 
 
-@dp.view(name = tx_clean_view_name)
+@dp.view(name=tx_clean_view_name)
 def clean_transactions():
     """
     Provides a clean, filtered stream of valid transactions
@@ -244,12 +246,11 @@ lbl_rules_dict = get_rules("labels")
 lbl_quarantine_expr = build_quarantine_expr(lbl_rules_dict)
 
 dp.create_streaming_table(
-    name = lbl_quarantine_table_name,
-    comment = lbl_quarantine_comment
+    name=lbl_quarantine_table_name, comment=lbl_quarantine_comment
 )
 
 
-@dp.table(name = lbl_tmp_eval_name, temporary = True)
+@dp.table(name=lbl_tmp_eval_name, temporary=True)
 @dp.expect_all(lbl_rules_dict)
 def eval_labels():
     """
@@ -261,13 +262,15 @@ def eval_labels():
     records later.
     """
     df_raw = spark.readStream.table(lbl_bronze_source)
-    df_typed = df_raw.withColumn("label_available_date", to_timestamp(col("label_available_date")))
+    df_typed = df_raw.withColumn(
+        "label_available_date", to_timestamp(col("label_available_date"))
+    )
     df_evaluated = df_typed.withColumn("is_quarantined", expr(lbl_quarantine_expr))
 
     return df_evaluated
 
 
-@dp.append_flow(target = lbl_quarantine_table_name, name = lbl_quarantine_flow_name)
+@dp.append_flow(target=lbl_quarantine_table_name, name=lbl_quarantine_flow_name)
 def quarantine_labels():
     """
     Filters the evaluated labels and appends **only** the invalid ones
@@ -281,7 +284,7 @@ def quarantine_labels():
     return df_invalid
 
 
-@dp.view(name = lbl_clean_view_name)
+@dp.view(name=lbl_clean_view_name)
 def clean_labels():
     """
     Provides a clean, filtered stream of valid labels
@@ -331,7 +334,7 @@ tx_watermark_delay = "65 days"
 labels_watermark_delay = "1 day"
 
 
-@dp.table(name = silver_fraud_events_table, comment = silver_fraud_events_comment)
+@dp.table(name=silver_fraud_events_table, comment=silver_fraud_events_comment)
 def silver_events_join():
     """
     Executes a stateful stream-stream left join between clean transactions and labels.
@@ -344,27 +347,28 @@ def silver_events_join():
     # Define watermarks for both streams to bound the state size in memory.
     # This tells Spark how late data can arrive, allowing it to safely drop old
     # transactions and labels from the state store once the watermark window passes.
-    df_tx  = spark.readStream.table(tx_clean_view_name).withWatermark("timestamp", tx_watermark_delay)
-    df_lbl = spark.readStream.table(lbl_clean_view_name).withWatermark("label_available_date", labels_watermark_delay)
+    df_tx = spark.readStream.table(tx_clean_view_name).withWatermark(
+        "timestamp", tx_watermark_delay
+    )
+    df_lbl = spark.readStream.table(lbl_clean_view_name).withWatermark(
+        "label_available_date", labels_watermark_delay
+    )
 
     join_on = [
         # Match by transaction identifier
         col("tx.transaction_id") == col("lbl.transaction_id"),
-
         # Label must arrive after the transaction occurred
         col("lbl.label_available_date") > col("tx.timestamp"),
-
-        # Label must arrive within the allowed 65-day delayed feedback window
-        col("lbl.label_available_date") <= col("tx.timestamp") + expr(f"INTERVAL {tx_watermark_delay}")
+        # Label must arrive within the allowed 65-day delayed feedback window
+        col("lbl.label_available_date")
+        <= col("tx.timestamp") + expr(f"INTERVAL {tx_watermark_delay}"),
     ]
 
-    df_joined = df_tx.alias("tx").join(df_lbl.alias("lbl"), on = join_on, how = "leftOuter")
+    df_joined = df_tx.alias("tx").join(df_lbl.alias("lbl"), on=join_on, how="leftOuter")
 
     # Select final columns explicitly to avoid ambiguity and drop pipeline metadata.
     # We keep all transaction fields as the authoritative source and add only the
     # two label fields relevant for downstream machine learning consumption.
     return df_joined.select(
-        col("tx.*"),
-        col("lbl.is_fraud"),
-        col("lbl.label_available_date")
+        col("tx.*"), col("lbl.is_fraud"), col("lbl.label_available_date")
     )

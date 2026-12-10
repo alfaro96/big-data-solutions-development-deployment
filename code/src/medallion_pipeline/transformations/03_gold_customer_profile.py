@@ -83,10 +83,10 @@ silver_customers_source = "silver_customers_history"
 # store PiT join will always resolve each transaction to the exact customer
 # version that was valid at that moment.
 @dp.materialized_view(
-    name = gold_profile_table_name,
-    comment = gold_profile_comment,
-    table_properties = gold_aggregations_table_properties,
-    schema = gold_profile_schema
+    name=gold_profile_table_name,
+    comment=gold_profile_comment,
+    table_properties=gold_aggregations_table_properties,
+    schema=gold_profile_schema,
 )
 def gold_customer_profile():
     """
@@ -121,23 +121,20 @@ def gold_customer_profile():
         col("phone_verified"),
         col("preferred_channel"),
         col("loyalty_points_balance"),
-
         # Keeping the SCD2 columns is crucial so the feature store knows
         # exactly which customer version to use at any given moment
         # (PiT join).
         col("__START_AT"),
         col("__END_AT"),
-
         # Derived static features
         when(col("age") < 30, "young")
         .when((col("age") >= 30) & (col("age") < 55), "adult")
         .otherwise("senior")
         .alias("age_group"),
-
         when(col("income_bracket").isin(["<25k", "25k-50k"]), "low")
         .when(col("income_bracket").isin(["50k-75k", "75k-100k"]), "medium")
         .otherwise("high")
-        .alias("income_group")
+        .alias("income_group"),
     )
 
     return df_profile

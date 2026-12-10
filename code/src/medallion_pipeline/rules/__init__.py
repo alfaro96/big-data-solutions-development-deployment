@@ -22,6 +22,7 @@ from .labels import get_label_rules
 # Functions
 ###############################################################################
 
+
 def _get_all_rules_as_list_of_dict():
     """
     Returns the complete catalog of data quality rules for the entire project,
@@ -31,7 +32,7 @@ def _get_all_rules_as_list_of_dict():
     all_rules.extend(get_customer_rules())
     all_rules.extend(get_transaction_rules())
     all_rules.extend(get_label_rules())
-    
+
     return all_rules
 
 

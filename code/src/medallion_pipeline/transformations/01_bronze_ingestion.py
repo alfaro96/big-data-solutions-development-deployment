@@ -13,12 +13,11 @@ streaming ingestion via `Auto Loader` for events (transactions and labels).
 # Imports
 ###############################################################################
 
-# Declarative pipelines
+# Declarative pipelines
 import pyspark.pipelines as dp
 
-# Functions for metadata
+# Functions for metadata
 from pyspark.sql.functions import col, current_timestamp
-
 
 ###############################################################################
 # Configuration variables and constants
@@ -45,7 +44,7 @@ enrich transactional events.
 path_context = f"{landing_zone_path}/context"
 
 
-@dp.table(name = customers_table_name, comment = customers_comment)
+@dp.table(name=customers_table_name, comment=customers_comment)
 def bronze_customers():
     """
     We use a standard batch read because customer data is a snapshot.
@@ -53,15 +52,13 @@ def bronze_customers():
     The framework automatically handles the "overwrite" (full refresh) logic.
     """
     return (
-        spark.read
-             .format("csv")
-             .option("header", "true")  # The first row contains column names
-             .option("inferSchema", "true")  # Automatically infer schema
-             .load(path_context)  # Load from the volume
-
-             # Add technical metadata columns for data lineage and auditing
-             .withColumn("ingestion_timestamp", current_timestamp())
-             .withColumn("source_file", col("_metadata.file_path"))
+        spark.read.format("csv")
+        .option("header", "true")  # The first row contains column names
+        .option("inferSchema", "true")  # Automatically infer schema
+        .load(path_context)  # Load from the volume
+        # Add technical metadata columns for data lineage and auditing
+        .withColumn("ingestion_timestamp", current_timestamp())
+        .withColumn("source_file", col("_metadata.file_path"))
     )
 
 
@@ -86,7 +83,7 @@ path_events_tx = f"{landing_zone_path}/events/transactions"
 # It instructs the engine to continuously append new records read by
 # the auto loader to the end of the table, without modifying or overwriting
 # any existing data.
-@dp.table(name = tx_table_name, comment = tx_comment)
+@dp.table(name=tx_table_name, comment=tx_comment)
 def bronze_tx_flow():
     """
     Reads the transaction stream using `Auto Loader` (`cloudFiles`).
@@ -95,13 +92,12 @@ def bronze_tx_flow():
     arrive.
     """
     return (
-        spark.readStream
-             .format("cloudFiles")
-             .option("cloudFiles.format", "json")
-             .option("cloudFiles.inferColumnTypes", "true")
-             .load(path_events_tx)
-             .withColumn("ingestion_timestamp", current_timestamp())
-             .withColumn("source_file", col("_metadata.file_path"))
+        spark.readStream.format("cloudFiles")
+        .option("cloudFiles.format", "json")
+        .option("cloudFiles.inferColumnTypes", "true")
+        .load(path_events_tx)
+        .withColumn("ingestion_timestamp", current_timestamp())
+        .withColumn("source_file", col("_metadata.file_path"))
     )
 
 
@@ -122,7 +118,7 @@ layers.
 path_events_labels = f"{landing_zone_path}/events/labels"
 
 
-@dp.table(name = labels_table_name, comment = labels_comment)
+@dp.table(name=labels_table_name, comment=labels_comment)
 def bronze_labels_flow():
     """
     Reads the delayed fraud labels stream using `Auto Loader` (`cloudFiles`).
@@ -130,8 +126,7 @@ def bronze_labels_flow():
     Continuously ingests new feedback `.json` files from the landing zone.
     """
     return (
-        spark.readStream
-        .format("cloudFiles")
+        spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
         .option("cloudFiles.inferColumnTypes", "true")
         .load(path_events_labels)

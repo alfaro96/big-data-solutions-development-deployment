@@ -44,7 +44,7 @@ correctness during training.
 """
 
 
-@dp.table(name = gold_spine_table_name, comment = gold_spine_comment)
+@dp.table(name=gold_spine_table_name, comment=gold_spine_comment)
 def gold_fraud_spine():
     """
     Reads the enriched transactions from `silver_fraud_events` to build the
@@ -60,7 +60,9 @@ def gold_fraud_spine():
     # "label_available_date".
     df_events = df_events.withColumn(
         "label_available_date",
-        to_timestamp(date_format(col("label_available_date"), "yyyy-MM-dd HH:mm:ss.SSS"))
+        to_timestamp(
+            date_format(col("label_available_date"), "yyyy-MM-dd HH:mm:ss.SSS")
+        ),
     )
 
     # Select core fields strictly related to the transaction (the spine).
@@ -70,11 +72,9 @@ def gold_fraud_spine():
         col("transaction_id"),
         col("customer_id"),
         col("timestamp"),
-
         # Labels
         col("is_fraud"),
         col("label_available_date"),
-
         # Real-time features (available in the payload at serving time)
         col("merchant_id"),
         col("amount"),
@@ -88,7 +88,7 @@ def gold_fraud_spine():
         col("payment_method"),
         col("device_type"),
         col("three_ds_result"),
-        col("merchant_country")
+        col("merchant_country"),
     )
 
 
@@ -110,7 +110,7 @@ enrichment step in `09_Inference_And_Label_Enrichment`.
 """
 
 
-@dp.table(name = gold_inference_spine_table_name, comment = gold_inference_spine_comment)
+@dp.table(name=gold_inference_spine_table_name, comment=gold_inference_spine_comment)
 def gold_fraud_inference_spine():
     """
     Reads all incoming transactions directly from `bronze_transactions`, without
@@ -120,28 +120,26 @@ def gold_fraud_inference_spine():
     checks or its fraud label has arrived yet.
     """
     return (
-        spark.readStream
-             .table(inference_events_source)
-             .withColumn("timestamp", to_timestamp(col("timestamp")))
-             .select(
-                 # Primary keys & event time column
-                 col("transaction_id"),
-                 col("customer_id"),
-                 col("timestamp"),
-
-                 # Real-time features (available in the payload at serving time)
-                 col("merchant_id"),
-                 col("amount"),
-                 col("currency"),
-                 col("mcc_code"),
-                 col("mcc_category"),
-                 col("cross_border"),
-                 col("is_tor_or_vpn"),
-                 col("ip_country_match"),
-                 col("device_fingerprint_known"),
-                 col("payment_method"),
-                 col("device_type"),
-                 col("three_ds_result"),
-                 col("merchant_country")
-             )
+        spark.readStream.table(inference_events_source)
+        .withColumn("timestamp", to_timestamp(col("timestamp")))
+        .select(
+            # Primary keys & event time column
+            col("transaction_id"),
+            col("customer_id"),
+            col("timestamp"),
+            # Real-time features (available in the payload at serving time)
+            col("merchant_id"),
+            col("amount"),
+            col("currency"),
+            col("mcc_code"),
+            col("mcc_category"),
+            col("cross_border"),
+            col("is_tor_or_vpn"),
+            col("ip_country_match"),
+            col("device_fingerprint_known"),
+            col("payment_method"),
+            col("device_type"),
+            col("three_ds_result"),
+            col("merchant_country"),
+        )
     )
