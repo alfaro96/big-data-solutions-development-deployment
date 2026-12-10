@@ -13,9 +13,6 @@ streaming ingestion via `Auto Loader` for events (transactions and labels).
 # Imports
 ###############################################################################
 
-# Object-oriented filesystem paths
-from pathlib import Path
-
 # Declarative pipelines
 import pyspark.pipelines as dp
 
@@ -27,8 +24,9 @@ from pyspark.sql.functions import col, current_timestamp
 # Configuration variables and constants
 ###############################################################################
 
-base_path = Path("/") / "Volumes" / "workspace" / "credit_card_fraud"
-vol_landing_zone = base_path / "landing_zone"
+# Set per target in the bundle (`configuration` of the pipeline resource), so the
+# same code reads the landing zone of the environment it is deployed to.
+landing_zone_path = spark.conf.get("medallion_pipeline.landing_zone_path")
 
 
 ###############################################################################
@@ -44,7 +42,7 @@ updated  extracted from the landing zone, serving as the static foundation to
 enrich transactional events.
 """
 
-path_context = vol_landing_zone / "context"
+path_context = f"{landing_zone_path}/context"
 
 
 @dp.table(name = customers_table_name, comment = customers_comment)
@@ -59,7 +57,7 @@ def bronze_customers():
              .format("csv")
              .option("header", "true")  # The first row contains column names
              .option("inferSchema", "true")  # Automatically infer schema
-             .load(str(path_context))  # Load from the volume
+             .load(path_context)  # Load from the volume
 
              # Add technical metadata columns for data lineage and auditing
              .withColumn("ingestion_timestamp", current_timestamp())
@@ -81,7 +79,7 @@ technical audit metadata (`ingestion_timestamp`, `source_file`) to ensure data
 lineage and traceability.
 """
 
-path_events_tx = vol_landing_zone / "events" / "transactions"
+path_events_tx = f"{landing_zone_path}/events/transactions"
 
 
 # The decorator automatically infers that this is a streaming table.
@@ -101,7 +99,7 @@ def bronze_tx_flow():
              .format("cloudFiles")
              .option("cloudFiles.format", "json")
              .option("cloudFiles.inferColumnTypes", "true")
-             .load(str(path_events_tx))
+             .load(path_events_tx)
              .withColumn("ingestion_timestamp", current_timestamp())
              .withColumn("source_file", col("_metadata.file_path"))
     )
@@ -121,7 +119,7 @@ setting the stage for an exact `JOIN` with `bronze_transactions` in downstream
 layers.
 """
 
-path_events_labels = vol_landing_zone / "events" / "labels"
+path_events_labels = f"{landing_zone_path}/events/labels"
 
 
 @dp.table(name = labels_table_name, comment = labels_comment)
@@ -136,7 +134,7 @@ def bronze_labels_flow():
         .format("cloudFiles")
         .option("cloudFiles.format", "json")
         .option("cloudFiles.inferColumnTypes", "true")
-        .load(str(path_events_labels))
+        .load(path_events_labels)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
     )

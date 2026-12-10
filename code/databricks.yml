@@ -34,6 +34,8 @@ variables:
     description: Unity Catalog catalog that holds the project schema.
   schema:
     description: Schema for every table, volume and model of the project.
+  landing_zone_path:
+    description: Unity Catalog volume path where the raw files of the project land.
 
 # A target is an environment the bundle can be deployed to. Free Edition has a single
 # workspace, so here the targets are separated by schema. The workspace host is not set
@@ -54,6 +56,9 @@ targets:
       catalog: workspace
       # The schema every notebook, the dashboard and the alerts read from.
       schema: credit_card_fraud
+      # Each target reads its own landing zone, so tests in dev never touch the files
+      # of prod. The volume must exist before the pipeline runs.
+      landing_zone_path: /Volumes/workspace/credit_card_fraud/landing_zone
 
   # Environment that holds the version in use. Deploy to it explicitly with -t prod.
   prod:
@@ -70,6 +75,7 @@ targets:
     variables:
       catalog: workspace
       schema: prod
+      landing_zone_path: /Volumes/workspace/prod/landing_zone
     # Identity that runs the jobs and pipelines of this target. Databricks recommends a
     # service principal for production; Free Edition does not document them, so the
     # deploying user runs them. A user who is not a workspace admin can only set their
