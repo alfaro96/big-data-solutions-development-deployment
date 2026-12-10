@@ -122,6 +122,23 @@ def get_contextual_and_categorical_rules():
     ]
 
 
+def get_schema_rules():
+    """
+    Rules to detect values that do not match the inferred column types.
+
+    Auto Loader stores those values in `_rescued_data` and leaves the typed
+    column as null, so without this rule the row would pass as valid with
+    the value lost.
+    """
+    return [
+        {
+            "name": "no_rescued_data",
+            "constraint": "_rescued_data IS NULL",
+            "tag": "transactions"
+        }
+    ]
+
+
 def get_transaction_rules():
     """
     Main entry point for transaction data quality expectations.
@@ -132,5 +149,6 @@ def get_transaction_rules():
     all_tx_rules.extend(get_identity_and_time_rules())
     all_tx_rules.extend(get_financial_and_amount_rules())
     all_tx_rules.extend(get_contextual_and_categorical_rules())
+    all_tx_rules.extend(get_schema_rules())
     
     return all_tx_rules

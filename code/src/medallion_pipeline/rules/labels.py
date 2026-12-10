@@ -48,6 +48,23 @@ def get_feedback_integrity_rules():
     ]
 
 
+def get_schema_rules():
+    """
+    Rules to detect values that do not match the inferred column types.
+
+    Auto Loader stores those values in `_rescued_data` and leaves the typed
+    column as null, so without this rule the row would pass as valid with
+    the value lost.
+    """
+    return [
+        {
+            "name": "no_rescued_data",
+            "constraint": "_rescued_data IS NULL",
+            "tag": "labels"
+        }
+    ]
+
+
 def get_label_rules():
     """
     Main entry point for fraud labels data quality expectations.
@@ -57,5 +74,6 @@ def get_label_rules():
     all_label_rules = []
     all_label_rules.extend(get_identity_rules())
     all_label_rules.extend(get_feedback_integrity_rules())
+    all_label_rules.extend(get_schema_rules())
     
     return all_label_rules
