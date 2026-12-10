@@ -37,9 +37,9 @@ quality rules (expectations).
 """
 
 cust_bronze_source = "bronze_customers"
-cust_tmp_eval_name = "tmp_eval_customers"  # Temporary table for rule evaluation
+cust_eval_table_name = "silver_evaluated_customers"  # Private table for rule evaluation
 cust_clean_view_name = "vw_clean_customers"  # View name for the valid records
-cust_quarantine_flow_name = "flow_quarantine_cust"
+cust_quarantine_flow_name = "flow_quarantine_customers"
 
 # Extract the constraints from the data quality rules
 # dictionary to build a dynamic quarantine expression.
@@ -47,12 +47,10 @@ cust_rules_dict = get_rules("customers")
 cust_quarantine_expr = build_quarantine_expr(cust_rules_dict)
 
 
-# We create a temporary table to evaluate all data quality expectations
-# in a single pass. It acts as an in-memory routing hub for the full
-# snapshot: it reads the raw data and attaches a boolean flag to separate
-# valid and invalid records, without permanently storing this intermediate
-# evaluation state to disk.
-@dp.table(name=cust_tmp_eval_name, temporary=True)
+# Private table: it evaluates every expectation once and tags each row, so the
+# quarantine table and the clean view split the same evaluation. It is stored
+# for the lifetime of the pipeline but not published to Unity Catalog.
+@dp.table(name=cust_eval_table_name, private=True)
 @dp.expect_all(cust_rules_dict)
 def eval_customers():
     """
@@ -86,7 +84,7 @@ def quarantine_customers():
     Overwrites the DLQ with the current snapshot of invalid customer records
     (`is_quarantined = true`).
     """
-    df_evaluated = spark.read.table(cust_tmp_eval_name)
+    df_evaluated = spark.read.table(cust_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
 
     return df_invalid
@@ -96,7 +94,7 @@ def quarantine_customers():
 # It filters the evaluated snapshot to retain only the valid
 # records and strips away the temporary routing flag, providing
 # a pristine dataset for the downstream process to consume.
-@dp.view(name=cust_clean_view_name)
+@dp.temporary_view(name=cust_clean_view_name)
 def clean_customers():
     """
     Provides a clean, filtered snapshot of valid customers
@@ -105,7 +103,7 @@ def clean_customers():
     This view acts as the foundational source for the AUTO CDC flow defined
     below.
     """
-    df_evaluated = spark.readStream.table(cust_tmp_eval_name)
+    df_evaluated = spark.readStream.table(cust_eval_table_name)
     df_valid = df_evaluated.filter("is_quarantined = false").drop("is_quarantined")
 
     return df_valid
@@ -182,7 +180,7 @@ def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
 # Events: transactions (typing, quarantine and clean table)
 ###############################################################################
 
-tx_quarantine_table_name = "silver_quarantine_tx"
+tx_quarantine_table_name = "silver_quarantine_transactions"
 tx_quarantine_comment = """
 This managed table acts as the dead letter queue (DLQ) for credit
 card transactions within the silver layer. It captures all events
@@ -201,8 +199,8 @@ valid ones, through `silver_fraud_events`.
 """
 
 tx_bronze_source = "bronze_transactions"
-tx_tmp_eval_name = "tmp_eval_transactions"
-tx_quarantine_flow_name = "flow_quarantine_tx"
+tx_eval_table_name = "silver_evaluated_transactions"
+tx_quarantine_flow_name = "flow_quarantine_transactions"
 
 tx_rule_dict = build_type_rules(TRANSACTION_SCHEMA) | get_rules("transactions")
 tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
@@ -210,7 +208,7 @@ tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
 dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_comment)
 
 
-@dp.table(name=tx_tmp_eval_name, temporary=True)
+@dp.table(name=tx_eval_table_name, private=True)
 @dp.expect_all(tx_rule_dict)
 def eval_transactions():
     """
@@ -237,7 +235,7 @@ def quarantine_transactions():
 
     We drop the temporary flag before writing.
     """
-    df_evaluated = spark.readStream.table(tx_tmp_eval_name)
+    df_evaluated = spark.readStream.table(tx_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
 
     return df_invalid
@@ -254,7 +252,7 @@ def silver_transactions():
     original strings and `_rescued_data` stay only in the quarantine table; the
     ingestion metadata is kept for lineage.
     """
-    df_evaluated = spark.readStream.table(tx_tmp_eval_name)
+    df_evaluated = spark.readStream.table(tx_eval_table_name)
     df_flagged = df_evaluated.withColumn("is_valid", ~col("is_quarantined")).drop(
         "is_quarantined", "_raw", "_rescued_data"
     )
@@ -284,8 +282,8 @@ checked against the data quality rules. Source of the training join
 """
 
 lbl_bronze_source = "bronze_labels"
-lbl_tmp_eval_name = "tmp_eval_labels"
-lbl_quarantine_flow_name = "flow_quarantine_lbl"
+lbl_eval_table_name = "silver_evaluated_labels"
+lbl_quarantine_flow_name = "flow_quarantine_labels"
 
 lbl_rules_dict = build_type_rules(LABEL_SCHEMA) | get_rules("labels")
 lbl_quarantine_expr = build_quarantine_expr(lbl_rules_dict)
@@ -295,7 +293,7 @@ dp.create_streaming_table(
 )
 
 
-@dp.table(name=lbl_tmp_eval_name, temporary=True)
+@dp.table(name=lbl_eval_table_name, private=True)
 @dp.expect_all(lbl_rules_dict)
 def eval_labels():
     """
@@ -321,7 +319,7 @@ def quarantine_labels():
 
     We drop the temporary flag before writing.
     """
-    df_evaluated = spark.readStream.table(lbl_tmp_eval_name)
+    df_evaluated = spark.readStream.table(lbl_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
 
     return df_invalid
@@ -336,7 +334,7 @@ def silver_labels():
     here, as a rule requires) are dropped; the ingestion metadata is kept
     for lineage.
     """
-    df_evaluated = spark.readStream.table(lbl_tmp_eval_name)
+    df_evaluated = spark.readStream.table(lbl_eval_table_name)
     df_valid = df_evaluated.filter("is_quarantined = false").drop(
         "is_quarantined", "_raw", "_rescued_data"
     )
@@ -348,7 +346,7 @@ def silver_labels():
 # Enriched events: stream-stream join
 ###############################################################################
 
-silver_fraud_events_table = "silver_fraud_events"
+silver_fraud_events_table_name = "silver_fraud_events"
 silver_fraud_events_comment = """
 This managed table is the unified core of the silver layer. It
 contains enriched credit card transactions joined with their corresponding
@@ -356,8 +354,6 @@ fraud labels. It uses watermarks to handle delayed feedback and state
 management, ensuring no data leakage and providing a point-in-time accurate
 dataset for machine learning training.
 """
-
-silver_fraud_events_join_flow_name = "flow_silver_events_join"
 
 # Watermarks are crucial for stateful stream processing (like our stream-stream join).
 # They tell internal event-time clock how long to keep an event in the state
@@ -377,7 +373,7 @@ tx_watermark_delay = "65 days"
 labels_watermark_delay = "1 day"
 
 
-@dp.table(name=silver_fraud_events_table, comment=silver_fraud_events_comment)
+@dp.table(name=silver_fraud_events_table_name, comment=silver_fraud_events_comment)
 def silver_events_join():
     """
     Executes a stateful stream-stream left join between `silver_transactions`

@@ -51,11 +51,11 @@ def get_feedback_integrity_rules():
 
 def get_schema_rules():
     """
-    Rules to detect values that do not match the inferred column types.
+    Rules to detect fields that do not fit the schema of the source files.
 
-    Auto Loader stores those values in `_rescued_data` and leaves the typed
-    column as null, so without this rule the row would pass as valid with
-    the value lost.
+    Auto Loader stores in `_rescued_data` the fields that are not in the
+    schema or differ from it only in letter case, so without this rule the
+    row would pass as valid with those values lost.
     """
     return [
         {
