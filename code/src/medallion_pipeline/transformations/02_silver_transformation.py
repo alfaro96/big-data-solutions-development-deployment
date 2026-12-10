@@ -14,10 +14,14 @@ enriched, unified dataset ready for machine learning point-in-time correctness.
 import pyspark.pipelines as dp
 
 # Functions for data manipulation and constraints
-from pyspark.sql.functions import coalesce, col, expr, to_timestamp
+from pyspark.sql import DataFrame
+from pyspark.sql.functions import coalesce, col, expr, struct
 
 # Centralized data quality rules repository
-from rules import build_quarantine_expr, get_rules
+from rules import build_quarantine_expr, build_type_rules, get_rules
+
+# Column types that silver guarantees for each event table
+from schemas import LABEL_SCHEMA, TRANSACTION_SCHEMA
 
 
 ###############################################################################
@@ -149,7 +153,33 @@ dp.create_auto_cdc_flow(
 
 
 ###############################################################################
-# Events: transactions (quarantine & typing)
+# Events: typing helpers
+###############################################################################
+
+# Ingestion metadata that bronze adds to every event row.
+audit_columns = ["_rescued_data", "ingestion_timestamp", "source_file"]
+
+
+def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
+    """
+    Casts the string columns of a bronze event table to the types of `schema`.
+
+    `try_cast` returns NULL for a value that does not match its type instead
+    of failing the whole update. The original strings are kept in the `_raw`
+    struct, so the type rules can tell a cast failure from a missing value and
+    the quarantine table shows what actually arrived.
+    """
+    typed_columns = [
+        expr(f"try_cast(`{column}` AS {data_type})").alias(column)
+        for column, data_type in schema.items()
+    ]
+    raw_columns = struct(*[col(f"`{column}`") for column in schema]).alias("_raw")
+
+    return df.select(*typed_columns, raw_columns, *audit_columns)
+
+
+###############################################################################
+# Events: transactions (typing, quarantine and clean table)
 ###############################################################################
 
 tx_quarantine_table_name = "silver_quarantine_tx"
@@ -157,17 +187,24 @@ tx_quarantine_comment = """
 This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for credit
 card transactions within the **`silver`** layer. It captures all events
 from `bronze_transactions` that failed to pass the established business
-and data quality rules (`Expectations`). It preserves the invalid records
-for auditing and troubleshooting by the `Data Governance` team without
+and data quality rules (`Expectations`), with the original strings in `_raw`.
+It preserves the invalid records for auditing and troubleshooting without
 halting the main pipeline.
+"""
+
+tx_table_name = "silver_transactions"
+tx_comment = """
+Silver layer. Every credit card transaction, typed as declared in `schemas.py`,
+with `is_valid` telling whether it passed the data quality rules. Inference
+scores every transaction, so none is left out here; training only uses the
+valid ones, through `silver_fraud_events`.
 """
 
 tx_bronze_source = "bronze_transactions"
 tx_tmp_eval_name = "tmp_eval_transactions"
-tx_clean_view_name = "vw_clean_transactions"
 tx_quarantine_flow_name = "flow_quarantine_tx"
 
-tx_rule_dict = get_rules("transactions")
+tx_rule_dict = build_type_rules(TRANSACTION_SCHEMA) | get_rules("transactions")
 tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
 
 dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_comment)
@@ -177,8 +214,8 @@ dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_c
 @dp.expect_all(tx_rule_dict)
 def eval_transactions():
     """
-    Reads raw transactions, applies type casting to dates, and evaluates
-    data quality rules.
+    Casts the raw transactions to their declared types and evaluates the type
+    and data quality rules.
 
     The `@dp.expect_all` decorator logs the metrics in the user interface.
 
@@ -186,7 +223,7 @@ def eval_transactions():
     records later.
     """
     df_raw = spark.readStream.table(tx_bronze_source)
-    df_typed = df_raw.withColumn("timestamp", to_timestamp(col("timestamp")))
+    df_typed = cast_to_schema(df_raw, TRANSACTION_SCHEMA)
     df_evaluated = df_typed.withColumn("is_quarantined", expr(tx_quarantine_expr))
 
     return df_evaluated
@@ -206,25 +243,27 @@ def quarantine_transactions():
     return df_invalid
 
 
-@dp.view(name=tx_clean_view_name)
-def clean_transactions():
+@dp.table(name=tx_table_name, comment=tx_comment)
+def silver_transactions():
     """
-    Provides a clean, filtered stream of valid transactions
-    (`is_quarantined = false`).
+    Publishes every transaction, typed, with `is_valid` instead of the routing
+    flag.
 
-    This view will be used in the next step to perform the stream-stream
-    join with the labels.
-
-    We drop the temporary flag as it is no longer needed.
+    A customer's transaction is always scored, even when it fails a rule, so
+    invalid transactions are kept here as well as in the quarantine table. The
+    original strings and `_rescued_data` stay only in the quarantine table; the
+    ingestion metadata is kept for lineage.
     """
     df_evaluated = spark.readStream.table(tx_tmp_eval_name)
-    df_valid = df_evaluated.filter("is_quarantined = false").drop("is_quarantined")
+    df_flagged = df_evaluated.withColumn("is_valid", ~col("is_quarantined")).drop(
+        "is_quarantined", "_raw", "_rescued_data"
+    )
 
-    return df_valid
+    return df_flagged
 
 
 ###############################################################################
-# Events: labels (quarantine & typing)
+# Events: labels (typing, quarantine and clean table)
 ###############################################################################
 
 lbl_quarantine_table_name = "silver_quarantine_labels"
@@ -232,17 +271,23 @@ lbl_quarantine_comment = """
 This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for delayed
 fraud feedback within the **`silver`** layer. It captures all events from
 `bronze_labels` that failed to pass the established business and data quality
-rules (`Expectations`). It preserves the invalid records for auditing and
-troubleshooting by the `Data Governance` team without halting the main pipeline
-or corrupting the stream-stream join downstream.
+rules (`Expectations`), with the original strings in `_raw`. It preserves the
+invalid records for auditing and troubleshooting without halting the main
+pipeline or corrupting the stream-stream join downstream.
+"""
+
+lbl_table_name = "silver_labels"
+lbl_comment = """
+Silver layer. Valid fraud labels, typed as declared in `schemas.py` and
+checked against the data quality rules. Source of the training join
+(`silver_fraud_events`) and of the inference tables in gold.
 """
 
 lbl_bronze_source = "bronze_labels"
 lbl_tmp_eval_name = "tmp_eval_labels"
-lbl_clean_view_name = "vw_clean_labels"
 lbl_quarantine_flow_name = "flow_quarantine_lbl"
 
-lbl_rules_dict = get_rules("labels")
+lbl_rules_dict = build_type_rules(LABEL_SCHEMA) | get_rules("labels")
 lbl_quarantine_expr = build_quarantine_expr(lbl_rules_dict)
 
 dp.create_streaming_table(
@@ -254,17 +299,15 @@ dp.create_streaming_table(
 @dp.expect_all(lbl_rules_dict)
 def eval_labels():
     """
-    Reads raw fraud labels, applies type casting to dates, and evaluates data
-    quality rules.
+    Casts the raw fraud labels to their declared types and evaluates the type
+    and data quality rules.
 
     The `@dp.expect_all` decorator logs the metrics in the user interface.
     We also dynamically add a `boolean` flag (`is_quarantined`) to route
     records later.
     """
     df_raw = spark.readStream.table(lbl_bronze_source)
-    df_typed = df_raw.withColumn(
-        "label_available_date", to_timestamp(col("label_available_date"))
-    )
+    df_typed = cast_to_schema(df_raw, LABEL_SCHEMA)
     df_evaluated = df_typed.withColumn("is_quarantined", expr(lbl_quarantine_expr))
 
     return df_evaluated
@@ -284,19 +327,19 @@ def quarantine_labels():
     return df_invalid
 
 
-@dp.view(name=lbl_clean_view_name)
-def clean_labels():
+@dp.table(name=lbl_table_name, comment=lbl_comment)
+def silver_labels():
     """
-    Provides a clean, filtered stream of valid labels
-    (`is_quarantined = false`).
+    Publishes the valid fraud labels (`is_quarantined = false`), typed.
 
-    This view will be consumed in the stream-stream join to enrich transactions
-    with their confirmed fraud outcome within the allowed watermark window.
-
-    We drop the temporary flag as it is no longer needed.
+    The routing flag, the original strings and `_rescued_data` (always null
+    here, as a rule requires) are dropped; the ingestion metadata is kept
+    for lineage.
     """
     df_evaluated = spark.readStream.table(lbl_tmp_eval_name)
-    df_valid = df_evaluated.filter("is_quarantined = false").drop("is_quarantined")
+    df_valid = df_evaluated.filter("is_quarantined = false").drop(
+        "is_quarantined", "_raw", "_rescued_data"
+    )
 
     return df_valid
 
@@ -337,7 +380,8 @@ labels_watermark_delay = "1 day"
 @dp.table(name=silver_fraud_events_table, comment=silver_fraud_events_comment)
 def silver_events_join():
     """
-    Executes a stateful stream-stream left join between clean transactions and labels.
+    Executes a stateful stream-stream left join between `silver_transactions`
+    and `silver_labels`.
 
     It applies temporal constraints to manage the state memory efficiently.
 
@@ -347,10 +391,14 @@ def silver_events_join():
     # Define watermarks for both streams to bound the state size in memory.
     # This tells Spark how late data can arrive, allowing it to safely drop old
     # transactions and labels from the state store once the watermark window passes.
-    df_tx = spark.readStream.table(tx_clean_view_name).withWatermark(
-        "timestamp", tx_watermark_delay
+    # Training only learns from transactions that passed the quality rules.
+    df_tx = (
+        spark.readStream.table(tx_table_name)
+        .filter("is_valid")
+        .drop("is_valid")
+        .withWatermark("timestamp", tx_watermark_delay)
     )
-    df_lbl = spark.readStream.table(lbl_clean_view_name).withWatermark(
+    df_lbl = spark.readStream.table(lbl_table_name).withWatermark(
         "label_available_date", labels_watermark_delay
     )
 

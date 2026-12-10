@@ -64,3 +64,17 @@ def build_quarantine_expr(rules: dict[str, str]) -> str:
     """
     checks = " AND ".join(f"COALESCE(({rule}), FALSE)" for rule in rules.values())
     return f"NOT ({checks})"
+
+
+def build_type_rules(schema: dict[str, str]) -> dict[str, str]:
+    """
+    Builds one rule per column that fails when a value could not be cast.
+
+    Silver casts with `try_cast`, which returns NULL instead of failing, and
+    keeps the original strings in the `_raw` struct. A value that was present
+    in `_raw` but is NULL after the cast did not match the declared type.
+    """
+    return {
+        f"{column}_has_valid_type": f"_raw.`{column}` IS NULL OR `{column}` IS NOT NULL"
+        for column in schema
+    }

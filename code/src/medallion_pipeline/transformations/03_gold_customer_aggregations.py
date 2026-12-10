@@ -31,7 +31,6 @@ from pyspark.sql.functions import (
     min,
     size,
     sum,
-    to_timestamp,
     when,
 )
 
@@ -44,11 +43,10 @@ from pyspark.sql.functions import (
 # stream-stream join watermark, guaranteeing point-in-time correctness.
 training_events_source = "silver_fraud_events"
 
-# Source for inference aggregations: reads ALL transactions directly from
-# bronze, bypassing quality filters to ensure every transaction is scored,
-# including those with unknown categorical values.
-inference_events_source = "bronze_transactions"
-inference_labels_source = "bronze_labels"
+# Sources for inference aggregations: every transaction, valid or not, and the
+# valid labels, without waiting for the stream-stream join watermark.
+inference_events_source = "silver_transactions"
+inference_labels_source = "silver_labels"
 
 EPSILON = 1e-6  # Small value used to avoid division by zero
 
@@ -283,12 +281,11 @@ gold_aggregations_inference_table_name = "gold_customer_aggregations_inference"
 gold_aggregations_inference_comment = """
 This managed table acts as the **behavioral feature table** in the `Feature
 Store` for production **inference**. It is structurally identical to
-`gold_customer_aggregations` but reads directly from `bronze_transactions`
-instead of `silver_fraud_events`, bypassing the stream-stream join watermark
-and the silver quality filters to guarantee that every incoming transaction
-is available for scoring immediately.
+`gold_customer_aggregations` but reads `silver_transactions` instead of
+`silver_fraud_events`, without waiting for the stream-stream join watermark,
+so that every transaction, valid or not, is available for scoring immediately.
 
-For `num_fraud_confirmed_30d`, confirmed labels are joined from `bronze_labels`.
+For `num_fraud_confirmed_30d`, confirmed labels are joined from `silver_labels`.
 Transactions without a confirmed label yet are treated as non-fraudulent (0),
 which is the only information available at prediction time.
 """
@@ -303,15 +300,13 @@ which is the only information available at prediction time.
 def gold_customer_aggregations_inference():
     """
     Computes rolling window aggregations for inference in a single pass using
-    batch processing. Reads directly from `bronze_transactions` to include
-    all incoming transactions regardless of quality filter status, and joins
-    confirmed labels from `bronze_labels`. Transactions without a confirmed
+    batch processing. Reads `silver_transactions` to include every transaction,
+    valid or not, without waiting for its label, and joins confirmed labels
+    from `silver_labels`. Transactions without a confirmed
     label are treated as non-fraudulent, which is the correct assumption at
     prediction time.
     """
-    df_tx = spark.read.table(inference_events_source).withColumn(
-        "timestamp", to_timestamp(col("timestamp"))
-    )
+    df_tx = spark.read.table(inference_events_source)
     df_lbl = spark.read.table(inference_labels_source).select(
         "transaction_id", "is_fraud"
     )

@@ -23,10 +23,9 @@ from pyspark.sql.functions import col, date_format, to_timestamp
 # stream-stream join watermark, guaranteeing point-in-time correctness.
 training_events_source = "silver_fraud_events"
 
-# Source for the inference spine: reads ALL transactions directly from bronze,
-# bypassing quality filters and the stream-stream join watermark to guarantee
-# that every incoming transaction is available for scoring immediately.
-inference_events_source = "bronze_transactions"
+# Source for the inference spine: every transaction, valid or not, without
+# waiting for the stream-stream join watermark, so all of them are scored at once.
+inference_events_source = "silver_transactions"
 
 
 ###############################################################################
@@ -99,10 +98,9 @@ def gold_fraud_spine():
 gold_inference_spine_table_name = "gold_fraud_inference_spine"
 gold_inference_spine_comment = """
 This managed table acts as the `Spine DataFrame` for production **inference**.
-It reads directly from `bronze_transactions`, bypassing both the silver quality
-filters and the stream-stream join watermark, to guarantee that every incoming
-transaction is available for scoring immediately regardless of whether it passed
-quality checks or its fraud label has arrived yet.
+It reads `silver_transactions`, which holds every transaction as soon as it
+arrives, whether or not it passed the quality rules, so each one is scored
+before its fraud label arrives.
 
 Labels (`is_fraud`, `label_available_date`) are intentionally excluded: they
 are not available at serving time and arrive asynchronously via the label
@@ -113,33 +111,28 @@ enrichment step in `09_Inference_And_Label_Enrichment`.
 @dp.table(name=gold_inference_spine_table_name, comment=gold_inference_spine_comment)
 def gold_fraud_inference_spine():
     """
-    Reads all incoming transactions directly from `bronze_transactions`, without
-    any dependency on the stream-stream join watermark of `silver_fraud_events`
-    or the silver quality filters. This guarantees that every transaction is
-    available for scoring immediately, regardless of whether it passed quality
-    checks or its fraud label has arrived yet.
+    Reads every transaction from `silver_transactions`, valid or not, without
+    any dependency on the stream-stream join watermark of `silver_fraud_events`.
+    This guarantees that every transaction is available for scoring
+    immediately, before its fraud label arrives.
     """
-    return (
-        spark.readStream.table(inference_events_source)
-        .withColumn("timestamp", to_timestamp(col("timestamp")))
-        .select(
-            # Primary keys & event time column
-            col("transaction_id"),
-            col("customer_id"),
-            col("timestamp"),
-            # Real-time features (available in the payload at serving time)
-            col("merchant_id"),
-            col("amount"),
-            col("currency"),
-            col("mcc_code"),
-            col("mcc_category"),
-            col("cross_border"),
-            col("is_tor_or_vpn"),
-            col("ip_country_match"),
-            col("device_fingerprint_known"),
-            col("payment_method"),
-            col("device_type"),
-            col("three_ds_result"),
-            col("merchant_country"),
-        )
+    return spark.readStream.table(inference_events_source).select(
+        # Primary keys & event time column
+        col("transaction_id"),
+        col("customer_id"),
+        col("timestamp"),
+        # Real-time features (available in the payload at serving time)
+        col("merchant_id"),
+        col("amount"),
+        col("currency"),
+        col("mcc_code"),
+        col("mcc_category"),
+        col("cross_border"),
+        col("is_tor_or_vpn"),
+        col("ip_country_match"),
+        col("device_fingerprint_known"),
+        col("payment_method"),
+        col("device_type"),
+        col("three_ds_result"),
+        col("merchant_country"),
     )
