@@ -19,6 +19,7 @@ import pyspark.pipelines as dp
 # Functions for metadata
 from pyspark.sql.functions import col, current_timestamp
 
+
 ###############################################################################
 # Configuration variables and constants
 ###############################################################################
@@ -37,7 +38,7 @@ customers_comment = """
 This managed table belongs to the bronze layer and stores customer
 via batch loads using a full refresh strategy. It contains the raw information
 master data (context). It acts as a static snapshot of user profiles and is
-updated  extracted from the landing zone, serving as the static foundation to
+updated extracted from the landing zone, serving as the static foundation to
 enrich transactional events.
 """
 
