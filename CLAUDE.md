@@ -39,7 +39,7 @@ Todo lo que se produzca debe ser lo que un profesional sénior consideraría cor
 
 ## Estructura
 
-* `code/`: proyecto de referencia, con su código, su documentación técnica (`code/docs/`: reglas del código, referencia de Databricks y *prompt* de revisión; los informes de revisión son locales, en `code/docs/reviews/`, y Git los ignora) y su configuración de Claude Code (`code/CLAUDE.md`, `code/.claude/`). Los estudiantes lo ven en Databricks (carpeta Git con *sparse checkout* de `code/`, solo lectura), incluidas las instrucciones y los agentes de Claude, como ejemplo de buenas prácticas.
+* `code/`: proyecto de referencia, con su código, su documentación técnica (`code/docs/`: reglas del código, contrato de datos, referencia de Databricks y *prompt* de revisión; los informes de revisión son locales, en `code/docs/reviews/`, y Git los ignora) y su configuración de Claude Code (`code/CLAUDE.md`, `code/.claude/`). Los estudiantes lo ven en Databricks (carpeta Git con *sparse checkout* de `code/`, solo lectura), incluidas las instrucciones y los agentes de Claude, como ejemplo de buenas prácticas.
 * `slides/`: material docente: diapositivas Beamer, cuestionarios (no versionados), *scripts* y documentación docente (`slides/docs/`: plan docente, trazabilidad, decisiones pedagógicas y *prompts*).
 * `.claude/`: agentes y comandos de la asignatura. Los del código viven en `code/.claude/` y aquí hay enlaces simbólicos a ellos, para que funcionen tanto abriendo Claude Code en la raíz como en `code/`.
 * Rutas: en todos los documentos, relativas a la raíz del repositorio (`code/…`, `slides/…`), salvo las importaciones con `@`, que son relativas al fichero que las contiene.
