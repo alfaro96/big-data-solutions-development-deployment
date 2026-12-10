@@ -1,5 +1,5 @@
 """
-Exposes the main rule retrieval function `get_rules` used by the `Lakeflow`
+Exposes the main rule retrieval function `get_rules` used by the Lakeflow
 pipelines.
 
 This encapsulates the logic of aggregating rules from different business
@@ -42,7 +42,7 @@ def get_rules(tag):
     given tag.
 
     Returns a dictionary formatted specifically for the `@dp.expect_all`
-    decorator, where the key is the rule name and the value is the `SQL`
+    decorator, where the key is the rule name and the value is the SQL
     constraint.
     """
     return {

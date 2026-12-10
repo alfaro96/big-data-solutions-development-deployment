@@ -29,7 +29,7 @@ Implementada en `02_silver_transformation.py` con el apoyo de las reglas definid
 
 Implementada en *scripts* particionados (`03_gold_customer_aggregations.py`, `03_gold_customer_profile.py` y `03_gold_fraud_spine.py`):
 
-* **Agregaciones**: Ventanas temporales de 1 hora, 24 horas, 7 días y 30 días para capturar el comportamiento dinámico.
+* **Agregaciones:** Ventanas temporales de 1 hora, 24 horas, 7 días y 30 días para capturar el comportamiento dinámico.
 * ***Feature store***: Tablas optimizadas (con Change Data Feed habilitado) registradas implícitamente en Unity Catalog mediante claves primarias y restricciones temporales.
 * ***Spine***: Tabla base ancla que servirá para la ingesta de la variable objetivo y las características en tiempo real durante la fase de entrenamiento.
 

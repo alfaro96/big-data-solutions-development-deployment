@@ -588,7 +588,7 @@ prediction_column = "prediction"
 probability_column = "probability"
 prob_fraud_column = "prob_fraud"
 
-# Hard limit for ".toPandas()" conversions. Bringing massive distributed datasets into
+# Hard limit for `.toPandas()` conversions. Bringing massive distributed datasets into
 # the cluster driver's local memory for processing can cause severe out-of-memory crashes.
 # This acts as a safety threshold.
 to_pandas_max_rows = 200_000

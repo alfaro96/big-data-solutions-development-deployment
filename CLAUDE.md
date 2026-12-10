@@ -63,7 +63,7 @@ Se aplica a cualquier texto, en cualquier idioma: documentación, diapositivas y
 * No aplica al código: comentarios y *docstrings* respetan el límite de línea de `code/docs/coding-standards.md`.
 * Código entre *backticks*: rutas, ficheros, comandos y opciones, identificadores, claves de configuración, nombres de tablas, paquetes, variables de entorno, ramas, agentes y comandos de Claude Code.
 * Cursiva en **todas** las apariciones de los términos en inglés que no son nombres propios (*notebook*, *pipeline*, *workspace*, *commit*, *big data*, etc.), salvo dentro de código y de citas literales. Los productos (Databricks, MLflow, Unity Catalog, Lakeflow Jobs, etc.) no van en cursiva; los títulos de obras, sí.
-* Negrita solo para la etiqueta que abre un elemento de lista («**Decisión:**») y para avisos clave, nunca para frases enteras.
+* Negrita solo para la etiqueta que abre un elemento de lista («**Decisión:**», con los dos puntos dentro), para los elementos de la interfaz que se pulsan o se leen en pantalla (**Settings** > **Advanced**) y para avisos clave, nunca para frases enteras. Las siglas van en redonda, sin cursiva (AUC-PR, SQL).
 * Líneas en blanco antes y después de encabezados, listas, tablas y bloques de código; viñetas con `*`.
 
 ## Git

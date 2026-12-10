@@ -32,5 +32,5 @@ Escribe el informe en `code/docs/reviews/phase-<n>.md`, que es local (Git lo ign
 
 ## Límites
 
-* **No modifiques `code/`**: solo informas. Los cambios se aplican después, con la validación del responsable del proyecto.
+* **No modifiques `code/`:** solo informas. Los cambios se aplican después, con la validación del responsable del proyecto.
 * No inventes comportamientos de Databricks: si no puedes verificarlo, márcalo como pendiente de verificación.

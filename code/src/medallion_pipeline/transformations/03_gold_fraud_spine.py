@@ -1,8 +1,8 @@
 """
-The purpose of this script is to build the `Spine` tables of our `Medallion`
-architecture. It takes the events from the `Bronze` and `Silver` layers and
+The purpose of this script is to build the spine tables of our medallion
+architecture. It takes the events from the bronze and silver layers and
 prepares the foundational datasets (entities, timestamps, and real-time features)
-used by the `Feature Store` to orchestrate point-in-time correct joins during
+used by the Feature Store to orchestrate point-in-time correct joins during
 training and inference.
 """
 
@@ -34,8 +34,8 @@ inference_events_source = "silver_transactions"
 
 gold_spine_table_name = "gold_fraud_spine"
 gold_spine_comment = """
-This managed table acts as the `Spine DataFrame` for machine learning
-**training**. It contains the primary keys (`customer_id`), event times
+This managed table acts as the spine DataFrame for machine learning
+training. It contains the primary keys (`customer_id`), event times
 (`timestamp`), real-time transactional features, and the target label
 (`is_fraud`). It reads from `silver_fraud_events`, which includes confirmed
 fraud labels via the stream-stream join watermark, guaranteeing point-in-time
@@ -49,14 +49,14 @@ def gold_fraud_spine():
     Reads the enriched transactions from `silver_fraud_events` to build the
     machine learning training spine. Passes through the primary keys, event
     timestamps, confirmed labels and real-time features necessary for the
-    `Feature Store`'s `PiT` lookups.
+    Feature Store's PiT lookups.
     """
     df_events = spark.readStream.table(training_events_source)
 
     # Force an irreversible physical transformation to bypass the optimizer:
     # we convert the date to a string with an explicit format and back to a timestamp.
     # This guarantees the removal of the hidden watermark metadata from
-    # "label_available_date".
+    # `label_available_date`.
     df_events = df_events.withColumn(
         "label_available_date",
         to_timestamp(
@@ -97,7 +97,7 @@ def gold_fraud_spine():
 
 gold_inference_spine_table_name = "gold_fraud_inference_spine"
 gold_inference_spine_comment = """
-This managed table acts as the `Spine DataFrame` for production **inference**.
+This managed table acts as the spine DataFrame for production inference.
 It reads `silver_transactions`, which holds every transaction as soon as it
 arrives, whether or not it passed the quality rules, so each one is scored
 before its fraud label arrives.

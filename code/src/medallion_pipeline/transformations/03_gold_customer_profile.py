@@ -1,6 +1,6 @@
 """
 The purpose of this script is to build the customer profile feature table.
-It takes the `AUTO CDC` (`SCD2`) customer history from the `Silver` layer
+It takes the AUTO CDC (SCD2) customer history from the silver layer
 and derives static demographic features.
 """
 
@@ -19,8 +19,8 @@ from pyspark.sql.functions import col, when
 
 gold_profile_table_name = "gold_customer_profile"
 gold_profile_comment = """
-This managed table acts as a **feature table** in the `Feature Store`.
-It contains the `SCD2` customer history and derived demographic attributes
+This managed table acts as a feature table in the Feature Store.
+It contains the SCD2 customer history and derived demographic attributes
 (e.g., `age_group`, `income_group`).
 """
 
@@ -90,15 +90,15 @@ silver_customers_source = "silver_customers_history"
 )
 def gold_customer_profile():
     """
-    Reads the full historical customer profiles from the `SCD2` silver table.
+    Reads the full historical customer profiles from the SCD2 silver table.
 
     Uses a batch read (not streaming) so that both `INSERT` and `UPDATE` to
-    `__END_AT` from `AUTO CDC` are visible, producing a complete and accurate
-    `SCD2` history in gold.
+    `__END_AT` from AUTO CDC are visible, producing a complete and accurate
+    SCD2 history in gold.
 
     Derives computable demographic attributes. The temporal validity
-    columns (`__START_AT`, `__END_AT`) are preserved for the `Feature Store`
-    `PiT` joins.
+    columns (`__START_AT`, `__END_AT`) are preserved for the Feature Store
+    PiT joins.
     """
     df_customers = spark.read.table(silver_customers_source)
 

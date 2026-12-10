@@ -1,5 +1,5 @@
 """
-Shared `MLflow` utilities for the production evaluation and promotion pipeline.
+Shared MLflow utilities for the production evaluation and promotion pipeline.
 """
 
 
@@ -57,8 +57,8 @@ model_version_col = "model_version"
 
 def setup_mlflow_warnings():
     """
-    Suppress noisy but harmless `MLflow` warnings that clutter notebook output
-    on `Databricks Serverless` and `Spark Connect` environments.
+    Suppress noisy but harmless MLflow warnings that clutter notebook output
+    on Databricks serverless and Spark Connect environments.
     """
     warnings.filterwarnings(
         action = "ignore",
@@ -115,7 +115,7 @@ _CANDIDATE_DEFAULTS = {
 
 def extract_candidate_metadata(candidate_version):
     """
-    Extract all relevant metadata from a `Unity Catalog` model version that
+    Extract all relevant metadata from a Unity Catalog model version that
     carries the `candidate` alias.
 
     Returns a dictionary with normalized local keys (see `_CANDIDATE_TAG_KEYS`)
@@ -211,10 +211,10 @@ def run_training_job(
     max_retries
 ):
     """
-    Launch `07_Training_Job.ipynb` in an isolated `Spark Connect` session and return the
+    Launch `07_Training_Job.ipynb` in an isolated Spark Connect session and return the
     parsed result dictionary.
 
-    All hyperparameters are passed as `String` via widgets, as required by
+    All hyperparameters are passed as strings via widgets, as required by
     `dbutils.notebook.run()`. The `training_mode` controls which data partitions
     are used: `"train"`, `"train_val"`, or `"train_val_test"`.
     """
@@ -244,10 +244,10 @@ def run_evaluation_job(
     max_retries
 ):
     """
-    Launch `07_Evaluation_Job.ipynb` in an isolated `Spark Connect` session and return the
+    Launch `07_Evaluation_Job.ipynb` in an isolated Spark Connect session and return the
     parsed result dictionary.
 
-    The model must already be logged to an active `MLflow` run before calling this
+    The model must already be logged to an active MLflow run before calling this
     function, so that `model_artifact_uri` (`runs:/<run_id>/<artifact_path>`) resolves
     correctly in the child session.
     """
@@ -283,12 +283,12 @@ def log_pipeline_model(
     artifact_path
 ):
     """
-    Load a `PipelineModel` from a `Unity Catalog` volume path and log it to the active
-    `MLflow` run. The signature is inferred from the `parquet` example files. The model
+    Load a `PipelineModel` from a Unity Catalog volume path and log it to the active
+    MLflow run. The signature is inferred from the Parquet example files. The model
     is deleted from memory immediately after logging to avoid cache pressure.
 
-    Requires `MLFLOW_DFS_TMP` to be set to a `Unity Catalog` volume path, as `Serverless`
-    clusters cannot serialize `Spark ML` models without a volume-backed temporary directory.
+    Requires `MLFLOW_DFS_TMP` to be set to a Unity Catalog volume path, as serverless
+    clusters cannot serialize Spark ML models without a volume-backed temporary directory.
     """
     pipeline_model = PipelineModel.load(model_save_path)
     input_example = pd.read_parquet(input_example_path)
@@ -311,7 +311,7 @@ def make_promotion_decision(challenger_metrics, champion_metrics, metric_key):
     """
     Decide whether the challenger should replace the champion.
 
-    The challenger must **strictly** exceed the champion on `metric_key`. In
+    The challenger must strictly exceed the champion on `metric_key`. In
     the event of a tie the champion is kept, following the principle that a new
     model must demonstrate a real improvement over the one already in production.
 
@@ -378,7 +378,7 @@ def apply_promotion_aliases(
     test_end_date
 ):
     """
-    Apply all `Unity Catalog` alias and tag changes that reflect the promotion decision.
+    Apply all Unity Catalog alias and tag changes that reflect the promotion decision.
 
     When the challenger wins, the current champion is moved to `retired` with a retirement
     reason tag, the full-refit version is crowned `champion` with its promotion metadata,
@@ -451,7 +451,7 @@ def log_production_metrics(
     decision_reason
 ):
     """
-    Log all metrics, parameters, and decision tags to the active `MLflow` run
+    Log all metrics, parameters, and decision tags to the active MLflow run
     at the end of the production evaluation pipeline.
 
     Challenger metrics are always logged. Champion metrics, the delta, and
@@ -480,7 +480,7 @@ def log_production_metrics(
 def log_evaluation_artifacts(eval_result, role):
     """
     Log all diagnostic figures and the classification report produced by
-    `07_Evaluation_Job.ipynb` into the active `MLflow` run.
+    `07_Evaluation_Job.ipynb` into the active MLflow run.
 
     Figures (`.png`) are logged under `figures/<role>/`.
     The classification report is logged under `reports/<role>_classification_report.txt`.
@@ -507,7 +507,7 @@ def log_evaluation_artifacts(eval_result, role):
 def cleanup_temporary_artifacts(uc_volume_path):
     """
     Remove the temporary evaluation and training artefacts written to the
-    `Unity Catalog` volume during the production run.
+    Unity Catalog volume during the production run.
 
     Both the `evaluations/` and `runs/` subdirectories are deleted recursively.
     """

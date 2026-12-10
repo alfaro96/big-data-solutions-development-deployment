@@ -224,6 +224,7 @@ Fuentes: https://docs.databricks.com/aws/en/data-governance/unity-catalog/ (actu
 * Restricciones: `NOT NULL` y `CHECK` se aplican (la transacción falla si se violan); `PRIMARY KEY`, `FOREIGN KEY` y `UNIQUE` son informativas. Se nombran con `CONSTRAINT nombre`; CTAS no admite la cláusula.
 * Linaje: automático para consultas en Databricks hasta nivel de columna, incluidos *notebooks*, *jobs*, *pipelines*, *dashboards* y versiones de modelos; en Catalog Explorer se conserva indefinidamente y en `system.access.table_lineage` / `column_lineage` un año. No se captura al referenciar por ruta (linaje de columnas), con RDD ni al renombrar objetos.
 * Change Data Feed: columnas `_change_type` (`insert`, `update_preimage`, `update_postimage`, `delete`), `_commit_version`, `_commit_timestamp`; lectura con `table_changes()` o `readChangeFeed`; los registros son transitorios y `VACUUM` borra los ficheros de cambios. Databricks recomienda combinarlo con Structured Streaming.
+* Comentarios de objetos y columnas: «You can use basic Markdown to style comments in the Catalog Explorer UI» (todo lo básico salvo imágenes), pero `DESCRIBE` los devuelve sin formato (https://docs.databricks.com/aws/en/comments/, actualizada el 2026-11-06, consultada el 2026-12-10).
 
 ### Structured Streaming: *watermarks*
 

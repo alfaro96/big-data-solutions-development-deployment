@@ -1,11 +1,11 @@
 """
 The purpose of this script is to build the behavioral feature table
-for the `Feature Store`. It reads clean events from the `Silver` layer
+for the Feature Store. It reads clean events from the silver layer
 and calculates time-windowed aggregations per customer (e.g., spending
 velocity, transaction counts, risk signals).
 
 This table is keyed by `customer_id` and is designed to be published
-to the `Online Feature Store` for real-time inference lookups.
+to the Online Feature Store for real-time inference lookups.
 
 Architecture note: We use a batch processing approach with rolling windows
 (`Window.partitionBy`) to guarantee point-in-time correctness. This ensures
@@ -243,8 +243,8 @@ def _compute_aggregations(df):
 
 gold_aggregations_table_name = "gold_customer_aggregations"
 gold_aggregations_comment = """
-This managed table acts as the **behavioral feature table** in the `Feature
-Store` for model **training**. It consolidates time-windowed aggregations per
+This managed table acts as the behavioral feature table in the Feature
+Store for model training. It consolidates time-windowed aggregations per
 customer across four temporal resolutions (1 hour, 24 hours, 7 days, 30 days)
 into a single row per customer per transaction timestamp.
 
@@ -279,8 +279,8 @@ def gold_customer_aggregations():
 
 gold_aggregations_inference_table_name = "gold_customer_aggregations_inference"
 gold_aggregations_inference_comment = """
-This managed table acts as the **behavioral feature table** in the `Feature
-Store` for production **inference**. It is structurally identical to
+This managed table acts as the behavioral feature table in the Feature
+Store for production inference. It is structurally identical to
 `gold_customer_aggregations` but reads `silver_transactions` instead of
 `silver_fraud_events`, without waiting for the stream-stream join watermark,
 so that every transaction, valid or not, is available for scoring immediately.

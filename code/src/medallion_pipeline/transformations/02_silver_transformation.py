@@ -1,8 +1,8 @@
 """
-The purpose of this script is to build the second layer of our `Medallion`
-architecture. It takes the raw information from the `Bronze` layer, cleans it
-using declarative data quality rules (`Expectations`), manages customer history
-tracking via `AUTO CDC`, and merges the streams using `Watermarks` to create an
+The purpose of this script is to build the second layer of our medallion
+architecture. It takes the raw information from the bronze layer, cleans it
+using declarative data quality rules (expectations), manages customer history
+tracking via AUTO CDC, and merges the streams using watermarks to create an
 enriched, unified dataset ready for machine learning point-in-time correctness.
 """
 
@@ -25,15 +25,15 @@ from schemas import LABEL_SCHEMA, TRANSACTION_SCHEMA
 
 
 ###############################################################################
-# Customer dimension (quarantine & `AUTO CDC`)
+# Customer dimension (quarantine & AUTO CDC)
 ###############################################################################
 
 cust_quarantine_table_name = "silver_quarantine_customers"
 cust_quarantine_comment = """
-This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for customer
-profiles within the **`silver`** layer. It captures all records from
+This managed table acts as the dead letter queue (DLQ) for customer
+profiles within the silver layer. It captures all records from
 `bronze_customers` that failed to pass the established business and data
-quality rules (`Expectations`).
+quality rules (expectations).
 """
 
 cust_bronze_source = "bronze_customers"
@@ -83,7 +83,7 @@ def eval_customers():
 @dp.table(name=cust_quarantine_table_name, comment=cust_quarantine_comment)
 def quarantine_customers():
     """
-    Overwrites the `DLQ` with the current snapshot of invalid customer records
+    Overwrites the DLQ with the current snapshot of invalid customer records
     (`is_quarantined = true`).
     """
     df_evaluated = spark.read.table(cust_tmp_eval_name)
@@ -102,7 +102,7 @@ def clean_customers():
     Provides a clean, filtered snapshot of valid customers
     (`is_quarantined = false`).
 
-    This view acts as the foundational source for the `AUTO CDC` flow defined
+    This view acts as the foundational source for the AUTO CDC flow defined
     below.
     """
     df_evaluated = spark.readStream.table(cust_tmp_eval_name)
@@ -113,10 +113,10 @@ def clean_customers():
 
 customers_history_table_name = "silver_customers_history"
 customers_history_comment = """
-This managed table belongs to the **`silver`** layer and acts as the historical
+This managed table belongs to the silver layer and acts as the historical
 dimension for customer profiles. It is continuously maintained by a declarative
-streaming pipeline using **`AUTO CDC`** to implement a `Slowly Changing Dimension`
-(**`SCD Type 2`**) strategy. It automatically tracks profile updates over time by
+streaming pipeline using AUTO CDC to implement a slowly changing dimension
+(SCD Type 2) strategy. It automatically tracks profile updates over time by
 managing `__START_AT` and `__END_AT` validity intervals, providing a clean,
 point-in-time accurate foundation required for exact feature enrichment in
 downstream machine learning models.
@@ -184,10 +184,10 @@ def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
 
 tx_quarantine_table_name = "silver_quarantine_tx"
 tx_quarantine_comment = """
-This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for credit
-card transactions within the **`silver`** layer. It captures all events
+This managed table acts as the dead letter queue (DLQ) for credit
+card transactions within the silver layer. It captures all events
 from `bronze_transactions` that failed to pass the established business
-and data quality rules (`Expectations`), with the original strings in `_raw`.
+and data quality rules (expectations), with the original strings in `_raw`.
 It preserves the invalid records for auditing and troubleshooting without
 halting the main pipeline.
 """
@@ -219,7 +219,7 @@ def eval_transactions():
 
     The `@dp.expect_all` decorator logs the metrics in the user interface.
 
-    We also dynamically add a `boolean` flag (`is_quarantined`) to route
+    We also dynamically add a boolean flag (`is_quarantined`) to route
     records later.
     """
     df_raw = spark.readStream.table(tx_bronze_source)
@@ -232,8 +232,8 @@ def eval_transactions():
 @dp.append_flow(target=tx_quarantine_table_name, name=tx_quarantine_flow_name)
 def quarantine_transactions():
     """
-    Filters the evaluated transactions and appends **only** the invalid ones
-    (`is_quarantined = true`) to the physical `DLQ` table.
+    Filters the evaluated transactions and appends only the invalid ones
+    (`is_quarantined = true`) to the physical DLQ table.
 
     We drop the temporary flag before writing.
     """
@@ -268,10 +268,10 @@ def silver_transactions():
 
 lbl_quarantine_table_name = "silver_quarantine_labels"
 lbl_quarantine_comment = """
-This managed table acts as the **`Dead Letter Queue` (`DLQ`)** for delayed
-fraud feedback within the **`silver`** layer. It captures all events from
+This managed table acts as the dead letter queue (DLQ) for delayed
+fraud feedback within the silver layer. It captures all events from
 `bronze_labels` that failed to pass the established business and data quality
-rules (`Expectations`), with the original strings in `_raw`. It preserves the
+rules (expectations), with the original strings in `_raw`. It preserves the
 invalid records for auditing and troubleshooting without halting the main
 pipeline or corrupting the stream-stream join downstream.
 """
@@ -303,7 +303,7 @@ def eval_labels():
     and data quality rules.
 
     The `@dp.expect_all` decorator logs the metrics in the user interface.
-    We also dynamically add a `boolean` flag (`is_quarantined`) to route
+    We also dynamically add a boolean flag (`is_quarantined`) to route
     records later.
     """
     df_raw = spark.readStream.table(lbl_bronze_source)
@@ -316,8 +316,8 @@ def eval_labels():
 @dp.append_flow(target=lbl_quarantine_table_name, name=lbl_quarantine_flow_name)
 def quarantine_labels():
     """
-    Filters the evaluated labels and appends **only** the invalid ones
-    (`is_quarantined = true`) to the physical `DLQ` table.
+    Filters the evaluated labels and appends only the invalid ones
+    (`is_quarantined = true`) to the physical DLQ table.
 
     We drop the temporary flag before writing.
     """
@@ -350,9 +350,9 @@ def silver_labels():
 
 silver_fraud_events_table = "silver_fraud_events"
 silver_fraud_events_comment = """
-This managed table is the **unified core** of the **`silver`** layer. It
+This managed table is the unified core of the silver layer. It
 contains enriched credit card transactions joined with their corresponding
-fraud labels. It uses **`Watermarks`** to handle delayed feedback and state
+fraud labels. It uses watermarks to handle delayed feedback and state
 management, ensuring no data leakage and providing a point-in-time accurate
 dataset for machine learning training.
 """
