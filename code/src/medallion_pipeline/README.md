@@ -18,7 +18,7 @@ Implementada en `01_bronze_ingestion.py`:
 
 ### Capa plata (*cleansed layer*)
 
-Implementada en `02_silver_transformation.py` con el apoyo de las reglas definidas en `rules/`:
+Implementada en `02_silver_transformation.py` con el apoyo de las reglas definidas en `quality_rules/`:
 
 * **Calidad del dato:** Uso de decoradores `@dp.expect_all` para validar expectativas de negocio.
 * **Cuarentena:** Enrutamiento de transacciones o clientes anómalos hacia tablas de cuarentena para evitar la caída del *pipeline*.
@@ -40,7 +40,7 @@ Implementada en *scripts* particionados (`03_gold_customer_aggregations.py`, `03
 Este directorio define todo el código fuente del *pipeline*:
 
 * `explorations/`: Libretas creadas para explorar *ad-hoc* los datos procesados por este *pipeline*.
-* `rules/`: Módulo de reglas de calidad declarativas. Contiene un archivo específico para cada entidad lógica (`customers.py`, `labels.py`, `transactions.py`) y un punto de entrada global (`__init__.py`) para centralizar su importación.
+* `quality_rules/`: reglas de calidad declarativas. Cada tabla tiene su fichero (`customers.py`, `labels.py` y `transactions.py`) con un diccionario de reglas, y `__init__.py` ofrece `get_rules`, que devuelve las de una tabla, y las funciones que construyen las reglas de esquema y la condición de cuarentena.
 * `transformations/`: Todas las definiciones de conjuntos de datos y transformaciones lógicas. Por convención, cada paso de la arquitectura se encuentra en un archivo separado.
 * `utilities/`: Funciones auxiliares y módulos de Python utilizados en el *pipeline*.
 

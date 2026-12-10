@@ -17,8 +17,8 @@ import pyspark.pipelines as dp
 from pyspark.sql import DataFrame
 from pyspark.sql.functions import col, expr, struct
 
-# Centralized data quality rules repository
-from rules import build_quarantine_expr, build_schema_rules, get_rules
+# Data quality rules of each table
+from quality_rules import build_quarantine_expr, build_schema_rules, get_rules
 
 # Column types that silver guarantees for each bronze table
 from schemas import CUSTOMER_SCHEMA, LABEL_SCHEMA, TRANSACTION_SCHEMA
