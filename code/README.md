@@ -57,7 +57,7 @@ Antes de ejecutar cualquier código, el entorno de ingesta debe estar preparado:
 2. Selecciona el catálogo `workspace`.
 3. Crea un esquema llamado `credit_card_fraud` (o el correspondiente a tu proyecto).
 4. Dentro del esquema, crea un volumen llamado `landing_zone`.
-5. Entra en el volumen y pulsa `Upload to this volume`. Sube las carpetas `context`, `events` y `source_buffer` generadas localmente.
+5. Entra en el volumen y pulsa `Upload to this volume`. Sube las carpetas `master`, `events` y `source_buffer` generadas localmente, con la estructura de `code/docs/data-contract.md`.
 
 ## Licencia
 

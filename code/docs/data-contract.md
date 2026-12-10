@@ -1,12 +1,12 @@
 # Contrato de datos de la *landing zone*
 
-> Versión 1.0. Define lo que el sistema de origen entrega en la *landing zone* y lo que el *pipeline* puede dar por garantizado. El generador de datos produce ficheros que lo cumplen; el *pipeline* lo valida en plata y envía a cuarentena cada fila que lo incumple.
+> Versión 1.1. Define lo que el sistema de origen entrega en la *landing zone* y lo que el *pipeline* puede dar por garantizado. El generador de datos produce ficheros que lo cumplen; el *pipeline* lo valida en plata y envía a cuarentena cada fila que lo incumple.
 
 ## Principios
 
 * **Ficheros inmutables:** el origen escribe cada fichero una vez y no lo modifica ni lo borra; Auto Loader procesa cada fichero una sola vez.
 * **Registros inmutables:** un cambio en un cliente se entrega como una fila nueva con su propio `customer_updated_at`; las transacciones y las etiquetas no se corrigen.
-* **Entrega al menos una vez:** un mismo registro puede llegar repetido, idéntico, por reintentos del origen. El *pipeline* deduplica por la clave de registro de cada entidad.
+* **Entrega al menos una vez:** un mismo registro puede llegar repetido, idéntico, por reintentos del origen, como máximo `REDELIVERY_MAX_DELAY` después de la entrega original. El *pipeline* deduplica por la clave de registro de cada entidad.
 * **Registros completos:** cada fila describe la entidad entera, no solo los campos que cambian.
 * **Tiempo en UTC:** todas las marcas temporales están en UTC.
 * **Carga histórica:** la primera entrega de cada entidad contiene todo su histórico. Los retrasos máximos de entrega (ver «Parámetros temporales») se aplican a las entregas posteriores.
@@ -107,13 +107,14 @@ Entrega:
 
 ## Parámetros temporales
 
-Son parámetros de negocio y de entrega: el generador los respeta y el *pipeline* los usa en sus *watermarks* y ventanas, con un margen.
+Son parámetros de negocio y de entrega: el generador los respeta y el *pipeline* los usa en su ventana de etiquetas y, con un margen, en sus *watermarks* y en su deduplicación.
 
 | Parámetro | Valor | Significado |
 |---|---|---|
 | `LABEL_MAX_DELAY` | 60 días | Plazo máximo para confirmar un fraude (supuesto de negocio del proyecto) |
 | `TRANSACTIONS_MAX_LATENESS` | 1 día | Retraso máximo entre una transacción y su entrega |
 | `LABELS_MAX_LATENESS` | 1 día | Retraso máximo entre la disponibilidad de una etiqueta y su entrega |
+| `REDELIVERY_MAX_DELAY` | 1 día | Retraso máximo entre una entrega y su reintento |
 
 El comportamiento de los *watermarks* con la carga histórica, en la que llegan a la vez años de registros, está **pendiente de verificación** en el *workspace*.
 

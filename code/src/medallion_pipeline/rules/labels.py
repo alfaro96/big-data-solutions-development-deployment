@@ -32,37 +32,19 @@ def get_feedback_integrity_rules():
     """
     Rules to validate the actual feedback content.
 
-    Ensuring the fraud indicator is a strict binary value and
-    that the availability date is logically sound.
+    The fraud indicator and its availability time must be present.
     """
     return [
         {
             "name": "valid_fraud_flag",
-            "constraint": "is_fraud IS NOT NULL AND is_fraud IN (0, 1)",
+            "constraint": "is_fraud IS NOT NULL",
             "tag": "labels",
         },
         {
-            "name": "valid_lbl_date",
-            "constraint": "label_available_date IS NOT NULL",
+            "name": "valid_label_available_at",
+            "constraint": "label_available_at IS NOT NULL",
             "tag": "labels",
         },
-    ]
-
-
-def get_schema_rules():
-    """
-    Rules to detect fields that do not fit the schema of the source files.
-
-    Auto Loader stores in `_rescued_data` the fields that are not in the
-    schema or differ from it only in letter case, so without this rule the
-    row would pass as valid with those values lost.
-    """
-    return [
-        {
-            "name": "no_rescued_data",
-            "constraint": "_rescued_data IS NULL",
-            "tag": "labels",
-        }
     ]
 
 
@@ -75,6 +57,5 @@ def get_label_rules():
     all_label_rules = []
     all_label_rules.extend(get_identity_rules())
     all_label_rules.extend(get_feedback_integrity_rules())
-    all_label_rules.extend(get_schema_rules())
 
     return all_label_rules

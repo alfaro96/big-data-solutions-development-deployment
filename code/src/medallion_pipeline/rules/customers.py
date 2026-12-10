@@ -14,7 +14,8 @@ auditing.
 
 def get_identity_and_time_rules():
     """
-    Rules to ensure primary identifiers and temporal keys are present.
+    Rules to ensure primary identifiers and temporal keys are present and
+    consistent with each other.
     """
     return [
         {
@@ -23,8 +24,23 @@ def get_identity_and_time_rules():
             "tag": "customers",
         },
         {
+            "name": "valid_updated_at",
+            "constraint": "customer_updated_at IS NOT NULL",
+            "tag": "customers",
+        },
+        {
             "name": "valid_join_date",
             "constraint": "join_date IS NOT NULL",
+            "tag": "customers",
+        },
+        {
+            "name": "consistent_updated_at",
+            "constraint": "customer_updated_at IS NULL OR join_date IS NULL OR customer_updated_at >= join_date",
+            "tag": "customers",
+        },
+        {
+            "name": "consistent_closed_at",
+            "constraint": "customer_closed_at IS NULL OR customer_closed_at <= customer_updated_at",
             "tag": "customers",
         },
     ]
@@ -48,7 +64,7 @@ def get_demographic_rules():
         },
         {
             "name": "valid_country",
-            "constraint": "country IS NULL OR length(country) = 2",
+            "constraint": "country IS NULL OR country RLIKE '^[A-Z]{2}$'",
             "tag": "customers",
         },
         {
@@ -103,52 +119,14 @@ def get_financial_and_account_rules():
     ]
 
 
-def get_security_and_history_rules():
+def get_loyalty_rules():
     """
-    Rules to validate security flags, communication preferences,
-    and historical risk indicators.
+    Rules to validate the loyalty programme balance.
     """
     return [
-        {
-            "name": "valid_two_fa_enabled",
-            "constraint": "two_fa_enabled IS NULL OR two_fa_enabled IN (0, 1)",
-            "tag": "customers",
-        },
-        {
-            "name": "valid_paperless_billing",
-            "constraint": "paperless_billing IS NULL OR paperless_billing IN (0, 1)",
-            "tag": "customers",
-        },
-        {
-            "name": "valid_email_verified",
-            "constraint": "email_verified IS NULL OR email_verified IN (0, 1)",
-            "tag": "customers",
-        },
-        {
-            "name": "valid_phone_verified",
-            "constraint": "phone_verified IS NULL OR phone_verified IN (0, 1)",
-            "tag": "customers",
-        },
         {
             "name": "valid_loyalty_balance",
             "constraint": "loyalty_points_balance IS NULL OR loyalty_points_balance >= 0",
-            "tag": "customers",
-        },
-    ]
-
-
-def get_schema_rules():
-    """
-    Rules to detect fields that do not fit the schema of the source files.
-
-    Auto Loader stores in `_rescued_data` the fields that are not in the
-    schema or differ from it only in letter case, so without this rule the
-    row would pass as valid with those values lost.
-    """
-    return [
-        {
-            "name": "no_rescued_data",
-            "constraint": "_rescued_data IS NULL",
             "tag": "customers",
         },
     ]
@@ -164,7 +142,6 @@ def get_customer_rules():
     all_customer_rules.extend(get_identity_and_time_rules())
     all_customer_rules.extend(get_demographic_rules())
     all_customer_rules.extend(get_financial_and_account_rules())
-    all_customer_rules.extend(get_security_and_history_rules())
-    all_customer_rules.extend(get_schema_rules())
+    all_customer_rules.extend(get_loyalty_rules())
 
     return all_customer_rules

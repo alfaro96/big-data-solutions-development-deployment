@@ -15,21 +15,50 @@ import pyspark.pipelines as dp
 
 # Functions for data manipulation and constraints
 from pyspark.sql import DataFrame
-from pyspark.sql.functions import coalesce, col, expr, struct
+from pyspark.sql.functions import col, expr, struct
 
 # Centralized data quality rules repository
-from rules import build_quarantine_expr, build_type_rules, get_rules
+from rules import build_quarantine_expr, build_schema_rules, get_rules
 
 # Column types that silver guarantees for each bronze table
 from schemas import CUSTOMER_SCHEMA, LABEL_SCHEMA, TRANSACTION_SCHEMA
 
 
 ###############################################################################
-# Typing helpers
+# Delivery and business parameters
+###############################################################################
+
+# Values of the landing zone data contract (`code/docs/data-contract.md`). The
+# watermarks add one day of margin to the maximum delivery lateness, so a
+# delivery that is late but within the contract is never dropped as late data.
+LABEL_MAX_DELAY = "60 days"
+TRANSACTIONS_WATERMARK_DELAY = "2 days"
+LABELS_WATERMARK_DELAY = "2 days"
+
+# A retry arrives at most one day after the original delivery; with one day of
+# margin, repeated records are dropped within this window of ingestion time.
+REDELIVERY_DEDUP_WINDOW = "2 days"
+
+
+###############################################################################
+# Deduplication and typing helpers
 ###############################################################################
 
 # Ingestion metadata that bronze adds to every row.
 audit_columns = ["_rescued_data", "ingestion_timestamp", "source_file"]
+
+
+def drop_redeliveries(df: DataFrame, keys: list[str]) -> DataFrame:
+    """
+    Drops the repeated deliveries of a record, keeping the first one.
+
+    The source delivers at least once, so a retry repeats a record with the
+    same key. Ingestion time bounds the deduplication state, because a retry
+    arrives within `REDELIVERY_DEDUP_WINDOW` of the original delivery.
+    """
+    return df.withWatermark(
+        "ingestion_timestamp", REDELIVERY_DEDUP_WINDOW
+    ).dropDuplicatesWithinWatermark(keys)
 
 
 def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
@@ -67,7 +96,7 @@ cust_eval_table_name = "silver_evaluated_customers"
 cust_valid_view_name = "silver_valid_customers"
 cust_quarantine_flow_name = "flow_quarantine_customers"
 
-cust_rules_dict = build_type_rules(CUSTOMER_SCHEMA) | get_rules("customers")
+cust_rules_dict = build_schema_rules(CUSTOMER_SCHEMA) | get_rules("customers")
 cust_quarantine_expr = build_quarantine_expr(cust_rules_dict)
 
 dp.create_streaming_table(
@@ -82,13 +111,16 @@ dp.create_streaming_table(
 @dp.expect_all(cust_rules_dict)
 def eval_customers():
     """
-    Casts the raw customer records to their declared types and evaluates the
-    type and data quality rules.
+    Drops repeated deliveries, casts the raw customer records to their declared
+    types and evaluates the type and data quality rules.
 
     Adds a boolean flag (`is_quarantined`) to identify the records that fail
     a rule.
     """
-    df_raw = spark.readStream.table(cust_bronze_source)
+    df_raw = drop_redeliveries(
+        spark.readStream.table(cust_bronze_source),
+        ["customer_id", "customer_updated_at"],
+    )
     df_typed = cast_to_schema(df_raw, CUSTOMER_SCHEMA)
     df_evaluated = df_typed.withColumn("is_quarantined", expr(cust_quarantine_expr))
 
@@ -113,20 +145,14 @@ def valid_customers():
     Provides the valid customer records (`is_quarantined = false`), the source
     of the AUTO CDC flow below.
 
-    A customer that has never been updated takes its join date as the start of
-    its first version, so every record has a sequencing value. The original
-    strings and `_rescued_data` stay only in the quarantine table.
+    The original strings and `_rescued_data` stay only in the quarantine table.
     """
     df_evaluated = spark.readStream.table(cust_eval_table_name)
     df_valid = df_evaluated.filter("is_quarantined = false").drop(
         "is_quarantined", "_raw", "_rescued_data"
     )
-    df_sequenced = df_valid.withColumn(
-        "customer_updated_at",
-        coalesce(col("customer_updated_at"), col("join_date").cast("timestamp")),
-    )
 
-    return df_sequenced
+    return df_valid
 
 
 customers_history_table_name = "silver_customers_history"
@@ -196,7 +222,7 @@ tx_bronze_source = "bronze_transactions"
 tx_eval_table_name = "silver_evaluated_transactions"
 tx_quarantine_flow_name = "flow_quarantine_transactions"
 
-tx_rule_dict = build_type_rules(TRANSACTION_SCHEMA) | get_rules("transactions")
+tx_rule_dict = build_schema_rules(TRANSACTION_SCHEMA) | get_rules("transactions")
 tx_quarantine_expr = build_quarantine_expr(tx_rule_dict)
 
 dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_comment)
@@ -206,15 +232,15 @@ dp.create_streaming_table(name=tx_quarantine_table_name, comment=tx_quarantine_c
 @dp.expect_all(tx_rule_dict)
 def eval_transactions():
     """
-    Casts the raw transactions to their declared types and evaluates the type
-    and data quality rules.
+    Drops repeated deliveries, casts the raw transactions to their declared
+    types and evaluates the type and data quality rules.
 
-    The `@dp.expect_all` decorator logs the metrics in the user interface.
-
-    We also dynamically add a boolean flag (`is_quarantined`) to route
-    records later.
+    Adds a boolean flag (`is_quarantined`) to identify the records that fail
+    a rule.
     """
-    df_raw = spark.readStream.table(tx_bronze_source)
+    df_raw = drop_redeliveries(
+        spark.readStream.table(tx_bronze_source), ["transaction_id"]
+    )
     df_typed = cast_to_schema(df_raw, TRANSACTION_SCHEMA)
     df_evaluated = df_typed.withColumn("is_quarantined", expr(tx_quarantine_expr))
 
@@ -224,10 +250,7 @@ def eval_transactions():
 @dp.append_flow(target=tx_quarantine_table_name, name=tx_quarantine_flow_name)
 def quarantine_transactions():
     """
-    Filters the evaluated transactions and appends only the invalid ones
-    (`is_quarantined = true`) to the physical DLQ table.
-
-    We drop the temporary flag before writing.
+    Appends the invalid transactions (`is_quarantined = true`) to the DLQ table.
     """
     df_evaluated = spark.readStream.table(tx_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
@@ -279,7 +302,7 @@ lbl_bronze_source = "bronze_labels"
 lbl_eval_table_name = "silver_evaluated_labels"
 lbl_quarantine_flow_name = "flow_quarantine_labels"
 
-lbl_rules_dict = build_type_rules(LABEL_SCHEMA) | get_rules("labels")
+lbl_rules_dict = build_schema_rules(LABEL_SCHEMA) | get_rules("labels")
 lbl_quarantine_expr = build_quarantine_expr(lbl_rules_dict)
 
 dp.create_streaming_table(
@@ -291,14 +314,15 @@ dp.create_streaming_table(
 @dp.expect_all(lbl_rules_dict)
 def eval_labels():
     """
-    Casts the raw fraud labels to their declared types and evaluates the type
-    and data quality rules.
+    Drops repeated deliveries, casts the raw fraud labels to their declared
+    types and evaluates the type and data quality rules.
 
-    The `@dp.expect_all` decorator logs the metrics in the user interface.
-    We also dynamically add a boolean flag (`is_quarantined`) to route
-    records later.
+    Adds a boolean flag (`is_quarantined`) to identify the records that fail
+    a rule.
     """
-    df_raw = spark.readStream.table(lbl_bronze_source)
+    df_raw = drop_redeliveries(
+        spark.readStream.table(lbl_bronze_source), ["transaction_id"]
+    )
     df_typed = cast_to_schema(df_raw, LABEL_SCHEMA)
     df_evaluated = df_typed.withColumn("is_quarantined", expr(lbl_quarantine_expr))
 
@@ -308,10 +332,7 @@ def eval_labels():
 @dp.append_flow(target=lbl_quarantine_table_name, name=lbl_quarantine_flow_name)
 def quarantine_labels():
     """
-    Filters the evaluated labels and appends only the invalid ones
-    (`is_quarantined = true`) to the physical DLQ table.
-
-    We drop the temporary flag before writing.
+    Appends the invalid fraud labels (`is_quarantined = true`) to the DLQ table.
     """
     df_evaluated = spark.readStream.table(lbl_eval_table_name)
     df_invalid = df_evaluated.filter("is_quarantined = true").drop("is_quarantined")
@@ -341,72 +362,49 @@ def silver_labels():
 ###############################################################################
 
 silver_fraud_events_table_name = "silver_fraud_events"
-silver_fraud_events_comment = """
-This managed table is the unified core of the silver layer. It
-contains enriched credit card transactions joined with their corresponding
-fraud labels. It uses watermarks to handle delayed feedback and state
-management, ensuring no data leakage and providing a point-in-time accurate
-dataset for machine learning training.
+silver_fraud_events_comment = f"""
+Silver layer. Valid credit card transactions joined with their fraud labels.
+A transaction is written when its label arrives or, with a null `is_fraud`, once
+its {LABEL_MAX_DELAY} label window has passed without one. Source of the gold
+training tables.
 """
-
-# Watermarks are crucial for stateful stream processing (like our stream-stream join).
-# They tell internal event-time clock how long to keep an event in the state
-# memory before dropping it. This automatically prevents out-of-memory errors.
-
-# A transaction can take up to 60 days to receive a confirmed fraud label
-# from the bank. We give it a 65-day watermark to be safe and ensure we don't
-# drop late-arriving labels. Therefore, Spark will keep a transaction in
-# state memory for exactly 65 days. If no label matches it within that window,
-# it is safely cleared from memory.
-tx_watermark_delay = "65 days"
-
-# Labels might arrive slightly out-of-order due to network issues or system delays.
-# We set a 1-day tolerance. This means if a label arrives out-of-order
-# regarding its own timestamp, Spark will still process it within a 1-day
-# margin before ignoring it.
-labels_watermark_delay = "1 day"
 
 
 @dp.table(name=silver_fraud_events_table_name, comment=silver_fraud_events_comment)
-def silver_events_join():
+def silver_fraud_events():
     """
-    Executes a stateful stream-stream left join between `silver_transactions`
-    and `silver_labels`.
+    Joins the valid transactions with their fraud labels in a stream-stream left
+    outer join.
 
-    It applies temporal constraints to manage the state memory efficiently.
-
-    Records without a matching label within the watermark window are retained with
-    `is_fraud = null`, representing transactions still awaiting confirmation.
+    A transaction is written when its label arrives or, with a null label, once
+    the watermarks show that no label can match it any more: the label window
+    (`LABEL_MAX_DELAY`) has expired and no delivery within the contract can
+    still bring it. Training only learns from transactions that passed the
+    quality rules.
     """
-    # Define watermarks for both streams to bound the state size in memory.
-    # This tells Spark how late data can arrive, allowing it to safely drop old
-    # transactions and labels from the state store once the watermark window passes.
-    # Training only learns from transactions that passed the quality rules.
     df_tx = (
         spark.readStream.table(tx_table_name)
         .filter("is_valid")
-        .drop("is_valid")
-        .withWatermark("timestamp", tx_watermark_delay)
+        .drop("is_valid", "ingestion_timestamp", "source_file")
+        .withWatermark("transaction_at", TRANSACTIONS_WATERMARK_DELAY)
     )
-    df_lbl = spark.readStream.table(lbl_table_name).withWatermark(
-        "label_available_date", labels_watermark_delay
+    df_lbl = (
+        spark.readStream.table(lbl_table_name)
+        .select("transaction_id", "is_fraud", "label_available_at")
+        .withWatermark("label_available_at", LABELS_WATERMARK_DELAY)
     )
 
+    # The time range bounds the join state: a label only matches a transaction
+    # that happened before it and at most `LABEL_MAX_DELAY` earlier.
     join_on = [
-        # Match by transaction identifier
         col("tx.transaction_id") == col("lbl.transaction_id"),
-        # Label must arrive after the transaction occurred
-        col("lbl.label_available_date") > col("tx.timestamp"),
-        # Label must arrive within the allowed 65-day delayed feedback window
-        col("lbl.label_available_date")
-        <= col("tx.timestamp") + expr(f"INTERVAL {tx_watermark_delay}"),
+        col("lbl.label_available_at") > col("tx.transaction_at"),
+        col("lbl.label_available_at")
+        <= col("tx.transaction_at") + expr(f"INTERVAL {LABEL_MAX_DELAY}"),
     ]
 
     df_joined = df_tx.alias("tx").join(df_lbl.alias("lbl"), on=join_on, how="leftOuter")
 
-    # Select final columns explicitly to avoid ambiguity and drop pipeline metadata.
-    # We keep all transaction fields as the authoritative source and add only the
-    # two label fields relevant for downstream machine learning consumption.
     return df_joined.select(
-        col("tx.*"), col("lbl.is_fraud"), col("lbl.label_available_date")
+        col("tx.*"), col("lbl.is_fraud"), col("lbl.label_available_at")
     )

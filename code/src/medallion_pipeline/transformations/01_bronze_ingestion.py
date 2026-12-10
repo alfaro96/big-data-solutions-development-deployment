@@ -6,6 +6,8 @@ Delta tables using Databricks Lakeflow Declarative Pipelines.
 
 It ingests customer master data and events (transactions and labels)
 incrementally with Auto Loader: each file that lands is appended once.
+Auto Loader stores every JSON field as a string; silver casts them to the
+types declared in `schemas.py`.
 """
 
 
@@ -38,12 +40,12 @@ customers_comment = """
 This managed table stores the raw customer master data within the bronze
 layer. It is fed by a streaming pipeline (Auto Loader) with an initial load of
 every customer and then with files holding only the customers created or
-updated since the previous one. Every row keeps the original CSV fields as
+updated since the previous one. Every row keeps the original JSON fields as
 strings and includes technical audit metadata (`ingestion_timestamp`,
 `source_file`) for data lineage.
 """
 
-path_context = f"{landing_zone_path}/context"
+path_customers = f"{landing_zone_path}/master/customers"
 
 
 @dp.table(name=customers_table_name, comment=customers_comment)
@@ -51,15 +53,12 @@ def bronze_customers_flow():
     """
     Reads the customer files using Auto Loader (`cloudFiles`).
 
-    Each CSV file is ingested once, as it arrives.
+    Each JSON Lines file is ingested once, as it arrives.
     """
     return (
         spark.readStream.format("cloudFiles")
-        .option("cloudFiles.format", "csv")
-        .option("header", "true")
-        # Auto Loader stores every CSV field as a string; silver casts them to the
-        # types declared in `schemas.py`.
-        .load(path_context)
+        .option("cloudFiles.format", "json")
+        .load(path_customers)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
     )
@@ -97,8 +96,6 @@ def bronze_tx_flow():
     return (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        # Auto Loader stores every JSON field as a string; silver casts them to the
-        # types declared in `schemas.py`.
         .load(path_events_tx)
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))

@@ -34,8 +34,8 @@ def get_identity_and_time_rules():
             "tag": "transactions",
         },
         {
-            "name": "valid_timestamp",
-            "constraint": "timestamp IS NOT NULL",
+            "name": "valid_transaction_at",
+            "constraint": "transaction_at IS NOT NULL",
             "tag": "transactions",
         },
     ]
@@ -56,13 +56,12 @@ def get_financial_and_amount_rules():
 
 def get_contextual_and_categorical_rules():
     """
-    Rules to validate categorical indicators, binary security flags,
-    and geographical consistency.
+    Rules to validate categorical values and geographical consistency.
     """
     return [
         {
             "name": "valid_currency",
-            "constraint": "currency IS NOT NULL AND length(currency) = 3",
+            "constraint": "currency IS NOT NULL AND currency RLIKE '^[A-Z]{3}$'",
             "tag": "transactions",
         },
         {
@@ -77,17 +76,12 @@ def get_contextual_and_categorical_rules():
         },
         {
             "name": "valid_merchant_country",
-            "constraint": "merchant_country IS NULL OR length(merchant_country) = 2",
-            "tag": "transactions",
-        },
-        {
-            "name": "valid_cross_border_flag",
-            "constraint": "cross_border IS NULL OR cross_border IN (0, 1)",
+            "constraint": "merchant_country IS NULL OR merchant_country RLIKE '^[A-Z]{2}$'",
             "tag": "transactions",
         },
         {
             "name": "consistent_cross_border",
-            "constraint": "(cross_border = 0) OR ((cross_border = 1) AND merchant_country IS NOT NULL) OR cross_border IS NULL",
+            "constraint": "cross_border IS NULL OR NOT cross_border OR merchant_country IS NOT NULL",
             "tag": "transactions",
         },
         {
@@ -101,42 +95,10 @@ def get_contextual_and_categorical_rules():
             "tag": "transactions",
         },
         {
-            "name": "valid_ip_country_match_flag",
-            "constraint": "ip_country_match IS NULL OR ip_country_match IN (0, 1)",
-            "tag": "transactions",
-        },
-        {
-            "name": "valid_device_fingerprint_flag",
-            "constraint": "device_fingerprint_known IS NULL OR device_fingerprint_known IN (0, 1)",
-            "tag": "transactions",
-        },
-        {
-            "name": "valid_tor_vpn_flag",
-            "constraint": "is_tor_or_vpn IS NULL OR is_tor_or_vpn IN (0, 1)",
-            "tag": "transactions",
-        },
-        {
             "name": "valid_security_results",
             "constraint": "three_ds_result IS NULL OR three_ds_result IN ('success', 'failed', 'not_attempted', 'bypass')",
             "tag": "transactions",
         },
-    ]
-
-
-def get_schema_rules():
-    """
-    Rules to detect fields that do not fit the schema of the source files.
-
-    Auto Loader stores in `_rescued_data` the fields that are not in the
-    schema or differ from it only in letter case, so without this rule the
-    row would pass as valid with those values lost.
-    """
-    return [
-        {
-            "name": "no_rescued_data",
-            "constraint": "_rescued_data IS NULL",
-            "tag": "transactions",
-        }
     ]
 
 
@@ -150,6 +112,5 @@ def get_transaction_rules():
     all_tx_rules.extend(get_identity_and_time_rules())
     all_tx_rules.extend(get_financial_and_amount_rules())
     all_tx_rules.extend(get_contextual_and_categorical_rules())
-    all_tx_rules.extend(get_schema_rules())
 
     return all_tx_rules

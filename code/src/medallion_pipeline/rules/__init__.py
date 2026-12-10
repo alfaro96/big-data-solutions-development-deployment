@@ -59,22 +59,26 @@ def build_quarantine_expr(rules: dict[str, str]) -> str:
     In SQL a rule on a null column can evaluate to NULL instead of FALSE, and
     a row whose predicate is NULL matches neither `is_quarantined = true` nor
     `is_quarantined = false`, so it would be lost without a trace. Counting a
-    NULL result as a failure sends every row either to the clean view or to
-    the quarantine table.
+    NULL result as a failure sends every row either to the valid records or
+    to the quarantine table.
     """
     checks = " AND ".join(f"COALESCE(({rule}), FALSE)" for rule in rules.values())
     return f"NOT ({checks})"
 
 
-def build_type_rules(schema: dict[str, str]) -> dict[str, str]:
+def build_schema_rules(schema: dict[str, str]) -> dict[str, str]:
     """
-    Builds one rule per column that fails when a value could not be cast.
+    Builds the rules that fail when a row does not fit `schema`.
 
-    Silver casts with `try_cast`, which returns NULL instead of failing, and
-    keeps the original strings in the `_raw` struct. A value that was present
-    in `_raw` but is NULL after the cast did not match the declared type.
+    Auto Loader stores in `_rescued_data` the fields that are not in the schema
+    of the source files or differ from it only in letter case, so a row with
+    rescued data has lost values. Silver casts with `try_cast`, which returns
+    NULL instead of failing, and keeps the original strings in the `_raw`
+    struct: a value that was present in `_raw` but is NULL after the cast did
+    not match the declared type, which one rule per column detects.
     """
-    return {
+    type_rules = {
         f"{column}_has_valid_type": f"_raw.`{column}` IS NULL OR `{column}` IS NOT NULL"
         for column in schema
     }
+    return {"no_rescued_data": "_rescued_data IS NULL"} | type_rules
