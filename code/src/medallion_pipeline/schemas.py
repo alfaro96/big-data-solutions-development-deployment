@@ -1,5 +1,4 @@
-"""
-Column types that the silver layer guarantees for each bronze table.
+"""Column types that the silver layer guarantees for each bronze table.
 
 The types are those of the landing zone data contract
 (`code/docs/data-contract.md`). Bronze stores every field of the source files

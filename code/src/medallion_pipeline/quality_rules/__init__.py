@@ -9,6 +9,7 @@ from .customers import CUSTOMER_RULES
 from .labels import LABEL_RULES
 from .transactions import TRANSACTION_RULES
 
+
 _RULES_BY_TABLE = {
     "customers": CUSTOMER_RULES,
     "transactions": TRANSACTION_RULES,

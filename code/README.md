@@ -26,6 +26,8 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ├── resources/  # Infraestructura como código (definiciones de clústeres, etc.) y dashboards
 ├── src/  # Código fuente principal del proyecto
 │   └── medallion_pipeline/  # Pipeline de carga, extracción y transformación
+├── tests/  # Tests del código que no necesita Spark
+├── docs/  # Reglas del código, contrato de datos y referencia de Databricks
 ├── .gitignore  # Reglas de exclusión para el gestor de control de versiones
 ├── databricks.yml  # Configuración del Databricks Asset Bundle
 ├── LICENSE  # Información sobre la licencia del repositorio
@@ -58,6 +60,16 @@ Antes de ejecutar cualquier código, el entorno de ingesta debe estar preparado:
 3. Crea un esquema llamado `credit_card_fraud` (o el correspondiente a tu proyecto).
 4. Dentro del esquema, crea un volumen llamado `landing_zone`.
 5. Entra en el volumen y pulsa `Upload to this volume`. Sube las carpetas `master`, `events` y `source_buffer` generadas localmente, con la estructura de `code/docs/data-contract.md`.
+
+## Comprobaciones antes de cada *commit*
+
+Con las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:
+
+```bash
+ruff format .
+ruff check .
+pytest
+```
 
 ## Licencia
 
