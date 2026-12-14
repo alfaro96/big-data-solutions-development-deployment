@@ -50,6 +50,7 @@ known-first-party = [
     "settings",
     "source_system",
     "splits",
+    "training",
 ]
 lines-after-imports = 2
 

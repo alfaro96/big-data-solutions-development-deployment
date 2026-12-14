@@ -23,8 +23,9 @@ from columns import (
 
 
 # Decision thresholds that the sweep tries, shared by the threshold search and
-# its figure so that the chosen value is the one shown.
-THRESHOLD_GRID = np.linspace(0.01, 0.99, 99)
+# its figure so that the chosen value is the one shown. The division keeps each
+# value the nearest float to its decimal, so 0.95 is logged as 0.95.
+THRESHOLD_GRID = np.arange(1, 1000) / 1000
 
 # Index of the fraud class in the probability vector of a binary classifier.
 FRAUD_CLASS = 1
@@ -85,13 +86,16 @@ def threshold_metrics(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Returns the fraud precision, recall and F1 at each value of `THRESHOLD_GRID`.
 
-    A metric without a denominator (no positive predictions, for example) is 0.
+    A row is flagged when its probability is strictly above the threshold, the
+    rule of Spark's `LogisticRegressionModel`, so the metrics match the model's
+    predictions. A metric without a denominator (no positive predictions, for
+    example) is 0.
     """
     is_fraud = y_true.astype(bool)
     frauds = is_fraud.sum()
     precision, recall, f1 = (np.zeros(len(THRESHOLD_GRID)) for _ in range(3))
     for index, threshold in enumerate(THRESHOLD_GRID):
-        is_flagged = y_prob >= threshold
+        is_flagged = y_prob > threshold
         true_positives = (is_flagged & is_fraud).sum()
         flagged = is_flagged.sum()
         precision[index] = true_positives / flagged if flagged else 0.0

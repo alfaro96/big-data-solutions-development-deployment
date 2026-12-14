@@ -82,6 +82,7 @@ WINDOW_30D_MS = 30 * WINDOW_24H_MS
 
 GOLD_TRANSACTION_TRAINING_SET_TABLE = "gold_transaction_training_set"
 REGISTERED_MODEL_NAME = "fraud_classifier"
+EXPERIMENT_NAME = "fraud_classifier"
 ML_ARTIFACTS_VOLUME = "ml_artifacts"
 
 # Time after a transaction when its label is final: the label window plus the

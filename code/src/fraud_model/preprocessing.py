@@ -115,7 +115,7 @@ MISSING_CATEGORY = "missing"
 
 
 @dataclass(frozen=True)
-class PreprocessingParams:
+class PreprocessingHyperparameters:
     """Hyperparameters of the preprocessing stages."""
 
     imputer_strategy: str = "median"
@@ -126,6 +126,8 @@ class PreprocessingParams:
     scaler_with_std: bool = True
     ohe_drop_last: bool = True
     indexer_order_type: str = "frequencyDesc"
+    # Features left out of the model, to measure what each one adds.
+    excluded_features: tuple[str, ...] = ()
 
 
 def categorical_statement(categorical_columns: list[str]) -> str:
@@ -140,54 +142,75 @@ def categorical_statement(categorical_columns: list[str]) -> str:
     return f"SELECT *, {casts} FROM __THIS__"
 
 
+def select_features(
+    excluded_features: tuple[str, ...],
+) -> tuple[list[str], list[str], list[str]]:
+    """Returns the imputed, never null and categorical features, minus the excluded.
+
+    An excluded name that is not a feature of the model raises a `ValueError`, so
+    a typo cannot leave the model unchanged.
+    """
+    feature_lists = (IMPUTED_FEATURES, NON_NULL_FEATURES, CATEGORICAL_FEATURES)
+    unknown = set(excluded_features).difference(*feature_lists)
+    if unknown:
+        msg = f"Excluded features that the model does not have: {sorted(unknown)}"
+        raise ValueError(msg)
+    imputed, non_null, categorical = (
+        [feature for feature in features if feature not in excluded_features]
+        for features in feature_lists
+    )
+    return imputed, non_null, categorical
+
+
 def build_preprocessing_stages(
-    params: PreprocessingParams,
+    hyperparameters: PreprocessingHyperparameters,
 ) -> list[Estimator | Transformer]:
     """Builds the preprocessing stages, which end in the scaled `FEATURES_COLUMN`.
 
     The stages are new on every call, so no fitted state leaks between runs.
     """
-    imputed_columns = [f"{column}_imp" for column in IMPUTED_FEATURES]
-    string_columns = [f"{column}_str" for column in CATEGORICAL_FEATURES]
-    indexed_columns = [f"{column}_idx" for column in CATEGORICAL_FEATURES]
-    encoded_columns = [f"{column}_ohe" for column in CATEGORICAL_FEATURES]
+    imputed, non_null, categorical = select_features(hyperparameters.excluded_features)
+    imputed_columns = [f"{column}_imp" for column in imputed]
+    string_columns = [f"{column}_str" for column in categorical]
+    indexed_columns = [f"{column}_idx" for column in categorical]
+    encoded_columns = [f"{column}_ohe" for column in categorical]
     return [
         SQLTransformer(statement=ENGINEERED_FEATURES_STATEMENT),
         Imputer(
-            inputCols=IMPUTED_FEATURES,
+            inputCols=imputed,
             outputCols=imputed_columns,
-            strategy=params.imputer_strategy,
+            strategy=hyperparameters.imputer_strategy,
         ),
-        SQLTransformer(statement=categorical_statement(CATEGORICAL_FEATURES)),
+        SQLTransformer(statement=categorical_statement(categorical)),
         # A category unseen in training gets an index of its own at inference
         # instead of failing.
         StringIndexer(
             inputCols=string_columns,
             outputCols=indexed_columns,
             handleInvalid="keep",
-            stringOrderType=params.indexer_order_type,
+            stringOrderType=hyperparameters.indexer_order_type,
         ),
         OneHotEncoder(
             inputCols=indexed_columns,
             outputCols=encoded_columns,
             handleInvalid="keep",
-            dropLast=params.ohe_drop_last,
+            dropLast=hyperparameters.ohe_drop_last,
         ),
         # Nothing here should be null, so a null is a data error and fails.
         VectorAssembler(
-            inputCols=imputed_columns + NON_NULL_FEATURES + encoded_columns,
+            inputCols=imputed_columns + non_null + encoded_columns,
             outputCol=ASSEMBLED_FEATURES_COLUMN,
             handleInvalid="error",
         ),
         VarianceThresholdSelector(
             featuresCol=ASSEMBLED_FEATURES_COLUMN,
             outputCol=SELECTED_FEATURES_COLUMN,
-            varianceThreshold=params.variance_threshold,
+            varianceThreshold=hyperparameters.variance_threshold,
         ),
         StandardScaler(
             inputCol=SELECTED_FEATURES_COLUMN,
             outputCol=FEATURES_COLUMN,
-            withMean=params.scaler_with_mean,
-            withStd=params.scaler_with_std,
+            withMean=hyperparameters.scaler_with_mean,
+            withStd=hyperparameters.scaler_with_std,
         ),
     ]

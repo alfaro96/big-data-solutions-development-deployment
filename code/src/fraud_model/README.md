@@ -9,6 +9,7 @@ fraud_model/
 ├── columns.py  # Nombres de las columnas que el modelo lee y escribe
 ├── splits.py  # Etiqueta, partición temporal y pesos de clase
 ├── preprocessing.py  # Características del modelo y etapas del preprocesado
+├── training.py  # Pipeline del modelo: preprocesado y clasificador
 ├── evaluation.py  # Métricas, umbral de decisión y nombres de las características
 └── figures.py  # Figuras de diagnóstico
 ```

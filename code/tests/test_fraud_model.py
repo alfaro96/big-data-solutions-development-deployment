@@ -17,6 +17,7 @@ from preprocessing import (
     MISSING_CATEGORY,
     NON_NULL_FEATURES,
     categorical_statement,
+    select_features,
 )
 from schemas import TRANSACTION_SCHEMA
 from splits import class_weights, split_boundaries
@@ -51,6 +52,13 @@ def test_class_weights_need_both_classes_and_labels(counts):
         class_weights(counts)
 
 
+def test_threshold_metrics_flag_only_above_the_threshold():
+    precision, recall, _ = threshold_metrics(np.array([1, 0]), np.array([0.5, 0.5]))
+
+    at_half = int(np.argmin(np.abs(THRESHOLD_GRID - 0.5)))
+    assert (precision[at_half], recall[at_half]) == (0.0, 0.0)
+
+
 def test_threshold_metrics_count_the_fraud_class():
     y_true = np.array([1, 1, 0, 0])
     y_prob = np.array([0.9, 0.4, 0.6, 0.1])
@@ -65,7 +73,7 @@ def test_threshold_metrics_count_the_fraud_class():
 def test_best_threshold_separates_the_classes():
     threshold, f1 = find_best_threshold(np.array([1, 0, 0]), np.array([0.8, 0.3, 0.2]))
 
-    assert 0.3 < threshold <= 0.8
+    assert 0.3 <= threshold < 0.8
     assert f1 == 1.0
 
 
@@ -89,6 +97,19 @@ def test_input_columns_are_in_the_training_set():
 
     for column in INPUT_COLUMNS:
         assert column in TRANSACTION_SCHEMA or f"{column} " in gold_source, column
+
+
+def test_excluded_features_leave_the_model():
+    imputed, non_null, categorical = select_features(("transaction_hour", "age"))
+
+    assert "age" not in imputed
+    assert "transaction_hour" not in categorical
+    assert non_null == NON_NULL_FEATURES
+
+
+def test_excluding_an_unknown_feature_fails():
+    with pytest.raises(ValueError, match="gender"):
+        select_features(("gender",))
 
 
 def test_nulls_become_a_category():
