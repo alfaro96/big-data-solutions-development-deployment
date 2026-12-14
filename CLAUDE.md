@@ -55,6 +55,7 @@ Se aplica a cualquier texto, en cualquier idioma: documentación, diapositivas y
 
 * Las enumeraciones abiertas terminan en «, etc.», también en inglés, nunca en puntos suspensivos. Los puntos suspensivos solo se usan cuando son sintaxis (`f(...)`, `{1, ..., n}`) o marcan texto omitido en una ruta o una cita.
 * En español, las comillas son angulares («…») para cualquier cita o texto entrecomillado, incluidas las citas en inglés; dentro de ellas, las curvas (“…”). Las rectas (`"…"`) solo aparecen dentro del código y en los textos en inglés.
+* En español, el término español cuando hay uno asentado (característica, partición, umbral, conjunto de datos, etc.); el inglés, en cursiva, solo cuando no lo hay o es el habitual en el ámbito (*pipeline*, *notebook*, *job*, *commit*).
 
 ## Formato de los textos en Markdown
 

@@ -21,7 +21,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 
 ```text
 ├── .vscode/  # Configuraciones del entorno visual
-├── notebooks/  # Libretas interactivas para análisis, modelado y despliegue
+├── notebooks/  # *Notebooks* interactivos para análisis, modelado y despliegue
 ├── alerts/  # Consultas que alimentan las alertas para monitorización del modelo
 ├── resources/  # Infraestructura como código (definiciones de clústeres, etc.) y dashboards
 ├── src/  # Código fuente principal del proyecto

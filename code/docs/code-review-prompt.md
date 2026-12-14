@@ -24,7 +24,7 @@ Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/
 
 ## Criterios universales (todas las fases)
 
-1. **Corrección metodológica:** *data leakage*, *training-serving skew*, *splits* temporales, métricas adecuadas, decisiones inaceptables en producción.
+1. **Corrección metodológica:** fuga de datos, *training-serving skew*, particiones temporales, métricas adecuadas, decisiones inaceptables en producción.
 2. **Arquitectura de ficheros:** configuración según «Configuración» de `code/docs/coding-standards.md` (lo que cambia por entorno, en el *bundle*; lo que no, en `settings.py`); utils solo con funciones, sin I/O ni efectos al importarse; datos cargados en el *notebook* y pasados por parámetro; *notebooks* vs *scripts*; lógica en el sitio correcto.
 3. **Nomenclatura:** PEP 8, nombres descriptivos, booleanos `is_/has_`, funciones con verbo, *type hints*, sufijos de columnas homogéneos, convención `capa_entidad` en tablas.
 4. **Consistencia interna:** mismos nombres y valores en todos los ficheros, columnas excluidas iguales en entrenamiento e inferencia, esquemas del *pipeline* coherentes con lo que escriben los *notebooks*, DRY.
@@ -37,9 +37,9 @@ Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/
 
 * **F1:** estructura estándar de un proyecto con *bundle* de Databricks, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, cuatro *jobs* y cadencias).
 * **F2:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
-* **F3:** fuentes de las *spines* (*training* frente a *inference*) y de las tablas de características, *point-in-time correctness* (ventanas con límite -1 ms, etiquetas filtradas por su disponibilidad), constantes de ventana, nulos de las *features* sin historial, claves primarias con `TIMESERIES`, nombres únicos de *constraints*, comentarios de tabla y columna, *features* en `features.py` con *tests*.
+* **F3:** fuentes de las *spines* (*training* frente a *inference*) y de las tablas de características, *point-in-time correctness* (ventanas con límite -1 ms, etiquetas filtradas por su disponibilidad), constantes de ventana, nulos de las características sin historial, claves primarias con `TIMESERIES`, nombres únicos de *constraints*, comentarios de tabla y columna, características en `features.py` con *tests*.
 * **F4:** aislamiento con `dbutils.notebook.run()`, hiperparámetros como parámetros de MLflow, artefactos, umbral óptimo, métrica de selección (AUC-PR), ejemplos de entrada/salida, alias `candidate`, ruta del experimento.
-* **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla *baseline* y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
+* **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla de referencia y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
 * **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
 * **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* según «*Docstrings*» de `code/docs/coding-standards.md`; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 

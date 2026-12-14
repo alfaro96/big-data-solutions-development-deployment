@@ -32,7 +32,7 @@ Los ficheros `transformations/03_gold_*.py` publican las tablas de las que leen 
 * `transformations/`: un fichero por capa, salvo oro, que tiene uno por tabla o grupo de tablas. El *pipeline* toma todos los ficheros de esta carpeta.
 * `settings.py`: nombres de las tablas publicadas y parámetros de negocio, iguales en todos los entornos; lo que cambia por entorno llega del *bundle* por la `configuration` del *pipeline*.
 * `schemas.py`: tipos de las columnas que plata garantiza para cada tabla de bronce.
-* `features.py`: funciones que calculan las *features* de comportamiento de los clientes sobre `DataFrame` de Spark, sin leer ni escribir tablas, para poder probarlas fuera del *pipeline*.
+* `features.py`: funciones que calculan las características de comportamiento de los clientes sobre `DataFrame` de Spark, sin leer ni escribir tablas, para poder probarlas fuera del *pipeline*.
 * `quality_rules/`: reglas de calidad declarativas. Cada tabla tiene su fichero (`customers.py`, `labels.py` y `transactions.py`) con un diccionario de reglas, y `__init__.py` ofrece `get_rules`, que devuelve las de una tabla, y las funciones que construyen las reglas de esquema y la condición de cuarentena.
 
 ## Despliegue y ejecución

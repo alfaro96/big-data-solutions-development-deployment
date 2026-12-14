@@ -9,7 +9,7 @@ Simula el sistema de origen de un emisor de tarjetas y escribe sus entregas en l
 * **Fraude:** episodios sobre tarjetas comprometidas que acaban cuando se detecta el fraude: pruebas con importes mínimos seguidas de compras grandes en línea, tarjetas clonadas usadas en el extranjero y robos de cuenta con transferencias. Alrededor del 1 % de las transacciones son fraude, más en noviembre y diciembre y con tendencia creciente.
 * **Etiquetas:** el fraude se confirma días después de detectarse; las transacciones legítimas, entre 45 y 59 días después, al cerrarse el plazo de reclamación. Un 2 % nunca se confirma.
 * **Sesgos:** la exposición al fraude crece con la edad y es mayor con ingresos bajos y sin 2FA, como ocurre en los datos reales, lo que permite medir la equidad del modelo por grupos.
-* ***Drift*:** desde marzo del año de la simulación aumentan los pagos sin contacto y desde el móvil, suben los importes y aparece un patrón de fraude nuevo (micropagos en el extranjero que parecen legítimos), de modo que un modelo entrenado antes se degrada.
+* **Deriva:** desde marzo del año de la simulación aumentan los pagos sin contacto y desde el móvil, suben los importes y aparece un patrón de fraude nuevo (micropagos en el extranjero que parecen legítimos), de modo que un modelo entrenado antes se degrada.
 * **Entrega:** la mayoría de los registros llega en minutos y algunos hasta un día después; un 0,1 % se entrega dos veces y un 0,05 % incumple el contrato (valores fuera de dominio, formatos incorrectos o campos obligatorios ausentes), así que plata tiene duplicados que descartar y registros que poner en cuarentena.
 
 ## Cómo funciona
@@ -24,7 +24,7 @@ Todo el calendario se deriva de `INITIAL_LOAD_AT` (`source_system.py`), el momen
 |---|---|---|
 | Carga inicial: los dos años anteriores | Del 1 de enero de 2025 al 31 de diciembre de 2026 | Entrenamiento, validación y prueba del modelo |
 | Entregas horarias: los tres primeros trimestres | Del 1 de enero al 30 de septiembre de 2027 | Inferencia y monitorización |
-| *Drift* | Desde el 1 de marzo de 2027 | Degradación del modelo que debe detectar la monitorización |
+| Deriva | Desde el 1 de marzo de 2027 | Degradación del modelo que debe detectar la monitorización |
 
 Si la *landing zone* está vacía, la primera ejecución escribe la carga inicial; después, cada ejecución añade `--hours` entregas horarias. Pasado el 30 de septiembre ya no hay transacciones nuevas, y las entregas terminan cuando llegan las últimas etiquetas, unos dos meses después.
 

@@ -76,12 +76,12 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 (1) ¿Se entendería el código sin el comentario? Si sí, sobra. (2) ¿Alguien podría romper algo por no saber esto? Si sí, falta o debe ser más visible.
 
-## Datos y *features*
+## Datos y características
 
 * **Columnas desde el contrato:** las listas de columnas que reproducen una entidad del contrato se derivan de `schemas.py`; solo se escriben a mano las que se añaden o se excluyen.
 * **Booleanos como booleanos:** las columnas `BOOLEAN` se usan como condición (`F.count_if("cross_border")`), nunca comparadas con `1` o `0`.
 * **Categorías derivadas sin valor por defecto:** una columna derivada por casos enumera los valores del dominio y deja nulo lo que no encaja; `otherwise` solo se usa cuando el resto del dominio es de verdad una categoría.
-* ***Point-in-time*:** una *feature* que usa datos que llegan después del evento (etiquetas, contracargos, etc.) filtra por el momento en que estuvieron disponibles (`label_available_at < transaction_at`), no por el del evento al que se refieren.
+* ***Point-in-time*:** una característica que usa datos que llegan después del evento (etiquetas, contracargos, etc.) filtra por el momento en que estuvieron disponibles (`label_available_at < transaction_at`), no por el del evento al que se refieren.
 
 ## Robustez
 
