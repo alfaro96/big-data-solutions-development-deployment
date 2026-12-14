@@ -10,7 +10,7 @@
 * **Registros completos:** cada fila describe la entidad entera, no solo los campos que cambian.
 * **Tiempo en UTC:** todas las marcas temporales están en UTC.
 * **Carga histórica:** la primera entrega de cada entidad contiene todo su histórico. Los retrasos máximos de entrega (ver «Parámetros temporales») se aplican a las entregas posteriores.
-* **Solo lo entregado:** la *landing zone* contiene únicamente ficheros ya entregados por el sistema de origen.
+* **Solo lo entregado:** las carpetas de las entidades contienen únicamente ficheros ya entregados y completos: el origen escribe cada fichero fuera de ellas y lo mueve a su carpeta cuando lo ha terminado.
 * **Validación en plata:** bronce guarda lo recibido como texto; plata convierte a los tipos de este contrato (`code/src/medallion_pipeline/schemas.py`) y aplica sus reglas (`code/src/medallion_pipeline/quality_rules/`).
 
 ## Ubicación y formato

@@ -44,4 +44,4 @@ databricks bundle deploy
 databricks bundle run medallion_pipeline
 ```
 
-Sin `-t`, ambos usan el *target* `dev`. El volumen de la *landing zone* del *target* debe existir y contener los ficheros antes de la primera ejecución.
+Sin `-t`, ambos usan el *target* `dev`. El volumen de la *landing zone* del *target* debe existir y contener al menos la carga inicial, que escribe el generador de datos (`code/src/data_generator/README.md`).

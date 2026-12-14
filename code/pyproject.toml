@@ -35,10 +35,19 @@ extend-ignore-names = ["F"]
 convention = "google"
 
 [tool.ruff.lint.isort]
-# The pipeline adds its root folder to `sys.path`, so these are top-level imports.
-known-first-party = ["features", "quality_rules", "schemas", "settings"]
+# The pipeline and the data generator run with their own folder on `sys.path`, so
+# their modules are top-level imports.
+known-first-party = [
+    "deliveries",
+    "features",
+    "generate_data",
+    "quality_rules",
+    "schemas",
+    "settings",
+    "source_system",
+]
 lines-after-imports = 2
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src/medallion_pipeline"]
+pythonpath = ["src/medallion_pipeline", "src/data_generator"]

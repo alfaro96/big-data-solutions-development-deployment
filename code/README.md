@@ -25,6 +25,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ├── alerts/  # Consultas que alimentan las alertas para monitorización del modelo
 ├── resources/  # Infraestructura como código (definiciones de clústeres, etc.) y dashboards
 ├── src/  # Código fuente principal del proyecto
+│   ├── data_generator/  # Generador de datos que simula el sistema de origen
 │   └── medallion_pipeline/  # Pipeline de carga, extracción y transformación
 ├── tests/  # Tests del código que no necesita Spark
 ├── docs/  # Reglas del código, contrato de datos y referencia de Databricks
@@ -42,7 +43,6 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ### 1. Espacio de trabajo
 
 * Disponer de una cuenta activa en **Databricks**.
-* Haber ejecutado localmente el *script* generador de datos proporcionado en la asignatura.
 
 ### 2. Clonar el repositorio
 
@@ -59,7 +59,7 @@ Antes de ejecutar cualquier código, el entorno de ingesta debe estar preparado:
 2. Selecciona el catálogo `workspace`.
 3. Crea un esquema llamado `credit_card_fraud` (o el correspondiente a tu proyecto).
 4. Dentro del esquema, crea un volumen llamado `landing_zone`.
-5. Entra en el volumen y pulsa `Upload to this volume`. Sube las carpetas `master`, `events` y `source_buffer` generadas localmente, con la estructura de `code/docs/data-contract.md`.
+5. Escribe los datos en el volumen con el generador de datos (`code/src/data_generator/README.md`), que simula el sistema de origen y cumple `code/docs/data-contract.md`.
 
 ## Comprobaciones antes de cada *commit*
 

@@ -1,0 +1,43 @@
+# Data generator: plays the source system and writes its deliveries to the landing
+# zone, as the data contract (docs/data-contract.md) sets.
+#
+# The first run on an empty landing zone writes the initial load, with two years of
+# history; each later run writes the next "hours" hourly deliveries. The bundle
+# includes this file from databricks.yml.
+
+resources:
+  jobs:
+    # Key of the resource inside the bundle, used by commands such as
+    # databricks bundle run data_generator --params hours=24.
+    data_generator:
+      # Name shown in the workspace. Development mode adds the "[dev <user>]" prefix.
+      name: data_generator
+      # Standard mode starts more slowly than performance optimized, the serverless
+      # default, but uses fewer DBUs; the generator does not need to start fast.
+      performance_target: STANDARD
+      # Jobs have no time limit by default; the initial load takes about a minute.
+      timeout_seconds: 3600
+      # Values that each run can override. Script tasks do not receive them on their
+      # own: the task passes them as arguments with {{job.parameters.<name>}}.
+      parameters:
+        - name: landing_zone_path
+          default: ${var.landing_zone_path}
+        - name: hours
+          default: "0"
+      # Serverless environment of the script. The generator only uses the Python
+      # standard library, so it declares no dependencies; the version is pinned so
+      # that Databricks does not change it.
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+      tasks:
+        - task_key: deliver
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/data_generator/generate_data.py
+            parameters:
+              - --landing-zone-path
+              - "{{job.parameters.landing_zone_path}}"
+              - --hours
+              - "{{job.parameters.hours}}"
