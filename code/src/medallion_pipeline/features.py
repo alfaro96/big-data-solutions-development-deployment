@@ -28,6 +28,33 @@ HISTORY_COLUMNS = [
 ]
 
 
+# Aggregations that are never null: counts are 0 over an empty window and sums
+# are made 0. The other aggregations are null without history, and the model
+# imputes them.
+NON_NULL_AGGREGATIONS = [
+    "count_tx_1h",
+    "sum_amount_1h",
+    "distinct_merchants_1h",
+    "count_cross_border_1h",
+    "count_tx_24h",
+    "sum_amount_24h",
+    "distinct_merchants_24h",
+    "distinct_merchant_countries_24h",
+    "count_tor_vpn_24h",
+    "count_3ds_failed_24h",
+    "count_tx_7d",
+    "sum_amount_7d",
+    "distinct_merchants_7d",
+    "distinct_merchant_countries_7d",
+    "distinct_device_types_7d",
+    "count_tx_30d",
+    "sum_amount_30d",
+    "distinct_merchants_30d",
+    "distinct_merchant_countries_30d",
+    "num_fraud_confirmed_30d",
+]
+
+
 def keep_valid_history(events: DataFrame) -> DataFrame:
     """Nulls the `HISTORY_COLUMNS` of the invalid transactions.
 
@@ -73,8 +100,8 @@ def compute_aggregations(events: DataFrame) -> DataFrame:
     window_30d = trailing_window(WINDOW_30D_MS)
 
     # Counts are 0 over an empty window and sums are made 0, which is their value
-    # without history. Averages, maxima and minima stay null, because they are
-    # undefined without history; the training pipeline imputes them and logs how.
+    # without history (`NON_NULL_AGGREGATIONS`). Averages, maxima and minima stay
+    # null, because they are undefined without history.
     features = events.select(
         "customer_id",
         "transaction_at",

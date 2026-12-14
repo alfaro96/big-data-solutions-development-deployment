@@ -35,19 +35,24 @@ extend-ignore-names = ["F"]
 convention = "google"
 
 [tool.ruff.lint.isort]
-# The pipeline and the data generator run with their own folder on `sys.path`, so
-# their modules are top-level imports.
+# The pipeline, the data generator and the model notebooks run with their own
+# folders on `sys.path`, so their modules are top-level imports.
 known-first-party = [
+    "columns",
     "deliveries",
+    "evaluation",
     "features",
+    "figures",
     "generate_data",
+    "preprocessing",
     "quality_rules",
     "schemas",
     "settings",
     "source_system",
+    "splits",
 ]
 lines-after-imports = 2
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src/medallion_pipeline", "src/data_generator"]
+pythonpath = ["src/medallion_pipeline", "src/data_generator", "src/fraud_model"]

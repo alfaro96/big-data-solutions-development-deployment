@@ -26,6 +26,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ├── resources/  # Infraestructura como código (definiciones de clústeres, etc.) y dashboards
 ├── src/  # Código fuente principal del proyecto
 │   ├── data_generator/  # Generador de datos que simula el sistema de origen
+│   ├── fraud_model/  # Partición, preprocesado y evaluación del modelo
 │   └── medallion_pipeline/  # Pipeline de carga, extracción y transformación
 ├── tests/  # Tests del código que no necesita Spark
 ├── docs/  # Reglas del código, contrato de datos y referencia de Databricks

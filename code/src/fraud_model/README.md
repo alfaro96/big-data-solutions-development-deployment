@@ -1,0 +1,24 @@
+# Modelo de fraude
+
+Funciones del modelo que comparten los *notebooks* de entrenamiento, evaluación y producción. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas o figuras, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
+
+## Estructura
+
+```text
+fraud_model/
+├── columns.py  # Nombres de las columnas que el modelo lee y escribe
+├── splits.py  # Partición temporal y pesos de clase
+├── preprocessing.py  # Clasificación de las columnas y etapas del preprocesado
+├── evaluation.py  # Métricas, umbral de decisión y nombres de las features
+└── figures.py  # Figuras de diagnóstico
+```
+
+## Partición temporal
+
+Una transacción solo tiene su etiqueta definitiva `LABEL_MATURITY` después de ocurrir (`code/src/medallion_pipeline/settings.py`): hasta entonces, una legítima puede seguir sin etiqueta mientras que un fraude ya puede tenerla, así que las transacciones recientes inflarían la tasa de fraude. Por eso `split_boundaries` parte del último `label_available_at` de los datos, retrocede `LABEL_MATURITY` hasta medianoche y, desde ese corte hacia atrás, toma la prueba y la validación (`TEST_WINDOW_MONTHS` y `VALIDATION_WINDOW_MONTHS`); el entrenamiento es todo lo anterior. Con la carga inicial de dos años, el reparto queda en torno al 70 %, 15 % y 15 %.
+
+`split_by_time` aplica esas fronteras como intervalos semiabiertos, así que cada transacción cae en una sola partición.
+
+## Uso desde los *notebooks*
+
+Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas y `python-dateutil`, y además `matplotlib` y `scikit-learn` para `figures.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»); que incluya también los demás está pendiente de verificación en el *workspace*.
