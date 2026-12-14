@@ -1,6 +1,6 @@
 """Gold layer: customer profile feature table, one row per customer version.
 
-Each row is the state of a customer from the start of its version on, so an AS OF
+Each row is the state of a customer from its `customer_updated_at` on, so an AS OF
 join on the transaction time picks the version that was valid then, including a
 closure.
 """
@@ -28,19 +28,18 @@ from settings import (
 ###############################################################################
 
 # Every contract column is a profile column, so a new field reaches gold without
-# editing this file, except the update and closure times: the version start
-# already holds the first, and `is_customer_closed` replaces the second.
+# editing this file, except the closure time, which `is_customer_closed` replaces.
 PROFILE_CONTRACT_COLUMNS = [
-    column
-    for column in CUSTOMER_SCHEMA
-    if column not in ("customer_updated_at", "customer_closed_at")
+    column for column in CUSTOMER_SCHEMA if column != "customer_closed_at"
 ]
 
 # The primary key makes this a feature table in Unity Catalog, with no
 # registration call. TIMESERIES marks the time column of the AS OF join: a
-# transaction gets the latest version that started at or before it.
+# transaction gets the latest version updated at or before it. `customer_updated_at`
+# is the start of the version, since AUTO CDC sequences the history by it.
 PROFILE_SCHEMA = """
     customer_id STRING NOT NULL,
+    customer_updated_at TIMESTAMP NOT NULL,
     age INT,
     gender STRING,
     income_bracket STRING,
@@ -59,18 +58,17 @@ PROFILE_SCHEMA = """
     phone_verified BOOLEAN,
     preferred_channel STRING,
     loyalty_points_balance INT,
-    __START_AT TIMESTAMP NOT NULL,
-    __END_AT TIMESTAMP,
     is_customer_closed BOOLEAN NOT NULL,
     age_group STRING,
     income_group STRING,
-    CONSTRAINT gold_customer_profile_pk PRIMARY KEY (customer_id, __START_AT TIMESERIES)
+    CONSTRAINT gold_customer_profile_pk
+        PRIMARY KEY (customer_id, customer_updated_at TIMESERIES)
 """
 
 PROFILE_COMMENT = (
     "Gold layer. Feature table with every version of each customer profile, "
-    "valid from `__START_AT`, and the derived `is_customer_closed`, `age_group` "
-    "and `income_group`. Source: `silver_customers_history`."
+    "valid from `customer_updated_at`, and the derived `is_customer_closed`, "
+    "`age_group` and `income_group`. Source: `silver_customers_history`."
 )
 
 
@@ -81,7 +79,7 @@ PROFILE_COMMENT = (
     comment=PROFILE_COMMENT,
     schema=PROFILE_SCHEMA,
     cluster_by_auto=True,
-    cluster_by=["customer_id", "__START_AT"],
+    cluster_by=["customer_id", "customer_updated_at"],
 )
 def gold_customer_profile() -> DataFrame:
     """Projects the customer versions and derives the grouped features.
@@ -93,8 +91,6 @@ def gold_customer_profile() -> DataFrame:
     """
     return spark.read.table(SILVER_CUSTOMERS_HISTORY_TABLE).select(
         *PROFILE_CONTRACT_COLUMNS,
-        "__START_AT",
-        "__END_AT",
         col("customer_closed_at").isNotNull().alias("is_customer_closed"),
         when(col("age") < ADULT_MIN_AGE, "young")
         .when(col("age") < SENIOR_MIN_AGE, "adult")

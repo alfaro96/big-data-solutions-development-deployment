@@ -170,7 +170,7 @@ TRANSACTIONS_COMMENT = (
     "Silver layer. Every credit card transaction, typed as declared in "
     "`schemas.py`, with `is_valid` telling whether it passed the data quality "
     "rules. Inference scores every transaction, so none is left out here; "
-    "training only uses the valid ones, through `silver_fraud_events`."
+    "training and the customer history only use the valid ones."
 )
 
 TRANSACTION_RULES = build_schema_rules(TRANSACTION_SCHEMA) | get_rules("transactions")
@@ -230,8 +230,8 @@ QUARANTINE_LABELS_COMMENT = (
 )
 LABELS_COMMENT = (
     "Silver layer. Valid fraud labels, typed as declared in `schemas.py`. Source "
-    "of the training join (`silver_fraud_events`) and of the gold inference "
-    "tables."
+    "of the training join (`silver_fraud_events`) and of the fraud history of "
+    "`gold_customer_aggregations`."
 )
 
 LABEL_RULES = build_schema_rules(LABEL_SCHEMA) | get_rules("labels")
@@ -280,7 +280,7 @@ FRAUD_EVENTS_COMMENT = (
     "Silver layer. Valid credit card transactions joined with their fraud labels. "
     "A transaction is written when its label arrives or, with a null `is_fraud`, "
     f"once its {LABEL_MAX_DELAY} label window has passed without one. Source of "
-    "the gold training tables."
+    "the gold training spine."
 )
 
 

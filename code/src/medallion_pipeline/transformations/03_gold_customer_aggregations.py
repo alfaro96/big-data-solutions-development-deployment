@@ -1,9 +1,9 @@
 """Gold layer: behavioral features of each customer over rolling windows.
 
-Every transaction gets the aggregates of the customer's earlier transactions over
-the last hour, day, week and month, so each row holds only what was known just
-before it. The Feature Store joins these rows to the transaction spines with an
-AS OF join on `transaction_at`. The windows are computed in batch, because a
+Every transaction gets the aggregates of the customer's earlier valid transactions
+over the last hour, day, week and month, so each row holds only what was known
+just before it. The Feature Store joins these rows to the transaction spines with
+an AS OF join on `transaction_at`. The windows are computed in batch, because a
 rolling window over every transaction has no streaming equivalent.
 """
 
@@ -17,9 +17,7 @@ from pyspark.sql import DataFrame, Window, WindowSpec
 from pyspark.sql import functions as F
 
 from settings import (
-    GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE,
-    GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE,
-    SILVER_FRAUD_EVENTS_TABLE,
+    GOLD_CUSTOMER_AGGREGATIONS_TABLE,
     SILVER_LABELS_TABLE,
     SILVER_TRANSACTIONS_TABLE,
     WINDOW_1H_MS,
@@ -55,8 +53,9 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
     """Computes the rolling window features of every transaction in one pass.
 
     `events` holds one row per transaction with its customer, `transaction_at`,
-    the transaction fields and `is_fraud`; the result holds one row per customer
-    and transaction instant with the behavioral features.
+    the transaction fields, `is_fraud` and `label_available_at`; the result
+    holds one row per customer and transaction instant with the behavioral
+    features.
     """
     window_1h = _trailing_window(WINDOW_1H_MS)
     window_24h = _trailing_window(WINDOW_24H_MS)
@@ -113,7 +112,18 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
         F.size(F.collect_set("merchant_country").over(window_30d)).alias(
             "distinct_countries_30d"
         ),
-        F.count_if("is_fraud").over(window_30d).alias("num_fraud_confirmed_30d"),
+        # A fraud counts only once its label was available before this
+        # transaction. Labels arrive up to `LABEL_MAX_DELAY` after their
+        # transaction, so counting every label in the window would give training
+        # a value unknown at scoring time.
+        F.size(
+            F.filter(
+                F.collect_list(
+                    F.when(F.col("is_fraud"), F.col("label_available_at"))
+                ).over(window_30d),
+                lambda label_available_at: label_available_at < F.col("transaction_at"),
+            )
+        ).alias("num_fraud_confirmed_30d"),
     )
 
     # Null when the customer has no history in the last 30 days, and imputed to
@@ -129,13 +139,12 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
 
 
 ###############################################################################
-# Feature tables
+# Feature table
 ###############################################################################
 
-# Both tables share the columns and differ only in the name of the primary key,
-# which must be unique. The primary key makes each one a feature table in Unity
-# Catalog; TIMESERIES marks the time column of the AS OF join.
-AGGREGATIONS_SCHEMA_TEMPLATE = """
+# The primary key makes this a feature table in Unity Catalog; TIMESERIES marks
+# the time column of the AS OF join.
+AGGREGATIONS_SCHEMA = """
     customer_id STRING NOT NULL,
     transaction_at TIMESTAMP NOT NULL,
     count_tx_1h BIGINT,
@@ -166,60 +175,70 @@ AGGREGATIONS_SCHEMA_TEMPLATE = """
     distinct_countries_30d INT,
     num_fraud_confirmed_30d BIGINT,
     spend_24h_vs_avg_30d_ratio DOUBLE,
-    CONSTRAINT {primary_key} PRIMARY KEY (customer_id, transaction_at TIMESERIES)
+    CONSTRAINT gold_customer_aggregations_pk
+        PRIMARY KEY (customer_id, transaction_at TIMESERIES)
 """
 
-AGGREGATIONS_TRAINING_COMMENT = (
+# Fields of a transaction that enter the history of later ones. An invalid
+# transaction keeps its own row, so it can be scored, but these fields are nulled
+# so that it never counts in a window: the features only use valid data, as
+# training does.
+HISTORY_COLUMNS = [
+    "transaction_id",
+    "amount",
+    "merchant_id",
+    "merchant_country",
+    "device_type",
+    "cross_border",
+    "is_tor_or_vpn",
+    "three_ds_result",
+    "is_fraud",
+    "label_available_at",
+]
+
+AGGREGATIONS_COMMENT = (
     "Gold layer. Feature table with the behavioral features of each customer over "
-    "the hour, day, week and month before every valid labelled transaction, for "
-    "training. Source: `silver_fraud_events`."
+    "the hour, day, week and month before every transaction, from the valid "
+    "transactions and the fraud labels available by then. Shared by the training "
+    "and inference spines. Sources: `silver_transactions` and `silver_labels`."
 )
 
 
 @dp.materialized_view(
-    name=GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE,
-    comment=AGGREGATIONS_TRAINING_COMMENT,
-    schema=AGGREGATIONS_SCHEMA_TEMPLATE.format(
-        primary_key="gold_customer_aggregations_training_pk"
-    ),
+    name=GOLD_CUSTOMER_AGGREGATIONS_TABLE,
+    comment=AGGREGATIONS_COMMENT,
+    schema=AGGREGATIONS_SCHEMA,
     cluster_by_auto=True,
     cluster_by=["customer_id", "transaction_at"],
 )
-def gold_customer_aggregations_training() -> DataFrame:
-    """Computes the features of the valid labelled transactions.
+def gold_customer_aggregations() -> DataFrame:
+    """Computes the features of every transaction with a customer and an instant.
 
-    Reads `silver_fraud_events`, which carries the fraud label that
-    `num_fraud_confirmed_30d` counts.
+    Reads every transaction from `silver_transactions`, so the history does not
+    depend on when the labels arrive and a transaction does not wait for its own
+    label to be scored. A transaction without a customer or an instant has no
+    row: the AS OF join cannot look it up.
     """
-    return _compute_aggregations(spark.read.table(SILVER_FRAUD_EVENTS_TABLE))
-
-
-AGGREGATIONS_INFERENCE_COMMENT = (
-    "Gold layer. Feature table with the behavioral features of each customer over "
-    "the hour, day, week and month before every transaction, valid or not, for "
-    "scoring. Sources: `silver_transactions` and `silver_labels`."
-)
-
-
-@dp.materialized_view(
-    name=GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE,
-    comment=AGGREGATIONS_INFERENCE_COMMENT,
-    schema=AGGREGATIONS_SCHEMA_TEMPLATE.format(
-        primary_key="gold_customer_aggregations_inference_pk"
-    ),
-    cluster_by_auto=True,
-    cluster_by=["customer_id", "transaction_at"],
-)
-def gold_customer_aggregations_inference() -> DataFrame:
-    """Computes the features of every transaction, valid or not.
-
-    Reads `silver_transactions` instead of `silver_fraud_events`, so a
-    transaction does not wait for its label to be scored. The labels that have
-    arrived are joined for `num_fraud_confirmed_30d`; a transaction without one
-    has a null `is_fraud`, which `count_if` does not count as fraud.
-    """
-    labels = spark.read.table(SILVER_LABELS_TABLE).select("transaction_id", "is_fraud")
-    events = spark.read.table(SILVER_TRANSACTIONS_TABLE).join(
-        labels, on="transaction_id", how="left"
+    labels = spark.read.table(SILVER_LABELS_TABLE).select(
+        "transaction_id", "is_fraud", "label_available_at"
     )
-    return _compute_aggregations(events)
+    events = (
+        spark.read.table(SILVER_TRANSACTIONS_TABLE)
+        .filter("customer_id IS NOT NULL AND transaction_at IS NOT NULL")
+        .join(labels, on="transaction_id", how="left")
+        .select(
+            "customer_id",
+            "transaction_at",
+            *[
+                F.when(F.col("is_valid"), F.col(column)).alias(column)
+                for column in HISTORY_COLUMNS
+            ],
+        )
+    )
+
+    # Transactions of a customer at the same instant get the same features,
+    # because the range frame leaves all of them out of each other's windows, so
+    # one row per instant keeps the primary key unique.
+    return _compute_aggregations(events).dropDuplicates(
+        ["customer_id", "transaction_at"]
+    )

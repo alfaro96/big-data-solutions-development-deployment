@@ -51,7 +51,8 @@ def gold_transaction_spine_training() -> DataFrame:
 INFERENCE_SPINE_COMMENT = (
     "Gold layer. Every credit card transaction from `silver_transactions`, valid "
     "or not, as soon as it arrives, so it can be scored before its label exists. "
-    "Labels are joined later, when they arrive."
+    "`is_valid` tells whether it passed the data quality rules. Labels are joined "
+    "later, when they arrive."
 )
 
 
@@ -61,7 +62,7 @@ INFERENCE_SPINE_COMMENT = (
     cluster_by_auto=True,
 )
 def gold_transaction_spine_inference() -> DataFrame:
-    """Streams every transaction, valid or not."""
+    """Streams every transaction, valid or not, with its `is_valid` flag."""
     return spark.readStream.table(SILVER_TRANSACTIONS_TABLE).select(
-        *TRANSACTION_COLUMNS
+        *TRANSACTION_COLUMNS, "is_valid"
     )

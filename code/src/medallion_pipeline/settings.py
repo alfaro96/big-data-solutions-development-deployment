@@ -22,8 +22,7 @@ SILVER_QUARANTINE_TRANSACTIONS_TABLE = "silver_quarantine_transactions"
 SILVER_QUARANTINE_LABELS_TABLE = "silver_quarantine_labels"
 
 GOLD_CUSTOMER_PROFILE_TABLE = "gold_customer_profile"
-GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE = "gold_customer_aggregations_training"
-GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE = "gold_customer_aggregations_inference"
+GOLD_CUSTOMER_AGGREGATIONS_TABLE = "gold_customer_aggregations"
 GOLD_TRANSACTION_SPINE_TRAINING_TABLE = "gold_transaction_spine_training"
 GOLD_TRANSACTION_SPINE_INFERENCE_TABLE = "gold_transaction_spine_inference"
 
