@@ -7,9 +7,9 @@ Funciones del modelo que comparten los *notebooks* de entrenamiento, evaluación
 ```text
 fraud_model/
 ├── columns.py  # Nombres de las columnas que el modelo lee y escribe
-├── splits.py  # Partición temporal y pesos de clase
-├── preprocessing.py  # Clasificación de las columnas y etapas del preprocesado
-├── evaluation.py  # Métricas, umbral de decisión y nombres de las features
+├── splits.py  # Etiqueta, partición temporal y pesos de clase
+├── preprocessing.py  # Características del modelo y etapas del preprocesado
+├── evaluation.py  # Métricas, umbral de decisión y nombres de las características
 └── figures.py  # Figuras de diagnóstico
 ```
 

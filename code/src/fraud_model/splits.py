@@ -1,4 +1,4 @@
-"""Temporal split of the training set and class weights for training."""
+"""Label, temporal split and class weights of the training set."""
 
 from datetime import datetime, time
 
@@ -8,6 +8,15 @@ from pyspark.sql import functions as F
 
 from columns import CLASS_WEIGHT_COLUMN, LABEL_COLUMN, TIMESTAMP_COLUMN
 from settings import LABEL_MATURITY, TEST_WINDOW_MONTHS, VALIDATION_WINDOW_MONTHS
+
+
+def cast_label_to_double(dataset: DataFrame) -> DataFrame:
+    """Casts the `BOOLEAN` label to the `DOUBLE` that Spark ML classifiers need.
+
+    Training and evaluation both call it right after loading the training set, so
+    the label has the same type everywhere.
+    """
+    return dataset.withColumn(LABEL_COLUMN, F.col(LABEL_COLUMN).cast("double"))
 
 
 def split_boundaries(label_horizon: datetime) -> tuple[datetime, datetime, datetime]:

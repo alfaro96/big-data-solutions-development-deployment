@@ -2,23 +2,29 @@
 
 import inspect
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import pytest
-from pyspark.sql.types import (
-    BooleanType,
-    DoubleType,
-    IntegerType,
-    StringType,
-    StructField,
-    StructType,
-    TimestampType,
-)
 
 from evaluation import THRESHOLD_GRID, find_best_threshold, threshold_metrics
 from features import NON_NULL_AGGREGATIONS, compute_aggregations
-from preprocessing import classify_columns
+from preprocessing import (
+    CATEGORICAL_FEATURES,
+    ENGINEERED_FEATURES,
+    IMPUTED_FEATURES,
+    INPUT_COLUMNS,
+    MISSING_CATEGORY,
+    NON_NULL_FEATURES,
+    categorical_statement,
+)
+from schemas import TRANSACTION_SCHEMA
 from splits import class_weights, split_boundaries
+
+
+TRANSFORMATIONS_FOLDER = (
+    Path(__file__).parents[1] / "src" / "medallion_pipeline" / "transformations"
+)
 
 
 def test_split_ends_at_the_label_maturity_cutoff():
@@ -63,28 +69,39 @@ def test_best_threshold_separates_the_classes():
     assert f1 == 1.0
 
 
-def test_only_nullable_numeric_features_are_imputed():
-    schema = StructType(
-        [
-            StructField("is_fraud", BooleanType()),
-            StructField("transaction_at", TimestampType()),
-            StructField("amount", DoubleType()),
-            StructField("count_tx_1h", IntegerType()),
-            StructField("cross_border", BooleanType()),
-            StructField("payment_method", StringType()),
-        ]
+def test_feature_lists_do_not_overlap():
+    lists = [IMPUTED_FEATURES, NON_NULL_FEATURES, CATEGORICAL_FEATURES]
+    features = [feature for feature_list in lists for feature in feature_list]
+
+    assert len(features) == len(set(features))
+    assert set(ENGINEERED_FEATURES) <= set(features)
+
+
+def test_input_columns_are_in_the_training_set():
+    """Every input column comes from the spine or a gold feature table."""
+    gold_sources = [
+        "03_gold_customer_profile.py",
+        "03_gold_customer_aggregations.py",
+    ]
+    gold_source = "".join(
+        (TRANSFORMATIONS_FOLDER / name).read_text() for name in gold_sources
     )
 
-    columns = classify_columns(schema)
+    for column in INPUT_COLUMNS:
+        assert column in TRANSACTION_SCHEMA or f"{column} " in gold_source, column
 
-    assert columns.imputed == ["amount"]
-    assert columns.non_null == ["count_tx_1h"]
-    assert columns.boolean == ["cross_border"]
-    assert columns.categorical == ["payment_method"]
+
+def test_nulls_become_a_category():
+    statement = categorical_statement(["three_ds_result"])
+
+    assert (
+        f"COALESCE(CAST(three_ds_result AS STRING), '{MISSING_CATEGORY}') "
+        "AS three_ds_result_str" in statement
+    )
 
 
 def test_non_null_aggregations_are_computed():
-    """A renamed aggregation would be imputed by default, so the list must follow."""
+    """A renamed aggregation would stop the assembler, so the list must follow."""
     source = inspect.getsource(compute_aggregations)
 
     for column in NON_NULL_AGGREGATIONS:
