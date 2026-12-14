@@ -1,16 +1,10 @@
-"""
-The purpose of this script is to build the behavioral feature table
-for the Feature Store. It reads clean events from the silver layer
-and calculates time-windowed aggregations per customer (e.g., spending
-velocity, transaction counts, risk signals).
+"""Gold layer: behavioral features of each customer over rolling windows.
 
-This table is keyed by `customer_id` and is designed to be published
-to the Online Feature Store for real-time inference lookups.
-
-Architecture note: We use a batch processing approach with rolling windows
-(`Window.partitionBy`) to guarantee point-in-time correctness. This ensures
-every single transaction retains its exact historical context without data
-loss.
+Every transaction gets the aggregates of the customer's earlier transactions over
+the last hour, day, week and month, so each row holds only what was known just
+before it. The Feature Store joins these rows to the transaction spines with an
+AS OF join on `transaction_at`. The windows are computed in batch, because a
+rolling window over every transaction has no streaming equivalent.
 """
 
 
@@ -19,20 +13,8 @@ loss.
 ###############################################################################
 
 import pyspark.pipelines as dp
-from pyspark.sql.functions import (
-    avg,
-    coalesce,
-    col,
-    collect_set,
-    count,
-    count_if,
-    lit,
-    max,
-    min,
-    size,
-    sum,
-)
-from pyspark.sql.window import Window
+from pyspark.sql import DataFrame, Window, WindowSpec
+from pyspark.sql import functions as F
 
 from settings import (
     GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE,
@@ -40,32 +22,120 @@ from settings import (
     SILVER_FRAUD_EVENTS_TABLE,
     SILVER_LABELS_TABLE,
     SILVER_TRANSACTIONS_TABLE,
+    WINDOW_1H_MS,
+    WINDOW_7D_MS,
+    WINDOW_24H_MS,
+    WINDOW_30D_MS,
 )
 
 
 ###############################################################################
-# Configuration variables and constants
+# Rolling window features
 ###############################################################################
 
-# Source for training aggregations: includes confirmed fraud labels via the
-# stream-stream join watermark, guaranteeing point-in-time correctness.
-training_events_source = SILVER_FRAUD_EVENTS_TABLE
+# Keeps the ratio defined when the 30-day average is 0.
+EPSILON = 1e-6
 
-# Sources for inference aggregations: every transaction, valid or not, and the
-# valid labels, without waiting for the stream-stream join watermark.
-inference_events_source = SILVER_TRANSACTIONS_TABLE
-inference_labels_source = SILVER_LABELS_TABLE
 
-EPSILON = 1e-6  # Small value used to avoid division by zero
+def _trailing_window(length_ms: int) -> WindowSpec:
+    """Frames the customer's transactions in the `length_ms` before each one.
+
+    The upper bound of -1 ms leaves the current transaction out of its own
+    features, since it is unknown until it happens, together with any other
+    transaction of the customer at the same instant.
+    """
+    return (
+        Window.partitionBy("customer_id")
+        .orderBy(F.unix_millis("transaction_at"))
+        .rangeBetween(-length_ms, -1)
+    )
+
+
+def _compute_aggregations(events: DataFrame) -> DataFrame:
+    """Computes the rolling window features of every transaction in one pass.
+
+    `events` holds one row per transaction with its customer, `transaction_at`,
+    the transaction fields and `is_fraud`; the result holds one row per customer
+    and transaction instant with the behavioral features.
+    """
+    window_1h = _trailing_window(WINDOW_1H_MS)
+    window_24h = _trailing_window(WINDOW_24H_MS)
+    window_7d = _trailing_window(WINDOW_7D_MS)
+    window_30d = _trailing_window(WINDOW_30D_MS)
+
+    # Counts are 0 over an empty window and sums are made 0, which is their value
+    # without history. Averages, maxima and minima stay null, because they are
+    # undefined without history; the training pipeline imputes them and logs how.
+    features = events.select(
+        "customer_id",
+        "transaction_at",
+        F.count("transaction_id").over(window_1h).alias("count_tx_1h"),
+        F.coalesce(F.sum("amount").over(window_1h), F.lit(0)).alias("sum_amount_1h"),
+        F.avg("amount").over(window_1h).alias("avg_amount_1h"),
+        F.size(F.collect_set("merchant_id").over(window_1h)).alias(
+            "distinct_merchants_1h"
+        ),
+        F.count_if("cross_border").over(window_1h).alias("count_cross_border_1h"),
+        F.count("transaction_id").over(window_24h).alias("count_tx_24h"),
+        F.coalesce(F.sum("amount").over(window_24h), F.lit(0)).alias("sum_amount_24h"),
+        F.avg("amount").over(window_24h).alias("avg_amount_24h"),
+        F.max("amount").over(window_24h).alias("max_amount_24h"),
+        F.size(F.collect_set("merchant_id").over(window_24h)).alias(
+            "distinct_merchants_24h"
+        ),
+        F.size(F.collect_set("merchant_country").over(window_24h)).alias(
+            "distinct_countries_24h"
+        ),
+        F.count_if("is_tor_or_vpn").over(window_24h).alias("count_tor_vpn_24h"),
+        F.count_if(F.col("three_ds_result") == "failed")
+        .over(window_24h)
+        .alias("count_3ds_failed_24h"),
+        F.count("transaction_id").over(window_7d).alias("count_tx_7d"),
+        F.coalesce(F.sum("amount").over(window_7d), F.lit(0)).alias("sum_amount_7d"),
+        F.avg("amount").over(window_7d).alias("avg_amount_7d"),
+        F.size(F.collect_set("merchant_id").over(window_7d)).alias(
+            "distinct_merchants_7d"
+        ),
+        F.size(F.collect_set("merchant_country").over(window_7d)).alias(
+            "distinct_countries_7d"
+        ),
+        F.size(F.collect_set("device_type").over(window_7d)).alias(
+            "distinct_devices_7d"
+        ),
+        F.count("transaction_id").over(window_30d).alias("count_tx_30d"),
+        F.coalesce(F.sum("amount").over(window_30d), F.lit(0)).alias("sum_amount_30d"),
+        F.avg("amount").over(window_30d).alias("avg_amount_30d"),
+        F.max("amount").over(window_30d).alias("max_amount_30d"),
+        F.min("amount").over(window_30d).alias("min_amount_30d"),
+        F.size(F.collect_set("merchant_id").over(window_30d)).alias(
+            "distinct_merchants_30d"
+        ),
+        F.size(F.collect_set("merchant_country").over(window_30d)).alias(
+            "distinct_countries_30d"
+        ),
+        F.count_if("is_fraud").over(window_30d).alias("num_fraud_confirmed_30d"),
+    )
+
+    # Null when the customer has no history in the last 30 days, and imputed to
+    # 1.0, "spending as usual", the most conservative baseline for a customer
+    # without prior activity in the window.
+    return features.withColumn(
+        "spend_24h_vs_avg_30d_ratio",
+        F.coalesce(
+            F.col("sum_amount_24h") / (F.col("avg_amount_30d") + F.lit(EPSILON)),
+            F.lit(1.0),
+        ),
+    )
 
 
 ###############################################################################
-# Shared schema and table properties
+# Feature tables
 ###############################################################################
 
-gold_profile_table_properties = {"delta.enableChangeDataFeed": "true"}
-
-gold_aggregations_schema_template = """
+# Both tables share the columns and differ only in the name of the primary key,
+# which must be unique. The primary key makes each one a feature table in Unity
+# Catalog; TIMESERIES marks the time column of the AS OF join.
+AGGREGATIONS_SCHEMA_TEMPLATE = """
     customer_id STRING NOT NULL,
     transaction_at TIMESTAMP NOT NULL,
     count_tx_1h BIGINT,
@@ -96,228 +166,60 @@ gold_aggregations_schema_template = """
     distinct_countries_30d INT,
     num_fraud_confirmed_30d BIGINT,
     spend_24h_vs_avg_30d_ratio DOUBLE,
-    CONSTRAINT {pk_name} PRIMARY KEY (customer_id, transaction_at TIMESERIES)
+    CONSTRAINT {primary_key} PRIMARY KEY (customer_id, transaction_at TIMESERIES)
 """
 
-gold_aggregations_schema = gold_aggregations_schema_template.format(
-    pk_name="gold_customer_aggregations_training_pk"
+AGGREGATIONS_TRAINING_COMMENT = (
+    "Gold layer. Feature table with the behavioral features of each customer over "
+    "the hour, day, week and month before every valid labelled transaction, for "
+    "training. Source: `silver_fraud_events`."
 )
 
-gold_aggregations_inference_schema = gold_aggregations_schema_template.format(
-    pk_name="gold_customer_aggregations_inference_pk"
+
+@dp.materialized_view(
+    name=GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE,
+    comment=AGGREGATIONS_TRAINING_COMMENT,
+    schema=AGGREGATIONS_SCHEMA_TEMPLATE.format(
+        primary_key="gold_customer_aggregations_training_pk"
+    ),
+    cluster_by_auto=True,
+    cluster_by=["customer_id", "transaction_at"],
+)
+def gold_customer_aggregations_training() -> DataFrame:
+    """Computes the features of the valid labelled transactions.
+
+    Reads `silver_fraud_events`, which carries the fraud label that
+    `num_fraud_confirmed_30d` counts.
+    """
+    return _compute_aggregations(spark.read.table(SILVER_FRAUD_EVENTS_TABLE))
+
+
+AGGREGATIONS_INFERENCE_COMMENT = (
+    "Gold layer. Feature table with the behavioral features of each customer over "
+    "the hour, day, week and month before every transaction, valid or not, for "
+    "scoring. Sources: `silver_transactions` and `silver_labels`."
 )
 
 
-###############################################################################
-# Shared aggregation logic
-###############################################################################
-
-
-def _compute_aggregations(df):
-    """
-    Compute rolling window aggregations in a single pass over the provided
-    `DataFrame`. The input must contain `customer_id`, `transaction_at`, `ts_ms`,
-    `amount`, `cross_border`, `is_tor_or_vpn`, `three_ds_result`,
-    `merchant_id`, `merchant_country`, `device_type` and `is_fraud`.
-
-    Returns a `DataFrame` with one row per customer per transaction time,
-    containing all behavioral features.
-    """
-    # Define rolling windows in milliseconds, using an upper bound -1 to
-    # intentionally exclude the current transaction from its own aggregation
-    # window, preventing data leakage. Using milliseconds (instead of seconds)
-    # ensures two transactions from the same customer within the same second
-    # are still ordered and excluded correctly.
-    w_1h = (
-        Window.partitionBy("customer_id").orderBy("ts_ms").rangeBetween(-3_600_000, -1)
-    )
-    w_24h = (
-        Window.partitionBy("customer_id").orderBy("ts_ms").rangeBetween(-86_400_000, -1)
-    )
-    w_7d = (
-        Window.partitionBy("customer_id")
-        .orderBy("ts_ms")
-        .rangeBetween(-7 * 86_400_000, -1)
-    )
-    w_30d = (
-        Window.partitionBy("customer_id")
-        .orderBy("ts_ms")
-        .rangeBetween(-30 * 86_400_000, -1)
-    )
-
-    # Compute all aggregations on the fly.
-    #
-    # Not all nulls are equal, so the fix is applied selectively.
-    #
-    # Counters, conditional counters and distinct sets (count_tx_*, the
-    # count_if columns, distinct_merchants_*, etc.) already return 0 when the
-    # window is empty, and count_if does not count nulls, so no coalesce is
-    # needed.
-    #
-    # Sums (sum_amount_*) return null over an empty window, which is a Spark
-    # artefact. The semantically correct value is 0, so coalesce is applied to
-    # fix them at source.
-    #
-    # Statistical aggregations (avg_*, max_*, min_*) are intentionally left
-    # null because "average of nothing" is undefined (imputing 0 would be
-    # factually wrong). These columns are handled in the experimentation
-    # notebook, where the imputation strategy is registered as a parameter
-    # so it remains auditable across runs.
-    df_agg = df.select(
-        col("customer_id"),
-        col("transaction_at"),
-        # 1 hour
-        count("transaction_id")
-        .over(w_1h)
-        .alias("count_tx_1h"),  # 0 when empty, no fix needed
-        coalesce(sum("amount").over(w_1h), lit(0)).alias("sum_amount_1h"),  # null → 0
-        avg("amount")
-        .over(w_1h)
-        .alias("avg_amount_1h"),  # null kept; undefined without history
-        size(collect_set("merchant_id").over(w_1h)).alias(
-            "distinct_merchants_1h"
-        ),  # 0 when empty
-        count_if(col("cross_border"))
-        .over(w_1h)
-        .alias("count_cross_border_1h"),  # 0 when empty
-        # 24 hours
-        count("transaction_id").over(w_24h).alias("count_tx_24h"),  # 0 when empty
-        coalesce(sum("amount").over(w_24h), lit(0)).alias("sum_amount_24h"),  # null → 0
-        avg("amount").over(w_24h).alias("avg_amount_24h"),  # null kept
-        max("amount").over(w_24h).alias("max_amount_24h"),  # null kept
-        size(collect_set("merchant_id").over(w_24h)).alias(
-            "distinct_merchants_24h"
-        ),  # 0 when empty
-        size(collect_set("merchant_country").over(w_24h)).alias(
-            "distinct_countries_24h"
-        ),  # 0 when empty
-        count_if(col("is_tor_or_vpn"))
-        .over(w_24h)
-        .alias("count_tor_vpn_24h"),  # 0 when empty
-        count_if(col("three_ds_result") == "failed")
-        .over(w_24h)
-        .alias("count_3ds_failed_24h"),  # 0 when empty
-        # 7 days
-        count("transaction_id").over(w_7d).alias("count_tx_7d"),  # 0 when empty
-        coalesce(sum("amount").over(w_7d), lit(0)).alias("sum_amount_7d"),  # null → 0
-        avg("amount").over(w_7d).alias("avg_amount_7d"),  # null kept
-        size(collect_set("merchant_id").over(w_7d)).alias(
-            "distinct_merchants_7d"
-        ),  # 0 when empty
-        size(collect_set("merchant_country").over(w_7d)).alias(
-            "distinct_countries_7d"
-        ),  # 0 when empty
-        size(collect_set("device_type").over(w_7d)).alias(
-            "distinct_devices_7d"
-        ),  # 0 when empty
-        # 30 days
-        count("transaction_id").over(w_30d).alias("count_tx_30d"),  # 0 when empty
-        coalesce(sum("amount").over(w_30d), lit(0)).alias("sum_amount_30d"),  # null → 0
-        avg("amount").over(w_30d).alias("avg_amount_30d"),  # null kept
-        max("amount").over(w_30d).alias("max_amount_30d"),  # null kept
-        min("amount").over(w_30d).alias("min_amount_30d"),  # null kept
-        size(collect_set("merchant_id").over(w_30d)).alias(
-            "distinct_merchants_30d"
-        ),  # 0 when empty
-        size(collect_set("merchant_country").over(w_30d)).alias(
-            "distinct_countries_30d"
-        ),  # 0 when empty
-        count_if(col("is_fraud"))
-        .over(w_30d)
-        .alias("num_fraud_confirmed_30d"),  # 0 when empty
-    )
-
-    # This variable is null when no 30-day history exists. Therefore, it is
-    # imputed to 1.0 because assuming "recent 24h spend equals the historical
-    # average" is the most conservative baseline for a customer with no prior
-    # activity in the window.
-    return df_agg.withColumn(
-        "spend_24h_vs_avg_30d_ratio",
-        coalesce(
-            col("sum_amount_24h") / (col("avg_amount_30d") + lit(EPSILON)), lit(1.0)
-        ),
-    )
-
-
-###############################################################################
-# Training feature table: rolling window aggregations
-###############################################################################
-
-gold_aggregations_training_table_name = GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE
-gold_aggregations_comment = """
-This managed table acts as the behavioral feature table in the Feature
-Store for model training. It consolidates time-windowed aggregations per
-customer across four temporal resolutions (1 hour, 24 hours, 7 days, 30 days)
-into a single row per customer per transaction timestamp.
-
-It reads from `silver_fraud_events`, which includes confirmed fraud labels via
-the stream-stream join watermark, guaranteeing point-in-time correctness during
-training.
-"""
-
-
-@dp.table(
-    name=gold_aggregations_training_table_name,
-    comment=gold_aggregations_comment,
-    table_properties=gold_profile_table_properties,
-    schema=gold_aggregations_schema,
+@dp.materialized_view(
+    name=GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE,
+    comment=AGGREGATIONS_INFERENCE_COMMENT,
+    schema=AGGREGATIONS_SCHEMA_TEMPLATE.format(
+        primary_key="gold_customer_aggregations_inference_pk"
+    ),
+    cluster_by_auto=True,
+    cluster_by=["customer_id", "transaction_at"],
 )
-def gold_customer_aggregations_training():
+def gold_customer_aggregations_inference() -> DataFrame:
+    """Computes the features of every transaction, valid or not.
+
+    Reads `silver_transactions` instead of `silver_fraud_events`, so a
+    transaction does not wait for its label to be scored. The labels that have
+    arrived are joined for `num_fraud_confirmed_30d`; a transaction without one
+    has a null `is_fraud`, which `count_if` does not count as fraud.
     """
-    Computes rolling window aggregations for training in a single pass using
-    batch processing. Reads from `silver_fraud_events` to ensure confirmed
-    fraud labels are available for `num_fraud_confirmed_30d`.
-    """
-    df_silver = spark.read.table(training_events_source)
-    df = df_silver.withColumn(
-        "ts_ms", (col("transaction_at").cast("double") * 1000).cast("long")
+    labels = spark.read.table(SILVER_LABELS_TABLE).select("transaction_id", "is_fraud")
+    events = spark.read.table(SILVER_TRANSACTIONS_TABLE).join(
+        labels, on="transaction_id", how="left"
     )
-    return _compute_aggregations(df)
-
-
-###############################################################################
-# Inference feature table: rolling window aggregations
-###############################################################################
-
-gold_aggregations_inference_table_name = GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE
-gold_aggregations_inference_comment = """
-This managed table acts as the behavioral feature table in the Feature
-Store for production inference. It is structurally identical to
-`gold_customer_aggregations_training` but reads `silver_transactions` instead of
-`silver_fraud_events`, without waiting for the stream-stream join watermark,
-so that every transaction, valid or not, is available for scoring immediately.
-
-For `num_fraud_confirmed_30d`, confirmed labels are joined from `silver_labels`.
-Transactions without a confirmed label yet are not counted as fraud, which is
-the only information available at prediction time.
-"""
-
-
-@dp.table(
-    name=gold_aggregations_inference_table_name,
-    comment=gold_aggregations_inference_comment,
-    table_properties=gold_profile_table_properties,
-    schema=gold_aggregations_inference_schema,
-)
-def gold_customer_aggregations_inference():
-    """
-    Computes rolling window aggregations for inference in a single pass using
-    batch processing. Reads `silver_transactions` to include every transaction,
-    valid or not, without waiting for its label, and joins confirmed labels
-    from `silver_labels`. Transactions without a confirmed
-    label are not counted as fraud, which is the correct assumption at
-    prediction time.
-    """
-    df_tx = spark.read.table(inference_events_source)
-    df_lbl = spark.read.table(inference_labels_source).select(
-        "transaction_id", "is_fraud"
-    )
-
-    # Left join to get confirmed labels. A null `is_fraud` means the label has
-    # not arrived yet, and `count_if` does not count it as fraud.
-    df_silver = df_tx.join(df_lbl, on="transaction_id", how="left")
-
-    df = df_silver.withColumn(
-        "ts_ms", (col("transaction_at").cast("double") * 1000).cast("long")
-    )
-    return _compute_aggregations(df)
+    return _compute_aggregations(events)

@@ -91,7 +91,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 ## Objetos en Unity Catalog
 
-* Todas las tablas con `comment` (propósito, fuente, uso) y propiedades necesarias (`delta.enableChangeDataFeed`).
+* Todas las tablas con `comment` (propósito, fuente, uso) y las propiedades que necesiten. Las vistas materializadas usan el Change Data Feed automático, que no se combina con el clásico, así que no llevan `delta.enableChangeDataFeed` (`code/docs/databricks-reference.md`, «Capacidades y límites verificados»).
 * *Constraints* con nombres únicos y descriptivos.
 
 ## Base en la documentación de la plataforma

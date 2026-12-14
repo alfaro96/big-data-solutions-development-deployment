@@ -26,6 +26,11 @@ select = ["E", "W", "F", "I", "B", "UP", "N", "D"]
 # Test names say what they check; a docstring only where the reason is not obvious.
 "tests/**" = ["D103"]
 
+[tool.ruff.lint.pep8-naming]
+# `F` is the usual alias of `pyspark.sql.functions`, used where its `sum`, `max`
+# and `min` would otherwise hide the Python builtins.
+extend-ignore-names = ["F"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 

@@ -1,9 +1,8 @@
-"""
-The purpose of this script is to build the spine tables of our medallion
-architecture. It takes the events from the bronze and silver layers and
-prepares the foundational datasets (entities, timestamps, and real-time features)
-used by the Feature Store to orchestrate point-in-time correct joins during
-training and inference.
+"""Gold layer: transaction spines, the rows the feature tables are joined to.
+
+The training spine holds the valid transactions with their fraud label; the
+inference spine holds every transaction as soon as it arrives, so it can be
+scored before its label exists.
 """
 
 
@@ -12,8 +11,9 @@ training and inference.
 ###############################################################################
 
 import pyspark.pipelines as dp
-from pyspark.sql.functions import col
+from pyspark.sql import DataFrame
 
+from schemas import TRANSACTION_SCHEMA
 from settings import (
     GOLD_TRANSACTION_SPINE_INFERENCE_TABLE,
     GOLD_TRANSACTION_SPINE_TRAINING_TABLE,
@@ -23,112 +23,45 @@ from settings import (
 
 
 ###############################################################################
-# Configuration variables and constants
+# Spines
 ###############################################################################
 
-# Source for the training spine: includes confirmed fraud labels via the
-# stream-stream join watermark, guaranteeing point-in-time correctness.
-training_events_source = SILVER_FRAUD_EVENTS_TABLE
+# Both spines carry every contract column, so a new field reaches them at once.
+TRANSACTION_COLUMNS = list(TRANSACTION_SCHEMA)
 
-# Source for the inference spine: every transaction, valid or not, without
-# waiting for the stream-stream join watermark, so all of them are scored at once.
-inference_events_source = SILVER_TRANSACTIONS_TABLE
-
-
-###############################################################################
-# Training spine
-###############################################################################
-
-gold_spine_training_table_name = GOLD_TRANSACTION_SPINE_TRAINING_TABLE
-gold_spine_comment = """
-This managed table acts as the spine DataFrame for machine learning
-training. It contains the primary keys (`customer_id`), event times
-(`transaction_at`), real-time transactional features, and the target label
-(`is_fraud`). It reads from `silver_fraud_events`, which includes confirmed
-fraud labels via the stream-stream join watermark, guaranteeing point-in-time
-correctness during training.
-"""
+TRAINING_SPINE_COMMENT = (
+    "Gold layer. Valid credit card transactions with their fraud label, from "
+    "`silver_fraud_events`: the spine of the training set, joined to the feature "
+    "tables on `customer_id` as of `transaction_at`."
+)
 
 
-@dp.table(name=gold_spine_training_table_name, comment=gold_spine_comment)
-def gold_transaction_spine_training():
-    """
-    Reads the enriched transactions from `silver_fraud_events` to build the
-    machine learning training spine. Passes through the primary keys, event
-    timestamps, confirmed labels and real-time features necessary for the
-    Feature Store's PiT lookups.
-    """
-    df_events = spark.readStream.table(training_events_source)
-
-    # Select core fields strictly related to the transaction (the spine).
-    # Labels are included because this spine is used exclusively for training.
-    return df_events.select(
-        # Primary keys & event time column
-        col("transaction_id"),
-        col("customer_id"),
-        col("transaction_at"),
-        # Labels
-        col("is_fraud"),
-        col("label_available_at"),
-        # Real-time features (available in the payload at serving time)
-        col("merchant_id"),
-        col("amount"),
-        col("currency"),
-        col("mcc_code"),
-        col("mcc_category"),
-        col("cross_border"),
-        col("is_tor_or_vpn"),
-        col("ip_country_match"),
-        col("device_fingerprint_known"),
-        col("payment_method"),
-        col("device_type"),
-        col("three_ds_result"),
-        col("merchant_country"),
+@dp.table(
+    name=GOLD_TRANSACTION_SPINE_TRAINING_TABLE,
+    comment=TRAINING_SPINE_COMMENT,
+    cluster_by_auto=True,
+)
+def gold_transaction_spine_training() -> DataFrame:
+    """Streams the labelled valid transactions."""
+    return spark.readStream.table(SILVER_FRAUD_EVENTS_TABLE).select(
+        *TRANSACTION_COLUMNS, "is_fraud", "label_available_at"
     )
 
 
-###############################################################################
-# Inference spine
-###############################################################################
-
-gold_spine_inference_table_name = GOLD_TRANSACTION_SPINE_INFERENCE_TABLE
-gold_inference_spine_comment = """
-This managed table acts as the spine DataFrame for production inference.
-It reads `silver_transactions`, which holds every transaction as soon as it
-arrives, whether or not it passed the quality rules, so each one is scored
-before its fraud label arrives.
-
-Labels (`is_fraud`, `label_available_at`) are intentionally excluded: they
-are not available at serving time and arrive asynchronously via the label
-enrichment step in `09_Inference_And_Label_Enrichment`.
-"""
+INFERENCE_SPINE_COMMENT = (
+    "Gold layer. Every credit card transaction from `silver_transactions`, valid "
+    "or not, as soon as it arrives, so it can be scored before its label exists. "
+    "Labels are joined later, when they arrive."
+)
 
 
-@dp.table(name=gold_spine_inference_table_name, comment=gold_inference_spine_comment)
-def gold_transaction_spine_inference():
-    """
-    Reads every transaction from `silver_transactions`, valid or not, without
-    any dependency on the stream-stream join watermark of `silver_fraud_events`.
-    This guarantees that every transaction is available for scoring
-    immediately, before its fraud label arrives.
-    """
-    return spark.readStream.table(inference_events_source).select(
-        # Primary keys & event time column
-        col("transaction_id"),
-        col("customer_id"),
-        col("transaction_at"),
-        # Real-time features (available in the payload at serving time)
-        col("merchant_id"),
-        col("amount"),
-        col("currency"),
-        col("mcc_code"),
-        col("mcc_category"),
-        col("cross_border"),
-        col("is_tor_or_vpn"),
-        col("ip_country_match"),
-        col("device_fingerprint_known"),
-        col("payment_method"),
-        col("device_type"),
-        col("three_ds_result"),
-        col("merchant_country"),
+@dp.table(
+    name=GOLD_TRANSACTION_SPINE_INFERENCE_TABLE,
+    comment=INFERENCE_SPINE_COMMENT,
+    cluster_by_auto=True,
+)
+def gold_transaction_spine_inference() -> DataFrame:
+    """Streams every transaction, valid or not."""
+    return spark.readStream.table(SILVER_TRANSACTIONS_TABLE).select(
+        *TRANSACTION_COLUMNS
     )

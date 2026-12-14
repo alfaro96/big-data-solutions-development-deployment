@@ -46,3 +46,10 @@ REDELIVERY_DEDUP_WINDOW = "2 days"
 # Lower bounds of the customer age groups of the profile features, in years.
 ADULT_MIN_AGE = 30
 SENIOR_MIN_AGE = 55
+
+# Lengths of the rolling windows of the behavioral features, in milliseconds,
+# because the windows order each customer's transactions by `unix_millis`.
+WINDOW_1H_MS = 60 * 60 * 1000
+WINDOW_24H_MS = 24 * WINDOW_1H_MS
+WINDOW_7D_MS = 7 * WINDOW_24H_MS
+WINDOW_30D_MS = 30 * WINDOW_24H_MS
