@@ -1,9 +1,13 @@
 """Names and business parameters that do not change between environments.
 
 Catalog, schema and paths change per environment, so they come from the bundle
-variables (`databricks.yml`) through the pipeline `configuration`. Everything
-here is the same in every environment and is defined once for all the layers.
+variables (`databricks.yml`) through the pipeline `configuration` and the job
+parameters. Everything here is the same in every environment and is defined
+once for the pipeline layers and the model notebooks.
 """
+
+from datetime import timedelta
+
 
 ###############################################################################
 # Published tables
@@ -31,16 +35,26 @@ GOLD_TRANSACTION_SPINE_INFERENCE_TABLE = "gold_transaction_spine_inference"
 # Delivery and business parameters
 ###############################################################################
 
-# Values of the landing zone data contract (`code/docs/data-contract.md`). The
-# watermarks add one day of margin to the maximum delivery lateness, so a
-# delivery that is late but within the contract is never dropped as late data.
-LABEL_MAX_DELAY = "60 days"
-TRANSACTIONS_WATERMARK_DELAY = "2 days"
-LABELS_WATERMARK_DELAY = "2 days"
+# Values of the landing zone data contract (`code/docs/data-contract.md`), in
+# days.
+LABEL_MAX_DELAY_DAYS = 60
+TRANSACTIONS_MAX_LATENESS_DAYS = 1
+LABELS_MAX_LATENESS_DAYS = 1
+REDELIVERY_MAX_DELAY_DAYS = 1
 
-# A retry arrives at most one day after the original delivery; with one day of
-# margin, repeated records are dropped within this window of ingestion time.
-REDELIVERY_DEDUP_WINDOW = "2 days"
+# One day of margin over each maximum delay of the contract, so a record that is
+# late but within the contract is never dropped as late data.
+DELIVERY_MARGIN_DAYS = 1
+
+# Spark intervals built from the contract values.
+LABEL_MAX_DELAY = f"{LABEL_MAX_DELAY_DAYS} days"
+TRANSACTIONS_WATERMARK_DELAY = (
+    f"{TRANSACTIONS_MAX_LATENESS_DAYS + DELIVERY_MARGIN_DAYS} days"
+)
+LABELS_WATERMARK_DELAY = f"{LABELS_MAX_LATENESS_DAYS + DELIVERY_MARGIN_DAYS} days"
+
+# Repeated records are dropped within this window of ingestion time.
+REDELIVERY_DEDUP_WINDOW = f"{REDELIVERY_MAX_DELAY_DAYS + DELIVERY_MARGIN_DAYS} days"
 
 # Lower bounds of the customer age groups of the profile features, in years.
 ADULT_MIN_AGE = 30
@@ -60,3 +74,26 @@ WINDOW_1H_MS = 60 * 60 * 1000
 WINDOW_24H_MS = 24 * WINDOW_1H_MS
 WINDOW_7D_MS = 7 * WINDOW_24H_MS
 WINDOW_30D_MS = 30 * WINDOW_24H_MS
+
+
+###############################################################################
+# Model training
+###############################################################################
+
+GOLD_TRANSACTION_TRAINING_SET_TABLE = "gold_transaction_training_set"
+REGISTERED_MODEL_NAME = "fraud_classifier"
+ML_ARTIFACTS_VOLUME = "ml_artifacts"
+
+# Time after a transaction when its label is final: the label window plus the
+# delivery lateness of the label. Before that, a legitimate transaction is still
+# unlabeled while a fraud may already be labeled, so newer transactions would
+# inflate the fraud rate of the data.
+LABEL_MATURITY = timedelta(days=LABEL_MAX_DELAY_DAYS + LABELS_MAX_LATENESS_DAYS)
+
+# Months of the validation and test windows, which end at the label maturity
+# cutoff; training takes every earlier transaction. With the two years of
+# history of the initial load, about 22 months have final labels, so the split
+# is roughly 70% training, 15% validation and 15% test. Test is the most recent
+# window, the closest to the data the model will score.
+VALIDATION_WINDOW_MONTHS = 3
+TEST_WINDOW_MONTHS = 3

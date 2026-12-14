@@ -7,7 +7,13 @@ from datetime import datetime, timedelta
 import pytest
 
 import settings
-from deliveries import ENTITY_FOLDERS, DeliveryConfig
+from deliveries import (
+    ENTITY_FOLDERS,
+    LABELS_MAX_LATENESS,
+    REDELIVERY_MAX_DELAY,
+    TRANSACTIONS_MAX_LATENESS,
+    DeliveryConfig,
+)
 from generate_data import deliver
 from quality_rules import get_rules
 from schemas import CUSTOMER_SCHEMA, LABEL_SCHEMA, TRANSACTION_SCHEMA
@@ -137,9 +143,14 @@ def test_deliveries_do_not_depend_on_how_the_runs_are_split(tmp_path):
     assert files(in_one_run) == files(in_three_runs)
 
 
-def test_label_max_delay_matches_the_pipeline():
-    days = int(settings.LABEL_MAX_DELAY.split()[0])
-    assert timedelta(days=days) == LABEL_MAX_DELAY
+def test_contract_delays_match_the_pipeline():
+    assert timedelta(days=settings.LABEL_MAX_DELAY_DAYS) == LABEL_MAX_DELAY
+    assert (
+        timedelta(days=settings.TRANSACTIONS_MAX_LATENESS_DAYS)
+        == TRANSACTIONS_MAX_LATENESS
+    )
+    assert timedelta(days=settings.LABELS_MAX_LATENESS_DAYS) == LABELS_MAX_LATENESS
+    assert timedelta(days=settings.REDELIVERY_MAX_DELAY_DAYS) == REDELIVERY_MAX_DELAY
 
 
 def test_nothing_is_delivered_after_the_simulation_ends(tmp_path):
