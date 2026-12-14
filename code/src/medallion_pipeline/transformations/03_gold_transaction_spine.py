@@ -12,7 +12,7 @@ training and inference.
 ###############################################################################
 
 import pyspark.pipelines as dp
-from pyspark.sql.functions import col, date_format, to_timestamp
+from pyspark.sql.functions import col
 
 from settings import (
     GOLD_TRANSACTION_SPINE_INFERENCE_TABLE,
@@ -43,7 +43,7 @@ gold_spine_training_table_name = GOLD_TRANSACTION_SPINE_TRAINING_TABLE
 gold_spine_comment = """
 This managed table acts as the spine DataFrame for machine learning
 training. It contains the primary keys (`customer_id`), event times
-(`timestamp`), real-time transactional features, and the target label
+(`transaction_at`), real-time transactional features, and the target label
 (`is_fraud`). It reads from `silver_fraud_events`, which includes confirmed
 fraud labels via the stream-stream join watermark, guaranteeing point-in-time
 correctness during training.
@@ -60,27 +60,16 @@ def gold_transaction_spine_training():
     """
     df_events = spark.readStream.table(training_events_source)
 
-    # Force an irreversible physical transformation to bypass the optimizer:
-    # we convert the date to a string with an explicit format and back to a timestamp.
-    # This guarantees the removal of the hidden watermark metadata from
-    # `label_available_date`.
-    df_events = df_events.withColumn(
-        "label_available_date",
-        to_timestamp(
-            date_format(col("label_available_date"), "yyyy-MM-dd HH:mm:ss.SSS")
-        ),
-    )
-
     # Select core fields strictly related to the transaction (the spine).
     # Labels are included because this spine is used exclusively for training.
     return df_events.select(
         # Primary keys & event time column
         col("transaction_id"),
         col("customer_id"),
-        col("timestamp"),
+        col("transaction_at"),
         # Labels
         col("is_fraud"),
-        col("label_available_date"),
+        col("label_available_at"),
         # Real-time features (available in the payload at serving time)
         col("merchant_id"),
         col("amount"),
@@ -109,7 +98,7 @@ It reads `silver_transactions`, which holds every transaction as soon as it
 arrives, whether or not it passed the quality rules, so each one is scored
 before its fraud label arrives.
 
-Labels (`is_fraud`, `label_available_date`) are intentionally excluded: they
+Labels (`is_fraud`, `label_available_at`) are intentionally excluded: they
 are not available at serving time and arrive asynchronously via the label
 enrichment step in `09_Inference_And_Label_Enrichment`.
 """
@@ -127,7 +116,7 @@ def gold_transaction_spine_inference():
         # Primary keys & event time column
         col("transaction_id"),
         col("customer_id"),
-        col("timestamp"),
+        col("transaction_at"),
         # Real-time features (available in the payload at serving time)
         col("merchant_id"),
         col("amount"),

@@ -25,12 +25,12 @@ from pyspark.sql.functions import (
     col,
     collect_set,
     count,
+    count_if,
     lit,
     max,
     min,
     size,
     sum,
-    when,
 )
 from pyspark.sql.window import Window
 
@@ -67,36 +67,36 @@ gold_profile_table_properties = {"delta.enableChangeDataFeed": "true"}
 
 gold_aggregations_schema_template = """
     customer_id STRING NOT NULL,
-    timestamp TIMESTAMP NOT NULL,
+    transaction_at TIMESTAMP NOT NULL,
     count_tx_1h BIGINT,
-    sum_amount_1h DOUBLE,
-    avg_amount_1h DOUBLE,
+    sum_amount_1h DECIMAL(28,2),
+    avg_amount_1h DECIMAL(22,6),
     distinct_merchants_1h INT,
     count_cross_border_1h BIGINT,
     count_tx_24h BIGINT,
-    sum_amount_24h DOUBLE,
-    avg_amount_24h DOUBLE,
-    max_amount_24h DOUBLE,
+    sum_amount_24h DECIMAL(28,2),
+    avg_amount_24h DECIMAL(22,6),
+    max_amount_24h DECIMAL(18,2),
     distinct_merchants_24h INT,
     distinct_countries_24h INT,
     count_tor_vpn_24h BIGINT,
     count_3ds_failed_24h BIGINT,
     count_tx_7d BIGINT,
-    sum_amount_7d DOUBLE,
-    avg_amount_7d DOUBLE,
+    sum_amount_7d DECIMAL(28,2),
+    avg_amount_7d DECIMAL(22,6),
     distinct_merchants_7d INT,
     distinct_countries_7d INT,
     distinct_devices_7d INT,
     count_tx_30d BIGINT,
-    sum_amount_30d DOUBLE,
-    avg_amount_30d DOUBLE,
-    max_amount_30d DOUBLE,
-    min_amount_30d DOUBLE,
+    sum_amount_30d DECIMAL(28,2),
+    avg_amount_30d DECIMAL(22,6),
+    max_amount_30d DECIMAL(18,2),
+    min_amount_30d DECIMAL(18,2),
     distinct_merchants_30d INT,
     distinct_countries_30d INT,
     num_fraud_confirmed_30d BIGINT,
     spend_24h_vs_avg_30d_ratio DOUBLE,
-    CONSTRAINT {pk_name} PRIMARY KEY (customer_id, timestamp TIMESERIES)
+    CONSTRAINT {pk_name} PRIMARY KEY (customer_id, transaction_at TIMESERIES)
 """
 
 gold_aggregations_schema = gold_aggregations_schema_template.format(
@@ -116,11 +116,11 @@ gold_aggregations_inference_schema = gold_aggregations_schema_template.format(
 def _compute_aggregations(df):
     """
     Compute rolling window aggregations in a single pass over the provided
-    `DataFrame`. The input must contain `customer_id`, `timestamp`, `ts_ms`,
+    `DataFrame`. The input must contain `customer_id`, `transaction_at`, `ts_ms`,
     `amount`, `cross_border`, `is_tor_or_vpn`, `three_ds_result`,
     `merchant_id`, `merchant_country`, `device_type` and `is_fraud`.
 
-    Returns a `DataFrame` with one row per customer per transaction timestamp,
+    Returns a `DataFrame` with one row per customer per transaction time,
     containing all behavioral features.
     """
     # Define rolling windows in milliseconds, using an upper bound -1 to
@@ -149,15 +149,14 @@ def _compute_aggregations(df):
     #
     # Not all nulls are equal, so the fix is applied selectively.
     #
-    # Counters and distinct sets (count_tx_*, distinct_merchants_*, etc.)
-    # already return 0 when the window is empty (Spark handles them
-    # correctly and no coalesce is needed).
+    # Counters, conditional counters and distinct sets (count_tx_*, the
+    # count_if columns, distinct_merchants_*, etc.) already return 0 when the
+    # window is empty, and count_if does not count nulls, so no coalesce is
+    # needed.
     #
-    # Sums and conditional sums (sum_amount_*, count_cross_border_1h,
-    # count_tor_vpn_24h, count_3ds_failed_24h, num_fraud_confirmed_30d)
-    # return null over an empty window, which is a Spark artefact.
-    # The semantically correct value is 0, so coalesce is applied to fix
-    # them at source.
+    # Sums (sum_amount_*) return null over an empty window, which is a Spark
+    # artefact. The semantically correct value is 0, so coalesce is applied to
+    # fix them at source.
     #
     # Statistical aggregations (avg_*, max_*, min_*) are intentionally left
     # null because "average of nothing" is undefined (imputing 0 would be
@@ -166,26 +165,24 @@ def _compute_aggregations(df):
     # so it remains auditable across runs.
     df_agg = df.select(
         col("customer_id"),
-        col("timestamp"),
+        col("transaction_at"),
         # 1 hour
         count("transaction_id")
         .over(w_1h)
         .alias("count_tx_1h"),  # 0 when empty, no fix needed
-        coalesce(sum("amount").over(w_1h), lit(0.0)).alias("sum_amount_1h"),  # null → 0
+        coalesce(sum("amount").over(w_1h), lit(0)).alias("sum_amount_1h"),  # null → 0
         avg("amount")
         .over(w_1h)
         .alias("avg_amount_1h"),  # null kept; undefined without history
         size(collect_set("merchant_id").over(w_1h)).alias(
             "distinct_merchants_1h"
         ),  # 0 when empty
-        coalesce(
-            sum(when(col("cross_border") == 1, 1).otherwise(0)).over(w_1h), lit(0)
-        ).alias("count_cross_border_1h"),  # null → 0
+        count_if(col("cross_border"))
+        .over(w_1h)
+        .alias("count_cross_border_1h"),  # 0 when empty
         # 24 hours
         count("transaction_id").over(w_24h).alias("count_tx_24h"),  # 0 when empty
-        coalesce(sum("amount").over(w_24h), lit(0.0)).alias(
-            "sum_amount_24h"
-        ),  # null → 0
+        coalesce(sum("amount").over(w_24h), lit(0)).alias("sum_amount_24h"),  # null → 0
         avg("amount").over(w_24h).alias("avg_amount_24h"),  # null kept
         max("amount").over(w_24h).alias("max_amount_24h"),  # null kept
         size(collect_set("merchant_id").over(w_24h)).alias(
@@ -194,16 +191,15 @@ def _compute_aggregations(df):
         size(collect_set("merchant_country").over(w_24h)).alias(
             "distinct_countries_24h"
         ),  # 0 when empty
-        coalesce(
-            sum(when(col("is_tor_or_vpn") == 1, 1).otherwise(0)).over(w_24h), lit(0)
-        ).alias("count_tor_vpn_24h"),  # null → 0
-        coalesce(
-            sum(when(col("three_ds_result") == "FAILED", 1).otherwise(0)).over(w_24h),
-            lit(0),
-        ).alias("count_3ds_failed_24h"),  # null → 0
+        count_if(col("is_tor_or_vpn"))
+        .over(w_24h)
+        .alias("count_tor_vpn_24h"),  # 0 when empty
+        count_if(col("three_ds_result") == "failed")
+        .over(w_24h)
+        .alias("count_3ds_failed_24h"),  # 0 when empty
         # 7 days
         count("transaction_id").over(w_7d).alias("count_tx_7d"),  # 0 when empty
-        coalesce(sum("amount").over(w_7d), lit(0.0)).alias("sum_amount_7d"),  # null → 0
+        coalesce(sum("amount").over(w_7d), lit(0)).alias("sum_amount_7d"),  # null → 0
         avg("amount").over(w_7d).alias("avg_amount_7d"),  # null kept
         size(collect_set("merchant_id").over(w_7d)).alias(
             "distinct_merchants_7d"
@@ -216,9 +212,7 @@ def _compute_aggregations(df):
         ),  # 0 when empty
         # 30 days
         count("transaction_id").over(w_30d).alias("count_tx_30d"),  # 0 when empty
-        coalesce(sum("amount").over(w_30d), lit(0.0)).alias(
-            "sum_amount_30d"
-        ),  # null → 0
+        coalesce(sum("amount").over(w_30d), lit(0)).alias("sum_amount_30d"),  # null → 0
         avg("amount").over(w_30d).alias("avg_amount_30d"),  # null kept
         max("amount").over(w_30d).alias("max_amount_30d"),  # null kept
         min("amount").over(w_30d).alias("min_amount_30d"),  # null kept
@@ -228,9 +222,9 @@ def _compute_aggregations(df):
         size(collect_set("merchant_country").over(w_30d)).alias(
             "distinct_countries_30d"
         ),  # 0 when empty
-        coalesce(
-            sum(when(col("is_fraud") == 1, 1).otherwise(0)).over(w_30d), lit(0)
-        ).alias("num_fraud_confirmed_30d"),  # null → 0
+        count_if(col("is_fraud"))
+        .over(w_30d)
+        .alias("num_fraud_confirmed_30d"),  # 0 when empty
     )
 
     # This variable is null when no 30-day history exists. Therefore, it is
@@ -276,7 +270,7 @@ def gold_customer_aggregations_training():
     """
     df_silver = spark.read.table(training_events_source)
     df = df_silver.withColumn(
-        "ts_ms", (col("timestamp").cast("double") * 1000).cast("long")
+        "ts_ms", (col("transaction_at").cast("double") * 1000).cast("long")
     )
     return _compute_aggregations(df)
 
@@ -294,8 +288,8 @@ Store for production inference. It is structurally identical to
 so that every transaction, valid or not, is available for scoring immediately.
 
 For `num_fraud_confirmed_30d`, confirmed labels are joined from `silver_labels`.
-Transactions without a confirmed label yet are treated as non-fraudulent (0),
-which is the only information available at prediction time.
+Transactions without a confirmed label yet are not counted as fraud, which is
+the only information available at prediction time.
 """
 
 
@@ -311,7 +305,7 @@ def gold_customer_aggregations_inference():
     batch processing. Reads `silver_transactions` to include every transaction,
     valid or not, without waiting for its label, and joins confirmed labels
     from `silver_labels`. Transactions without a confirmed
-    label are treated as non-fraudulent, which is the correct assumption at
+    label are not counted as fraud, which is the correct assumption at
     prediction time.
     """
     df_tx = spark.read.table(inference_events_source)
@@ -319,13 +313,11 @@ def gold_customer_aggregations_inference():
         "transaction_id", "is_fraud"
     )
 
-    # Left join to get confirmed labels. Null is_fraud means the label has not
-    # arrived yet, which is treated as 0 (not confirmed fraud).
-    df_silver = df_tx.join(df_lbl, on="transaction_id", how="left").withColumn(
-        "is_fraud", coalesce(col("is_fraud"), lit(0))
-    )
+    # Left join to get confirmed labels. A null `is_fraud` means the label has
+    # not arrived yet, and `count_if` does not count it as fraud.
+    df_silver = df_tx.join(df_lbl, on="transaction_id", how="left")
 
     df = df_silver.withColumn(
-        "ts_ms", (col("timestamp").cast("double") * 1000).cast("long")
+        "ts_ms", (col("transaction_at").cast("double") * 1000).cast("long")
     )
     return _compute_aggregations(df)

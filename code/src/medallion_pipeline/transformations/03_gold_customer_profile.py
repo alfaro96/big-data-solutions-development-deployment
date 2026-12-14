@@ -12,7 +12,12 @@ and derives static demographic features.
 import pyspark.pipelines as dp
 from pyspark.sql.functions import col, when
 
-from settings import GOLD_CUSTOMER_PROFILE_TABLE, SILVER_CUSTOMERS_HISTORY_TABLE
+from settings import (
+    ADULT_MIN_AGE,
+    GOLD_CUSTOMER_PROFILE_TABLE,
+    SENIOR_MIN_AGE,
+    SILVER_CUSTOMERS_HISTORY_TABLE,
+)
 
 
 ###############################################################################
@@ -55,18 +60,20 @@ gold_profile_schema = """
     occupation STRING,
     customer_segment STRING,
     card_type STRING,
+    credit_score INT,
     join_date DATE,
     num_cards_issued INT,
-    two_fa_enabled INT,
-    paperless_billing INT,
-    email_verified INT,
-    phone_verified INT,
+    two_fa_enabled BOOLEAN,
+    paperless_billing BOOLEAN,
+    email_verified BOOLEAN,
+    phone_verified BOOLEAN,
     preferred_channel STRING,
     loyalty_points_balance INT,
     __START_AT TIMESTAMP NOT NULL,
     __END_AT TIMESTAMP,
-    age_group STRING NOT NULL,
-    income_group STRING NOT NULL,
+    is_customer_closed BOOLEAN NOT NULL,
+    age_group STRING,
+    income_group STRING,
     CONSTRAINT gold_customer_profile_pk PRIMARY KEY (customer_id, __START_AT TIMESERIES)
 """
 
@@ -115,6 +122,7 @@ def gold_customer_profile():
         col("occupation"),
         col("customer_segment"),
         col("card_type"),
+        col("credit_score"),
         col("join_date"),
         col("num_cards_issued"),
         col("two_fa_enabled"),
@@ -128,14 +136,18 @@ def gold_customer_profile():
         # (PiT join).
         col("__START_AT"),
         col("__END_AT"),
-        # Derived static features
-        when(col("age") < 30, "young")
-        .when((col("age") >= 30) & (col("age") < 55), "adult")
-        .otherwise("senior")
+        # Derived static features. A closure is a version with
+        # `customer_closed_at` set, so a transaction after it gets a closed
+        # profile. The groups have no default branch: a missing age or income
+        # stays null, for the training imputation, instead of becoming a group.
+        col("customer_closed_at").isNotNull().alias("is_customer_closed"),
+        when(col("age") < ADULT_MIN_AGE, "young")
+        .when(col("age") < SENIOR_MIN_AGE, "adult")
+        .when(col("age").isNotNull(), "senior")
         .alias("age_group"),
         when(col("income_bracket").isin(["<25k", "25k-50k"]), "low")
         .when(col("income_bracket").isin(["50k-75k", "75k-100k"]), "medium")
-        .otherwise("high")
+        .when(col("income_bracket").isin(["100k-150k", ">150k"]), "high")
         .alias("income_group"),
     )
 

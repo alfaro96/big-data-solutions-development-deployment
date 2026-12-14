@@ -42,3 +42,7 @@ LABELS_WATERMARK_DELAY = "2 days"
 # A retry arrives at most one day after the original delivery; with one day of
 # margin, repeated records are dropped within this window of ingestion time.
 REDELIVERY_DEDUP_WINDOW = "2 days"
+
+# Lower bounds of the customer age groups of the profile features, in years.
+ADULT_MIN_AGE = 30
+SENIOR_MIN_AGE = 55
