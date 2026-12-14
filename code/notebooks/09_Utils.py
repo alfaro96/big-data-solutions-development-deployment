@@ -29,7 +29,7 @@ entity_key = "customer_id"
 timestamp_key = "timestamp"
 
 # Static or slowly-changing customer profile features.
-# Must match exactly the feature_names used in 05_Training_Dataset_Generation
+# Must match exactly the feature_names used in 04_Training_Dataset_Generation
 # to guarantee that the enrichment is identical to training.
 profile_feature_names = [
     # Demographic
