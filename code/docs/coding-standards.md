@@ -13,7 +13,7 @@
 * `snake_case` para variables, funciones y módulos; `UPPER_SNAKE_CASE` para constantes; `PascalCase` para clases; prefijo `_` para funciones internas.
 * Nombres descriptivos y autoexplicativos. Prohibidos `df`, `df2`, `tmp`, `x`, `aux`, `data` salvo en ámbitos de una o dos líneas.
 * Booleanos con `is_`, `has_`, `should_`; funciones con verbo (`build_`, `load_`, `compute_`, `save_`).
-* Un mismo concepto tiene el mismo nombre en DLT, *notebooks*, utils y documentación.
+* Un mismo concepto tiene el mismo nombre en el *pipeline*, los *notebooks*, las utilidades y la documentación.
 * Tablas: `capa_entidad`, con el uso como sufijo cuando una entidad tiene una tabla por uso (`bronze_transactions`, `gold_transaction_spine_training` y `gold_transaction_spine_inference`). Sufijos de columnas transformadas homogéneos (`_imp`, `_dbl`, `_idx`, `_ohe`).
 
 ## Configuración
@@ -76,6 +76,13 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 (1) ¿Se entendería el código sin el comentario? Si sí, sobra. (2) ¿Alguien podría romper algo por no saber esto? Si sí, falta o debe ser más visible.
 
+## Datos y *features*
+
+* **Columnas desde el contrato:** las listas de columnas que reproducen una entidad del contrato se derivan de `schemas.py`; solo se escriben a mano las que se añaden o se excluyen.
+* **Booleanos como booleanos:** las columnas `BOOLEAN` se usan como condición (`F.count_if("cross_border")`), nunca comparadas con `1` o `0`.
+* **Categorías derivadas sin valor por defecto:** una columna derivada por casos enumera los valores del dominio y deja nulo lo que no encaja; `otherwise` solo se usa cuando el resto del dominio es de verdad una categoría.
+* ***Point-in-time*:** una *feature* que usa datos que llegan después del evento (etiquetas, contracargos, etc.) filtra por el momento en que estuvieron disponibles (`label_available_at < transaction_at`), no por el del evento al que se refieren.
+
 ## Robustez
 
 * Escrituras idempotentes (`MERGE`, *checkpoints*).
@@ -88,6 +95,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * 4 espacios, líneas de hasta 88 caracteres (el valor por defecto de `ruff` y de Black, que es el formateador de los *notebooks* de Databricks), *imports* ordenados (stdlib → terceros → locales).
 * Formateo numérico homogéneo en *f-strings*.
 * *Linter* y formateador (p. ej. `ruff`) configurados en `pyproject.toml` y ejecutados antes de cada *commit*.
+* Las funciones de Spark que ocultan *builtins* de Python (`sum`, `max`, `min`, `round`, `abs`, etc.) se usan a través del módulo importado como `F`, nunca importadas por su nombre; `ruff` lo comprueba con la familia `A`.
 
 ## Objetos en Unity Catalog
 
@@ -98,4 +106,5 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 * Cada decisión que dependa de Databricks, MLflow o Spark debe poder respaldarse con la documentación oficial (ver `code/docs/databricks-reference.md`).
 * No usar APIs deprecadas ni funciones no disponibles en nuestra edición.
+* Un comentario o una *docstring* que afirma cómo se comporta la plataforma (garantías, límites, *workarounds*, etc.) se apoya en una entrada de la referencia; si no está, se investiga antes o no se afirma.
 * Si se opta por un patrón distinto al recomendado oficialmente, se documenta el motivo en un comentario (el porqué) y en el mensaje del *commit*.

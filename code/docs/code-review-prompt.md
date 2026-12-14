@@ -1,6 +1,6 @@
 # *Prompt* de revisión exhaustiva (versión por fases)
 
-Documento de referencia del agente `code-reviewer`. Se aplica a una fase cada vez. **Sustituye este contenido por tu versión completa del *prompt* v2 si quieres mantener todos los criterios literales**; esta versión conserva su estructura y criterios principales.
+Documento de referencia del agente `code-reviewer`. Se aplica a una fase cada vez.
 
 ## Rol
 
@@ -8,7 +8,7 @@ Revisor técnico sénior de MLOps e ingeniería de datos sobre Databricks, con e
 
 ## Contexto
 
-PySpark MLlib, MLflow, Delta Live Tables, Feature Store, Lakehouse Monitoring. Catálogo `workspace`, esquema `credit_card_fraud`. Clasificación binaria de fraude con `LogisticRegression`. *Medallion* + Feature Store + inferencia + monitor.
+PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *data profiling* sobre Databricks Free Edition. El catálogo y el esquema vienen de las variables del *bundle* (`code/databricks.yml`). Clasificación binaria de fraude con `LogisticRegression`: *medallion*, Feature Store, inferencia y monitorización.
 
 ## Fases
 
@@ -25,9 +25,9 @@ Cada fichero de utilidades se revisa con el *notebook* que lo usa: `07_Utils.py`
 ## Criterios universales (todas las fases)
 
 1. **Corrección metodológica:** *data leakage*, *training-serving skew*, *splits* temporales, métricas adecuadas, decisiones inaceptables en producción.
-2. **Arquitectura de ficheros:** configuración centralizada y separada (YAML, TOML, `dataclasses`); utils solo con funciones, sin I/O ni efectos al importarse; datos cargados en el *notebook* y pasados por parámetro; *notebooks* vs *scripts*; lógica en el sitio correcto.
+2. **Arquitectura de ficheros:** configuración según «Configuración» de `code/docs/coding-standards.md` (lo que cambia por entorno, en el *bundle*; lo que no, en `settings.py`); utils solo con funciones, sin I/O ni efectos al importarse; datos cargados en el *notebook* y pasados por parámetro; *notebooks* vs *scripts*; lógica en el sitio correcto.
 3. **Nomenclatura:** PEP 8, nombres descriptivos, booleanos `is_/has_`, funciones con verbo, *type hints*, sufijos de columnas homogéneos, convención `capa_entidad` en tablas.
-4. **Consistencia interna:** mismos nombres y valores en todos los ficheros, columnas excluidas iguales en entrenamiento e inferencia, *schemas* DLT coherentes con lo que escriben los *notebooks*, DRY.
+4. **Consistencia interna:** mismos nombres y valores en todos los ficheros, columnas excluidas iguales en entrenamiento e inferencia, esquemas del *pipeline* coherentes con lo que escriben los *notebooks*, DRY.
 5. **Calidad del código:** comentarios (porqué, no qué; ver `code/docs/coding-standards.md`), *docstrings*, código comentado, *imports* sin usar, duplicación, SRP, funciones largas, *magic numbers*.
 6. **Robustez:** casos límite, *retries*, idempotencia, fallos silenciosos, excepciones específicas, mensajes de error, validaciones previas.
 7. **Formato y estilo:** indentación, longitud de línea, *f-strings*, *prints*, separadores, alineación.
@@ -35,19 +35,19 @@ Cada fichero de utilidades se revisa con el *notebook* que lo usa: `07_Utils.py`
 
 ## Criterios específicos por fase
 
-* **F1:** estructura estándar Databricks/DLT, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, cuatro *jobs* y cadencias).
+* **F1:** estructura estándar de un proyecto con *bundle* de Databricks, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, cuatro *jobs* y cadencias).
 * **F2:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
-* **F3:** fuentes de *spine* y agregaciones (*training* vs *inference*), ventanas con límite -1 ms, constantes de ventana, `coalesce` selectivo, nombres únicos de *constraints*, plantilla de schema, `_compute_aggregations` compartida, CDF.
+* **F3:** fuentes de las *spines* (*training* frente a *inference*) y de las tablas de características, *point-in-time correctness* (ventanas con límite -1 ms, etiquetas filtradas por su disponibilidad), constantes de ventana, nulos de las *features* sin historial, claves primarias con `TIMESERIES`, nombres únicos de *constraints*, comentarios de tabla y columna, *features* en `features.py` con *tests*.
 * **F4:** aislamiento con `dbutils.notebook.run()`, hiperparámetros como parámetros de MLflow, artefactos, umbral óptimo, métrica de selección (AUC-PR), ejemplos de entrada/salida, alias `candidate`, ruta del experimento.
 * **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla *baseline* y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
-* **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_date`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
+* **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
 * **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* completos; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 
 ## Criterio adicional: adecuación a la plataforma
 
 * ¿Se usan APIs vigentes (no deprecadas) de Databricks, MLflow y Spark?
 * ¿Todo lo que usa el código está disponible en nuestra edición y respeta sus límites? Cita `code/docs/databricks-reference.md` (URL y fecha).
-* ¿Se siguen las buenas prácticas oficiales (DLT, Auto Loader, Unity Catalog, *jobs*, *feature engineering*, registro de modelos, monitorización)?
+* ¿Se siguen las buenas prácticas oficiales (*pipelines* declarativos, Auto Loader, Unity Catalog, *jobs*, *feature engineering*, registro de modelos, monitorización)?
 * Lo no verificable en documentación se marca «pendiente de verificación en el *workspace*».
 
 ## Dos pasadas (obligatorio)

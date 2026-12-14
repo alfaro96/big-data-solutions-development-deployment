@@ -1,58 +1,47 @@
-# *Pipeline Medallion*
+# *Pipeline* *medallion*
 
-Este directorio contiene el código fuente correspondiente a la fase de preparación y gestión de datos del proyecto. Implementa un *pipeline* robusto utilizando Delta Live Tables (DLT) para orquestar la ingesta, limpieza y modelado de datos.
+Código fuente del *pipeline* que prepara los datos del proyecto: ingiere los ficheros de la *landing zone*, los valida y publica las tablas de características y las *spines* de las que leen el entrenamiento y la inferencia. Es un *pipeline* de Lakeflow Spark Declarative Pipelines (`pyspark.pipelines`): cada fichero declara qué tablas construye y a partir de cuáles, y Databricks resuelve el orden, las ejecuta y las mantiene al día.
 
-La lógica de transformación está diseñada bajo el estándar de la arquitectura *Medallion* (bronce, plata y oro) y separada de la infraestructura, lo que permite pasar de un entorno de pruebas a producción continua sin reescribir código.
+El formato de los ficheros de entrada, los tipos y las reglas de cada campo están en el contrato de datos (`code/docs/data-contract.md`).
 
----
+## Capas
 
-## Arquitectura de transformación
+### Bronce
 
-### Capa bronce (*raw layer*)
+`transformations/01_bronze_ingestion.py` ingiere con Auto Loader los ficheros JSON Lines de clientes, transacciones y etiquetas, de forma incremental. Conserva todos los campos como cadenas, tal como llegan, y añade `ingestion_timestamp` y `source_file` para la trazabilidad; lo que no encaja en el esquema queda en `_rescued_data`.
 
-Implementada en `01_bronze_ingestion.py`:
+### Plata
 
-* Ingesta incremental mediante el Auto Loader de Databricks (`cloudFiles`).
-* Almacenamiento exacto e inmutable de los archivos crudos (`.csv` y `.json`).
-* Inyección automática de metadatos de auditoría (`ingestion_timestamp`, `source_file`, `_rescued_data`).
+`transformations/02_silver_transformation.py` tipa cada campo según `schemas.py` y lo valida con las reglas de `quality_rules/`:
 
-### Capa plata (*cleansed layer*)
+* **Calidad y cuarentena:** cada registro se evalúa con las reglas de su tabla, que se registran como expectativas del *pipeline*. Los que fallan alguna van a una tabla de cuarentena (`silver_quarantine_*`) con sus cadenas originales en `_raw`, sin detener el *pipeline*.
+* **Clientes:** los perfiles válidos forman un historial de tipo SCD2 (`silver_customers_history`) con AUTO CDC, para poder leer cada cliente tal como era en cualquier momento.
+* **Transacciones:** `silver_transactions` conserva todas, con `is_valid`, porque la inferencia puntúa todas las transacciones; el entrenamiento y el historial de los clientes solo usan las válidas.
+* **Etiquetas:** `silver_labels` publica las válidas, y `silver_fraud_events` une cada transacción válida con su etiqueta mediante un *join* entre *streams* con *watermark*, que espera la etiqueta hasta el retraso máximo del contrato.
 
-Implementada en `02_silver_transformation.py` con el apoyo de las reglas definidas en `quality_rules/`:
+### Oro
 
-* **Calidad del dato:** Uso de decoradores `@dp.expect_all` para validar expectativas de negocio.
-* **Cuarentena:** Enrutamiento de transacciones o clientes anómalos hacia tablas de cuarentena para evitar la caída del *pipeline*.
-* **Gestión de históricos:** Implementación de dimensiones lentamente cambiantes (*Slowly Changing Dimension* (SCD) Tipo 2) para el maestro de clientes utilizando la funcionalidad `AUTO CDC`.
-* **Cruces en *streaming*:** Cruce de transacciones con sus etiquetas mediante técnicas de *watermarking* para gestionar la memoria de estado de forma eficiente y segura.
+Los ficheros `transformations/03_gold_*.py` publican las tablas de las que leen los *notebooks* de entrenamiento e inferencia:
 
-### Capa oro (*business & feature store layer*)
+* **Tablas de características:** `gold_customer_profile`, con cada versión del perfil de los clientes, y `gold_customer_aggregations`, con el comportamiento de cada cliente en la hora, el día, la semana y el mes anteriores a cada transacción. Son vistas materializadas con clave primaria y columna temporal (`TIMESERIES`), lo que las registra en Unity Catalog como tablas de características para el *join* por momento (AS OF) del Feature Store.
+* ***Point-in-time*:** cada fila de agregaciones solo usa lo que se sabía justo antes de su transacción: las transacciones válidas anteriores del cliente y las etiquetas de fraude ya disponibles en ese momento.
+* ***Spines*:** `gold_transaction_spine_training` contiene las transacciones válidas con su etiqueta, y `gold_transaction_spine_inference`, todas las transacciones en cuanto llegan, para puntuarlas antes de que exista su etiqueta.
 
-Implementada en *scripts* particionados (`03_gold_customer_aggregations.py`, `03_gold_customer_profile.py` y `03_gold_transaction_spine.py`):
+## Estructura
 
-* **Agregaciones:** Ventanas temporales de 1 hora, 24 horas, 7 días y 30 días para capturar el comportamiento dinámico.
-* ***Feature store***: Tablas con *liquid clustering* automático registradas implícitamente en Unity Catalog mediante claves primarias y restricciones temporales.
-* ***Spine***: Tabla base ancla que servirá para la ingesta de la variable objetivo y las características en tiempo real durante la fase de entrenamiento.
-
----
-
-## Estructura interna
-
-Este directorio define todo el código fuente del *pipeline*:
-
+* `transformations/`: un fichero por capa, salvo oro, que tiene uno por tabla o grupo de tablas. El *pipeline* toma todos los ficheros de esta carpeta.
 * `settings.py`: nombres de las tablas publicadas y parámetros de negocio, iguales en todos los entornos; lo que cambia por entorno llega del *bundle* por la `configuration` del *pipeline*.
 * `schemas.py`: tipos de las columnas que plata garantiza para cada tabla de bronce.
 * `features.py`: funciones que calculan las *features* de comportamiento de los clientes sobre `DataFrame` de Spark, sin leer ni escribir tablas, para poder probarlas fuera del *pipeline*.
 * `quality_rules/`: reglas de calidad declarativas. Cada tabla tiene su fichero (`customers.py`, `labels.py` y `transactions.py`) con un diccionario de reglas, y `__init__.py` ofrece `get_rules`, que devuelve las de una tabla, y las funciones que construyen las reglas de esquema y la condición de cuarentena.
-* `transformations/`: Todas las definiciones de conjuntos de datos y transformaciones lógicas. Por convención, cada paso de la arquitectura se encuentra en un archivo separado.
 
----
+## Despliegue y ejecución
 
-## Ejecución del *pipeline*
+El *pipeline* se define en `code/resources/medallion_pipeline.pipeline.yml` y se despliega con el *bundle* del proyecto (`code/databricks.yml`). Con la CLI de Databricks autenticada en el *workspace*, desde `code/`:
 
-Para comenzar a procesar los datos, dirígete a la carpeta `transformations`, donde reside el código principal.
+```bash
+databricks bundle deploy
+databricks bundle run medallion_pipeline
+```
 
-1. En tu espacio de trabajo de Databricks, dirígete a **`Jobs & Pipelines`** &rarr; **`ETL pipeline`**.
-2. Crea un nuevo *pipeline* marcando la opción **`Set up a source-controlled project`**.
-3. Selecciona la raíz del repositorio Git. Esto indicará a Databricks que analice esta carpeta en busca de las transformaciones necesarias.
-4. Pulsa el botón **`Start`**.
-5. El motor de DLT leerá los archivos, construirá el grafo acíclico dirigido resolviendo las dependencias, y ejecutará el flujo completo desde el volumen inicial hasta la creación del *feature store*.
+Sin `-t`, ambos usan el *target* `dev`. El volumen de la *landing zone* del *target* debe existir y contener los ficheros antes de la primera ejecución.

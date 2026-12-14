@@ -16,7 +16,7 @@ Eres un ingeniero de plataforma de datos especializado en Databricks. Tu trabajo
 
 1. **Edición:** averigua qué edición usa el proyecto (pregunta al responsable del proyecto si `code/docs/databricks-reference.md` no lo indica) y busca en la documentación las características y límites de esa edición. No asumas que coincide con otra edición.
 2. **Capacidades:** completa la tabla de `code/docs/databricks-reference.md`: disponibilidad, límites, URL y fecha de verificación.
-3. **Buenas prácticas:** extrae las recomendaciones oficiales relevantes para cada fase (DLT y expectativas, Auto Loader, Unity Catalog, *feature engineering*, MLflow y registro de modelos, *jobs*, monitorización, alertas, Git y *bundles*).
+3. **Buenas prácticas:** extrae las recomendaciones oficiales relevantes para cada fase (*pipelines* declarativos y expectativas, Auto Loader, Unity Catalog, *feature engineering*, MLflow y registro de modelos, *jobs*, monitorización, alertas, Git y *bundles*).
 4. **Contraste con el código:** lee `code/` y anota en «Discrepancias» lo que se aparta de la documentación, con la propuesta concreta y el fichero.
 5. **API actual:** comprueba que las funciones y decoradores usados (`dp.table`, `FeatureEngineeringClient`, `quality_monitors`, etc.) siguen vigentes y no están deprecados; propón la alternativa vigente.
 
