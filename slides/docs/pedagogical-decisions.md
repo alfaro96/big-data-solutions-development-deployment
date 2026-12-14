@@ -249,3 +249,15 @@ Todos usan la paleta heredada. Cada uno se implementa una sola vez en el tema, c
 * **Decisión del profesor:** los *docstrings* se escriben en prosa (un resumen en una línea y, si hace falta, uno o dos párrafos con lo que la firma y los *type hints* no dicen), sin `Args` ni `Returns`; `Raises` solo para las excepciones que la función lanza de forma deliberada. La regla está en `code/docs/coding-standards.md` y las instrucciones de revisión (`code/docs/code-review-prompt.md` y el agente `code-reviewer`) remiten a ella (`d752610`).
 * **Alternativas descartadas:** el estilo Google completo, con `Args` y `Returns` en todas las funciones públicas, habitual en bibliotecas con documentación generada: aquí repite los *type hints* y alarga el código que se muestra en los vídeos.
 * **Motivo:** el código es material docente y debe leerse en una diapositiva; los *type hints* ya documentan los tipos, y la prosa se reserva para lo que no se deduce de la firma.
+
+## 2026-12-14 · Términos en español cuando hay uno asentado
+
+* **Contexto:** la documentación y los *notebooks* usaban términos en inglés con un equivalente español habitual (*features*, *splits*, *datasets*, *baseline*, *drift*, etc.), y el profesor lo corrigió dos veces.
+* **Decisión del profesor:** en español se usa el término español cuando hay uno asentado (característica, partición, umbral, conjunto de datos, etc.); el inglés, en cursiva, solo cuando no lo hay o es el habitual en el ámbito (*pipeline*, *notebook*, *job*, *commit*, *feature store*). La regla está en el `CLAUDE.md` raíz, sección «Redacción» (`49fcdf6`).
+* **Consecuencias:** `code/` ya la cumple. En `slides/` se han adaptado los títulos del plan docente y las instrucciones de las unidades 1 y 4 que no la cumplían (características, ingeniería de características, búsqueda en cuadrícula, equidad, conjunto de entrenamiento, tabla de referencia, deriva de datos y de concepto). Los vídeos de la unidad 1 se revisarán cuando se retomen las diapositivas.
+
+## 2026-12-14 · *Docstrings* solo en prosa, sin ninguna sección
+
+* **Contexto:** la regla de la entrada «*Docstrings* en prosa, sin `Args` ni `Returns`» aún admitía `Raises` para las excepciones deliberadas. Al usarla en `select_features`, el profesor la corrigió: era la segunda vez que corregía la forma de los *docstrings*.
+* **Decisión del profesor:** los *docstrings* no llevan ninguna sección de estilo Google (`Args`, `Returns`, `Raises`, etc.); las excepciones que una función lanza a propósito se cuentan en la prosa. La regla está en `code/docs/coding-standards.md` y los dos *docstrings* que tenían `Raises` ya la cumplen (`5901a48`).
+* **Consecuencias:** sustituye a la excepción de `Raises` de la entrada anterior, que describe la regla tal como era entonces.
