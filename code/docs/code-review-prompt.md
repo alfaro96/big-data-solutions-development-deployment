@@ -20,7 +20,7 @@ PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *da
 6. Inferencia, simulación y monitor
 7. (Memoria LaTeX: fuera del alcance de este repositorio)
 
-Cada fichero de utilidades se revisa con el *notebook* que lo usa: `07_Utils.py` en la fase 4, `08_Utils.py` en la 5 y `09_Utils.py` en la 6.
+Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en la fase 4, `08_Utils.py` en la 5 y `09_Utils.py` en la 6.
 
 ## Criterios universales (todas las fases)
 
@@ -41,7 +41,7 @@ Cada fichero de utilidades se revisa con el *notebook* que lo usa: `07_Utils.py`
 * **F4:** aislamiento con `dbutils.notebook.run()`, hiperparámetros como parámetros de MLflow, artefactos, umbral óptimo, métrica de selección (AUC-PR), ejemplos de entrada/salida, alias `candidate`, ruta del experimento.
 * **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla *baseline* y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
 * **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
-* **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* completos; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
+* **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* según «*Docstrings*» de `code/docs/coding-standards.md`; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 
 ## Criterio adicional: adecuación a la plataforma
 

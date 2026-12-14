@@ -60,13 +60,13 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 ### *Docstrings*
 
 * Obligatorios en módulos, clases y funciones públicas.
-* Estilo Google, único en todo el proyecto: resumen en una línea y, solo si aportan, `Args`, `Returns`, `Raises`. No repetir lo que dicen firma y *type hints*.
+* Estilo Google, único en todo el proyecto: un resumen en una línea y, si hace falta, uno o dos párrafos en prosa que expliquen lo que la firma y los *type hints* no dicen (parámetros con significado no obvio, qué se devuelve, efectos, etc.). Sin secciones `Args:` ni `Returns:`; `Raises:` solo para las excepciones que la propia función lanza de forma deliberada.
 * Los *notebooks* documentan el flujo en celdas Markdown (objetivo, entradas, salidas, decisiones), no con bloques de comentarios.
 
 ### Marcado del texto
 
 * Comentarios (`#`) y mensajes por pantalla: texto plano, sin negrita ni cursiva; se leen en el editor y en el terminal, que no interpretan Markdown. Los nombres de código, entre *backticks*.
-* *Docstrings*: Markdown, que es como los muestran los editores al pasar el ratón y los generadores de documentación como mkdocstrings. *Backticks* para el código y, si ayudan, listas y énfasis puntual (`*only*`); nunca frases enteras en negrita ni negrita decorativa. Las secciones, en estilo Google (`Args:`, `Returns:`, `Raises:`).
+* *Docstrings*: Markdown, que es como los muestran los editores al pasar el ratón y los generadores de documentación como mkdocstrings. *Backticks* para el código y, si ayudan, listas y énfasis puntual (`*only*`); nunca frases enteras en negrita ni negrita decorativa. La única sección, `Raises:`, en estilo Google.
 * Comentarios de tablas y columnas de Unity Catalog: Markdown básico, que Catalog Explorer muestra formateado (`code/docs/databricks-reference.md`, «Unity Catalog: conceptos básicos»). Como `DESCRIBE` los devuelve en crudo, el marcado es mínimo: *backticks* para tablas, columnas y valores, y negrita solo si aporta.
 * Entre *backticks* sencillos solo lo que es código: identificadores, nombres de tablas y columnas, rutas, opciones y valores literales (`is_fraud = null`). Nunca productos (Databricks, Auto Loader, Delta Lake, MLflow, Unity Catalog), conceptos (*medallion*, *watermark*, *bronze*) ni siglas (SQL, JSON, CSV).
 * Productos con su grafía oficial; conceptos y capas en minúscula (`bronze layer`, no `**Bronze**` ni `` `Bronze` ``). Siglas sin cursiva.
