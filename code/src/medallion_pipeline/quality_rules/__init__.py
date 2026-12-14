@@ -20,8 +20,7 @@ _RULES_BY_TABLE = {
 def get_rules(table: str) -> dict[str, str]:
     """Returns the data quality rules of a table.
 
-    Raises:
-        ValueError: If the table has no rules.
+    A table without rules raises a `ValueError` that lists the valid ones.
     """
     try:
         return _RULES_BY_TABLE[table]

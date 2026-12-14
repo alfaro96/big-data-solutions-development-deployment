@@ -57,10 +57,8 @@ def class_weights(class_counts: dict[bool, int]) -> dict[bool, float]:
     """Returns the inverse-frequency weight of each class from its row count.
 
     Each weight is the rows over twice the rows of the class, so both classes
-    weigh the same in the loss.
-
-    Raises:
-        ValueError: If a class has no rows or there are rows without a label.
+    weigh the same in the loss. A missing class or a row without a label raises
+    a `ValueError`.
     """
     if set(class_counts) != {True, False}:
         msg = f"Class weights need fraud and legitimate rows only: {class_counts}"
