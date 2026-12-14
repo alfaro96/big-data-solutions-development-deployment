@@ -67,7 +67,7 @@ AGGREGATIONS_SCHEMA = """
     distinct_merchants_30d INT COMMENT 'Distinct merchants in the 30 days before',
     distinct_merchant_countries_30d INT
         COMMENT 'Distinct merchant countries in the 30 days before',
-    num_fraud_confirmed_30d BIGINT
+    num_fraud_confirmed_30d INT
         COMMENT 'Frauds in the 30 days before whose label was available by then',
     spend_24h_vs_daily_avg_30d_ratio DOUBLE
         COMMENT 'Amount in the 24 hours before over the 30-day daily average',
