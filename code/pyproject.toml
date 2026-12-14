@@ -20,7 +20,7 @@ dev = [
 builtins = ["spark", "dbutils", "display"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP", "N", "D"]
+select = ["E", "W", "F", "I", "B", "UP", "N", "D", "A"]
 
 [tool.ruff.lint.per-file-ignores]
 # Test names say what they check; a docstring only where the reason is not obvious.
@@ -36,7 +36,7 @@ convention = "google"
 
 [tool.ruff.lint.isort]
 # The pipeline adds its root folder to `sys.path`, so these are top-level imports.
-known-first-party = ["quality_rules", "schemas", "settings"]
+known-first-party = ["features", "quality_rules", "schemas", "settings"]
 lines-after-imports = 2
 
 [tool.pytest.ini_options]

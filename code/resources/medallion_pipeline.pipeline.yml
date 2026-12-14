@@ -18,7 +18,8 @@ resources:
       # Run on serverless compute, the only compute available in Free Edition.
       serverless: true
       # Root folder of the pipeline source code. It is added to sys.path while the
-      # pipeline runs, so the sources can import settings, schemas and quality_rules.
+      # pipeline runs, so the sources can import settings, schemas, quality_rules and
+      # features.
       root_path: ../src/medallion_pipeline
       # Settings that the source code reads with spark.conf.get(). Keeping the paths
       # here, and not in the code, lets each target point the same code at its own data.

@@ -46,6 +46,14 @@ REDELIVERY_DEDUP_WINDOW = "2 days"
 ADULT_MIN_AGE = 30
 SENIOR_MIN_AGE = 55
 
+# Income brackets of the data contract in each income group of the profile
+# features.
+INCOME_BRACKETS_BY_GROUP = {
+    "low": ["<25k", "25k-50k"],
+    "medium": ["50k-75k", "75k-100k"],
+    "high": ["100k-150k", ">150k"],
+}
+
 # Lengths of the rolling windows of the behavioral features, in milliseconds,
 # because the windows order each customer's transactions by `unix_millis`.
 WINDOW_1H_MS = 60 * 60 * 1000

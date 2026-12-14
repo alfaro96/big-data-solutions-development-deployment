@@ -18,6 +18,7 @@ from schemas import CUSTOMER_SCHEMA
 from settings import (
     ADULT_MIN_AGE,
     GOLD_CUSTOMER_PROFILE_TABLE,
+    INCOME_BRACKETS_BY_GROUP,
     SENIOR_MIN_AGE,
     SILVER_CUSTOMERS_HISTORY_TABLE,
 )
@@ -99,8 +100,8 @@ def gold_customer_profile() -> DataFrame:
         .when(col("age") < SENIOR_MIN_AGE, "adult")
         .when(col("age").isNotNull(), "senior")
         .alias("age_group"),
-        when(col("income_bracket").isin(["<25k", "25k-50k"]), "low")
-        .when(col("income_bracket").isin(["50k-75k", "75k-100k"]), "medium")
-        .when(col("income_bracket").isin(["100k-150k", ">150k"]), "high")
+        when(col("income_bracket").isin(INCOME_BRACKETS_BY_GROUP["low"]), "low")
+        .when(col("income_bracket").isin(INCOME_BRACKETS_BY_GROUP["medium"]), "medium")
+        .when(col("income_bracket").isin(INCOME_BRACKETS_BY_GROUP["high"]), "high")
         .alias("income_group"),
     )

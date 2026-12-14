@@ -41,6 +41,7 @@ Este directorio define todo el código fuente del *pipeline*:
 
 * `settings.py`: nombres de las tablas publicadas y parámetros de negocio, iguales en todos los entornos; lo que cambia por entorno llega del *bundle* por la `configuration` del *pipeline*.
 * `schemas.py`: tipos de las columnas que plata garantiza para cada tabla de bronce.
+* `features.py`: funciones que calculan las *features* de comportamiento de los clientes sobre `DataFrame` de Spark, sin leer ni escribir tablas, para poder probarlas fuera del *pipeline*.
 * `quality_rules/`: reglas de calidad declarativas. Cada tabla tiene su fichero (`customers.py`, `labels.py` y `transactions.py`) con un diccionario de reglas, y `__init__.py` ofrece `get_rules`, que devuelve las de una tabla, y las funciones que construyen las reglas de esquema y la condición de cuarentena.
 * `transformations/`: Todas las definiciones de conjuntos de datos y transformaciones lógicas. Por convención, cada paso de la arquitectura se encuentra en un archivo separado.
 
