@@ -68,7 +68,7 @@ aggregation_feature_names = [
     "avg_amount_24h",
     "max_amount_24h",
     "distinct_merchants_24h",
-    "distinct_countries_24h",
+    "distinct_merchant_countries_24h",
     "count_tor_vpn_24h",
     "count_3ds_failed_24h",
     # 7-day window (weekly pattern)
@@ -76,8 +76,8 @@ aggregation_feature_names = [
     "sum_amount_7d",
     "avg_amount_7d",
     "distinct_merchants_7d",
-    "distinct_countries_7d",
-    "distinct_devices_7d",
+    "distinct_merchant_countries_7d",
+    "distinct_device_types_7d",
     # 30-day window (monthly baseline)
     "count_tx_30d",
     "sum_amount_30d",
@@ -85,9 +85,9 @@ aggregation_feature_names = [
     "max_amount_30d",
     "min_amount_30d",
     "distinct_merchants_30d",
-    "distinct_countries_30d",
+    "distinct_merchant_countries_30d",
     "num_fraud_confirmed_30d",
-    "spend_24h_vs_avg_30d_ratio"
+    "spend_24h_vs_daily_avg_30d_ratio"
 ]
 
 profile_lookup = FeatureLookup(

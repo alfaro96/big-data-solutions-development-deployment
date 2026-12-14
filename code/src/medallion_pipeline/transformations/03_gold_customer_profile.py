@@ -39,7 +39,8 @@ PROFILE_CONTRACT_COLUMNS = [
 # is the start of the version, since AUTO CDC sequences the history by it.
 PROFILE_SCHEMA = """
     customer_id STRING NOT NULL,
-    customer_updated_at TIMESTAMP NOT NULL,
+    customer_updated_at TIMESTAMP NOT NULL
+        COMMENT 'Start of this version of the customer profile',
     age INT,
     gender STRING,
     income_bracket STRING,
@@ -58,9 +59,11 @@ PROFILE_SCHEMA = """
     phone_verified BOOLEAN,
     preferred_channel STRING,
     loyalty_points_balance INT,
-    is_customer_closed BOOLEAN NOT NULL,
-    age_group STRING,
-    income_group STRING,
+    is_customer_closed BOOLEAN NOT NULL
+        COMMENT 'Whether the customer was closed in this version',
+    age_group STRING COMMENT 'Age group: young, adult or senior; null without age',
+    income_group STRING
+        COMMENT 'Income group: low, medium or high; null without income bracket',
     CONSTRAINT gold_customer_profile_pk
         PRIMARY KEY (customer_id, customer_updated_at TIMESERIES)
 """

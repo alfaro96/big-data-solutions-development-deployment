@@ -31,9 +31,6 @@ from settings import (
 # Rolling window features
 ###############################################################################
 
-# Keeps the ratio defined when the 30-day average is 0.
-EPSILON = 1e-6
-
 
 def _trailing_window(length_ms: int) -> WindowSpec:
     """Frames the customer's transactions in the `length_ms` before each one.
@@ -83,7 +80,7 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
             "distinct_merchants_24h"
         ),
         F.size(F.collect_set("merchant_country").over(window_24h)).alias(
-            "distinct_countries_24h"
+            "distinct_merchant_countries_24h"
         ),
         F.count_if("is_tor_or_vpn").over(window_24h).alias("count_tor_vpn_24h"),
         F.count_if(F.col("three_ds_result") == "failed")
@@ -96,10 +93,10 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
             "distinct_merchants_7d"
         ),
         F.size(F.collect_set("merchant_country").over(window_7d)).alias(
-            "distinct_countries_7d"
+            "distinct_merchant_countries_7d"
         ),
         F.size(F.collect_set("device_type").over(window_7d)).alias(
-            "distinct_devices_7d"
+            "distinct_device_types_7d"
         ),
         F.count("transaction_id").over(window_30d).alias("count_tx_30d"),
         F.coalesce(F.sum("amount").over(window_30d), F.lit(0)).alias("sum_amount_30d"),
@@ -110,7 +107,7 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
             "distinct_merchants_30d"
         ),
         F.size(F.collect_set("merchant_country").over(window_30d)).alias(
-            "distinct_countries_30d"
+            "distinct_merchant_countries_30d"
         ),
         # A fraud counts only once its label was available before this
         # transaction. Labels arrive up to `LABEL_MAX_DELAY` after their
@@ -126,15 +123,12 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
         ).alias("num_fraud_confirmed_30d"),
     )
 
-    # Null when the customer has no history in the last 30 days, and imputed to
-    # 1.0, "spending as usual", the most conservative baseline for a customer
-    # without prior activity in the window.
+    # Null without spend in the last 30 days, like the other statistics: the
+    # 24-hour window lies inside the 30-day one, so there is nothing to compare.
+    daily_spend_30d = F.col("sum_amount_30d") / (WINDOW_30D_MS // WINDOW_24H_MS)
     return features.withColumn(
-        "spend_24h_vs_avg_30d_ratio",
-        F.coalesce(
-            F.col("sum_amount_24h") / (F.col("avg_amount_30d") + F.lit(EPSILON)),
-            F.lit(1.0),
-        ),
+        "spend_24h_vs_daily_avg_30d_ratio",
+        F.try_divide(F.col("sum_amount_24h"), daily_spend_30d).cast("double"),
     )
 
 
@@ -143,38 +137,49 @@ def _compute_aggregations(events: DataFrame) -> DataFrame:
 ###############################################################################
 
 # The primary key makes this a feature table in Unity Catalog; TIMESERIES marks
-# the time column of the AS OF join.
+# the time column of the AS OF join. In the column comments, "before" means the
+# customer's valid transactions earlier than the one the row describes.
 AGGREGATIONS_SCHEMA = """
     customer_id STRING NOT NULL,
-    transaction_at TIMESTAMP NOT NULL,
-    count_tx_1h BIGINT,
-    sum_amount_1h DECIMAL(28,2),
-    avg_amount_1h DECIMAL(22,6),
-    distinct_merchants_1h INT,
-    count_cross_border_1h BIGINT,
-    count_tx_24h BIGINT,
-    sum_amount_24h DECIMAL(28,2),
-    avg_amount_24h DECIMAL(22,6),
-    max_amount_24h DECIMAL(18,2),
-    distinct_merchants_24h INT,
-    distinct_countries_24h INT,
-    count_tor_vpn_24h BIGINT,
-    count_3ds_failed_24h BIGINT,
-    count_tx_7d BIGINT,
-    sum_amount_7d DECIMAL(28,2),
-    avg_amount_7d DECIMAL(22,6),
-    distinct_merchants_7d INT,
-    distinct_countries_7d INT,
-    distinct_devices_7d INT,
-    count_tx_30d BIGINT,
-    sum_amount_30d DECIMAL(28,2),
-    avg_amount_30d DECIMAL(22,6),
-    max_amount_30d DECIMAL(18,2),
-    min_amount_30d DECIMAL(18,2),
-    distinct_merchants_30d INT,
-    distinct_countries_30d INT,
-    num_fraud_confirmed_30d BIGINT,
-    spend_24h_vs_avg_30d_ratio DOUBLE,
+    transaction_at TIMESTAMP NOT NULL
+        COMMENT 'Instant of the transaction the features describe',
+    count_tx_1h BIGINT COMMENT 'Transactions in the hour before',
+    sum_amount_1h DECIMAL(28,2) COMMENT 'Total amount in the hour before',
+    avg_amount_1h DECIMAL(22,6) COMMENT 'Average amount in the hour before',
+    distinct_merchants_1h INT COMMENT 'Distinct merchants in the hour before',
+    count_cross_border_1h BIGINT
+        COMMENT 'Cross-border transactions in the hour before',
+    count_tx_24h BIGINT COMMENT 'Transactions in the 24 hours before',
+    sum_amount_24h DECIMAL(28,2) COMMENT 'Total amount in the 24 hours before',
+    avg_amount_24h DECIMAL(22,6) COMMENT 'Average amount in the 24 hours before',
+    max_amount_24h DECIMAL(18,2) COMMENT 'Largest amount in the 24 hours before',
+    distinct_merchants_24h INT COMMENT 'Distinct merchants in the 24 hours before',
+    distinct_merchant_countries_24h INT
+        COMMENT 'Distinct merchant countries in the 24 hours before',
+    count_tor_vpn_24h BIGINT
+        COMMENT 'Transactions through Tor or a VPN in the 24 hours before',
+    count_3ds_failed_24h BIGINT
+        COMMENT 'Failed 3-D Secure authentications in the 24 hours before',
+    count_tx_7d BIGINT COMMENT 'Transactions in the 7 days before',
+    sum_amount_7d DECIMAL(28,2) COMMENT 'Total amount in the 7 days before',
+    avg_amount_7d DECIMAL(22,6) COMMENT 'Average amount in the 7 days before',
+    distinct_merchants_7d INT COMMENT 'Distinct merchants in the 7 days before',
+    distinct_merchant_countries_7d INT
+        COMMENT 'Distinct merchant countries in the 7 days before',
+    distinct_device_types_7d INT
+        COMMENT 'Distinct device types in the 7 days before',
+    count_tx_30d BIGINT COMMENT 'Transactions in the 30 days before',
+    sum_amount_30d DECIMAL(28,2) COMMENT 'Total amount in the 30 days before',
+    avg_amount_30d DECIMAL(22,6) COMMENT 'Average amount in the 30 days before',
+    max_amount_30d DECIMAL(18,2) COMMENT 'Largest amount in the 30 days before',
+    min_amount_30d DECIMAL(18,2) COMMENT 'Smallest amount in the 30 days before',
+    distinct_merchants_30d INT COMMENT 'Distinct merchants in the 30 days before',
+    distinct_merchant_countries_30d INT
+        COMMENT 'Distinct merchant countries in the 30 days before',
+    num_fraud_confirmed_30d BIGINT
+        COMMENT 'Frauds in the 30 days before whose label was available by then',
+    spend_24h_vs_daily_avg_30d_ratio DOUBLE
+        COMMENT 'Amount in the 24 hours before over the 30-day daily average',
     CONSTRAINT gold_customer_aggregations_pk
         PRIMARY KEY (customer_id, transaction_at TIMESERIES)
 """
