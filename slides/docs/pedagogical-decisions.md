@@ -242,3 +242,10 @@ Todos usan la paleta heredada. Cada uno se implementa una sola vez en el tema, c
 * **Contexto:** la asignatura de referencia (https://github.com/alfaro96/programming-fundamentals-ii, consultada el 2026-12-09) ha pasado de reveal.js a Beamer con XeLaTeX. Su paleta (`slides/beamer/palette.tex`) mantiene los colores que se heredan aquí y añade dos para su temario; el texto sigue en Inter y el código está en JetBrains Mono NL.
 * **Decisión del profesor:** quitar de las guías vigentes (`slides/CLAUDE.md`, `slides/beamer/README.md` y los comentarios del estilo) las referencias a reveal.js.
 * **Consecuencias:** se sigue heredando lo mismo (paleta y tipografía del texto) y el estilo de esta asignatura sigue siendo propio. Las entradas anteriores de este fichero describen la referencia tal como era cuando se escribieron.
+
+## 2026-12-14 · *Docstrings* en prosa, sin `Args` ni `Returns`
+
+* **Contexto:** `code/docs/coding-standards.md` admitía las secciones `Args`, `Returns` y `Raises` del estilo Google «solo si aportan», y las instrucciones de revisión pedían «*docstrings* completos». Al crear el paquete `code/src/fraud_model/`, esa lectura llevó a secciones que repetían la firma, en contra del criterio del resto del código, y el profesor lo corrigió.
+* **Decisión del profesor:** los *docstrings* se escriben en prosa (un resumen en una línea y, si hace falta, uno o dos párrafos con lo que la firma y los *type hints* no dicen), sin `Args` ni `Returns`; `Raises` solo para las excepciones que la función lanza de forma deliberada. La regla está en `code/docs/coding-standards.md` y las instrucciones de revisión (`code/docs/code-review-prompt.md` y el agente `code-reviewer`) remiten a ella (`d752610`).
+* **Alternativas descartadas:** el estilo Google completo, con `Args` y `Returns` en todas las funciones públicas, habitual en bibliotecas con documentación generada: aquí repite los *type hints* y alarga el código que se muestra en los vídeos.
+* **Motivo:** el código es material docente y debe leerse en una diapositiva; los *type hints* ya documentan los tipos, y la prosa se reserva para lo que no se deduce de la firma.
