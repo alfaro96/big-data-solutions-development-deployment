@@ -19,19 +19,27 @@ loss.
 ###############################################################################
 
 import pyspark.pipelines as dp
-from pyspark.sql.window import Window
 from pyspark.sql.functions import (
     avg,
     coalesce,
     col,
-    count,
     collect_set,
+    count,
     lit,
     max,
     min,
     size,
     sum,
     when,
+)
+from pyspark.sql.window import Window
+
+from settings import (
+    GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE,
+    GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE,
+    SILVER_FRAUD_EVENTS_TABLE,
+    SILVER_LABELS_TABLE,
+    SILVER_TRANSACTIONS_TABLE,
 )
 
 
@@ -41,12 +49,12 @@ from pyspark.sql.functions import (
 
 # Source for training aggregations: includes confirmed fraud labels via the
 # stream-stream join watermark, guaranteeing point-in-time correctness.
-training_events_source = "silver_fraud_events"
+training_events_source = SILVER_FRAUD_EVENTS_TABLE
 
 # Sources for inference aggregations: every transaction, valid or not, and the
 # valid labels, without waiting for the stream-stream join watermark.
-inference_events_source = "silver_transactions"
-inference_labels_source = "silver_labels"
+inference_events_source = SILVER_TRANSACTIONS_TABLE
+inference_labels_source = SILVER_LABELS_TABLE
 
 EPSILON = 1e-6  # Small value used to avoid division by zero
 
@@ -241,7 +249,7 @@ def _compute_aggregations(df):
 # Training feature table: rolling window aggregations
 ###############################################################################
 
-gold_aggregations_training_table_name = "gold_customer_aggregations_training"
+gold_aggregations_training_table_name = GOLD_CUSTOMER_AGGREGATIONS_TRAINING_TABLE
 gold_aggregations_comment = """
 This managed table acts as the behavioral feature table in the Feature
 Store for model training. It consolidates time-windowed aggregations per
@@ -277,7 +285,7 @@ def gold_customer_aggregations_training():
 # Inference feature table: rolling window aggregations
 ###############################################################################
 
-gold_aggregations_inference_table_name = "gold_customer_aggregations_inference"
+gold_aggregations_inference_table_name = GOLD_CUSTOMER_AGGREGATIONS_INFERENCE_TABLE
 gold_aggregations_inference_comment = """
 This managed table acts as the behavioral feature table in the Feature
 Store for production inference. It is structurally identical to

@@ -12,12 +12,14 @@ and derives static demographic features.
 import pyspark.pipelines as dp
 from pyspark.sql.functions import col, when
 
+from settings import GOLD_CUSTOMER_PROFILE_TABLE, SILVER_CUSTOMERS_HISTORY_TABLE
+
 
 ###############################################################################
 # Feature engineering (customer profile)
 ###############################################################################
 
-gold_profile_table_name = "gold_customer_profile"
+gold_profile_table_name = GOLD_CUSTOMER_PROFILE_TABLE
 gold_profile_comment = """
 This managed table acts as a feature table in the Feature Store.
 It contains the SCD2 customer history and derived demographic attributes
@@ -68,7 +70,7 @@ gold_profile_schema = """
     CONSTRAINT gold_customer_profile_pk PRIMARY KEY (customer_id, __START_AT TIMESERIES)
 """
 
-silver_customers_source = "silver_customers_history"
+silver_customers_source = SILVER_CUSTOMERS_HISTORY_TABLE
 
 
 # silver_customers_history is already a correct SCD2 table maintained by

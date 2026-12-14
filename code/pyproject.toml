@@ -31,7 +31,7 @@ convention = "google"
 
 [tool.ruff.lint.isort]
 # The pipeline adds its root folder to `sys.path`, so these are top-level imports.
-known-first-party = ["quality_rules", "schemas"]
+known-first-party = ["quality_rules", "schemas", "settings"]
 lines-after-imports = 2
 
 [tool.pytest.ini_options]

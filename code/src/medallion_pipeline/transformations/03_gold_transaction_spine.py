@@ -14,6 +14,13 @@ training and inference.
 import pyspark.pipelines as dp
 from pyspark.sql.functions import col, date_format, to_timestamp
 
+from settings import (
+    GOLD_TRANSACTION_SPINE_INFERENCE_TABLE,
+    GOLD_TRANSACTION_SPINE_TRAINING_TABLE,
+    SILVER_FRAUD_EVENTS_TABLE,
+    SILVER_TRANSACTIONS_TABLE,
+)
+
 
 ###############################################################################
 # Configuration variables and constants
@@ -21,18 +28,18 @@ from pyspark.sql.functions import col, date_format, to_timestamp
 
 # Source for the training spine: includes confirmed fraud labels via the
 # stream-stream join watermark, guaranteeing point-in-time correctness.
-training_events_source = "silver_fraud_events"
+training_events_source = SILVER_FRAUD_EVENTS_TABLE
 
 # Source for the inference spine: every transaction, valid or not, without
 # waiting for the stream-stream join watermark, so all of them are scored at once.
-inference_events_source = "silver_transactions"
+inference_events_source = SILVER_TRANSACTIONS_TABLE
 
 
 ###############################################################################
 # Training spine
 ###############################################################################
 
-gold_spine_training_table_name = "gold_transaction_spine_training"
+gold_spine_training_table_name = GOLD_TRANSACTION_SPINE_TRAINING_TABLE
 gold_spine_comment = """
 This managed table acts as the spine DataFrame for machine learning
 training. It contains the primary keys (`customer_id`), event times
@@ -95,7 +102,7 @@ def gold_transaction_spine_training():
 # Inference spine
 ###############################################################################
 
-gold_spine_inference_table_name = "gold_transaction_spine_inference"
+gold_spine_inference_table_name = GOLD_TRANSACTION_SPINE_INFERENCE_TABLE
 gold_inference_spine_comment = """
 This managed table acts as the spine DataFrame for production inference.
 It reads `silver_transactions`, which holds every transaction as soon as it

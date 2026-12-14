@@ -39,10 +39,10 @@ Implementada en *scripts* particionados (`03_gold_customer_aggregations.py`, `03
 
 Este directorio define todo el código fuente del *pipeline*:
 
-* `explorations/`: Libretas creadas para explorar *ad-hoc* los datos procesados por este *pipeline*.
+* `settings.py`: nombres de las tablas publicadas y parámetros de negocio, iguales en todos los entornos; lo que cambia por entorno llega del *bundle* por la `configuration` del *pipeline*.
+* `schemas.py`: tipos de las columnas que plata garantiza para cada tabla de bronce.
 * `quality_rules/`: reglas de calidad declarativas. Cada tabla tiene su fichero (`customers.py`, `labels.py` y `transactions.py`) con un diccionario de reglas, y `__init__.py` ofrece `get_rules`, que devuelve las de una tabla, y las funciones que construyen las reglas de esquema y la condición de cuarentena.
 * `transformations/`: Todas las definiciones de conjuntos de datos y transformaciones lógicas. Por convención, cada paso de la arquitectura se encuentra en un archivo separado.
-* `utilities/`: Funciones auxiliares y módulos de Python utilizados en el *pipeline*.
 
 ---
 

@@ -18,10 +18,11 @@
 
 ## Configuración
 
-* Centralizada en `config/` (YAML o TOML) y cargada desde una función. Catálogo, esquema, tablas, ventanas, umbrales y rutas se definen una vez.
-* Separar parámetros de infraestructura (catálogo, esquema) de parámetros de negocio (*watermark*, ventanas de entrenamiento).
+Cada valor se define una sola vez, en el sitio que corresponde a cómo cambia, como recomienda Databricks para los proyectos desplegados con *bundles* (`code/docs/databricks-reference.md`, «Configuración compartida y parametrización»):
+
+* **Lo que cambia por entorno** (catálogo, esquema, rutas de volúmenes): variables y *targets* de `databricks.yml`. Llega al *pipeline* por su `configuration` (`spark.conf.get()`) y a los *notebooks* y *jobs* por sus parámetros. El código no contiene valores propios de un entorno.
+* **Lo que no cambia por entorno** (nombres de tabla, parámetros de negocio como *watermarks* y ventanas): constantes con tipo en `code/src/medallion_pipeline/settings.py`, que importan todas las capas.
 * Sin valores mágicos: constantes con nombre (`WINDOW_1H_MS`, no `-3_600_000`).
-* Sobrescribible por entorno (dev/prod) sin tocar el código.
 
 ## Utilidades
 

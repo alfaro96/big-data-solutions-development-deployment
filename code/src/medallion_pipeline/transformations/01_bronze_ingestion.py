@@ -14,6 +14,12 @@ import pyspark.pipelines as dp
 from pyspark.sql import DataFrame
 from pyspark.sql.functions import col, current_timestamp
 
+from settings import (
+    BRONZE_CUSTOMERS_TABLE,
+    BRONZE_LABELS_TABLE,
+    BRONZE_TRANSACTIONS_TABLE,
+)
+
 
 ###############################################################################
 # Configuration
@@ -48,7 +54,7 @@ def _read_landing_zone(path: str) -> DataFrame:
 
 
 ###############################################################################
-# Tables (each one takes the name of its function)
+# Tables
 ###############################################################################
 
 CUSTOMERS_COMMENT = (
@@ -59,7 +65,7 @@ CUSTOMERS_COMMENT = (
 )
 
 
-@dp.table(comment=CUSTOMERS_COMMENT)
+@dp.table(name=BRONZE_CUSTOMERS_TABLE, comment=CUSTOMERS_COMMENT)
 def bronze_customers() -> DataFrame:
     """Appends the records of each new customer file."""
     return _read_landing_zone(CUSTOMERS_PATH)
@@ -71,7 +77,7 @@ TRANSACTIONS_COMMENT = (
 )
 
 
-@dp.table(comment=TRANSACTIONS_COMMENT)
+@dp.table(name=BRONZE_TRANSACTIONS_TABLE, comment=TRANSACTIONS_COMMENT)
 def bronze_transactions() -> DataFrame:
     """Appends the records of each new transaction file."""
     return _read_landing_zone(TRANSACTIONS_PATH)
@@ -84,7 +90,7 @@ LABELS_COMMENT = (
 )
 
 
-@dp.table(comment=LABELS_COMMENT)
+@dp.table(name=BRONZE_LABELS_TABLE, comment=LABELS_COMMENT)
 def bronze_labels() -> DataFrame:
     """Appends the records of each new fraud label file."""
     return _read_landing_zone(LABELS_PATH)

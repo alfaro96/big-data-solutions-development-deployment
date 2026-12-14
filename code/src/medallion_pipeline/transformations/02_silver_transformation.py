@@ -17,22 +17,22 @@ from pyspark.sql.functions import col, expr, struct
 
 from quality_rules import build_quarantine_expr, build_schema_rules, get_rules
 from schemas import CUSTOMER_SCHEMA, LABEL_SCHEMA, TRANSACTION_SCHEMA
-
-
-###############################################################################
-# Delivery and business parameters
-###############################################################################
-
-# Values of the landing zone data contract (`code/docs/data-contract.md`). The
-# watermarks add one day of margin to the maximum delivery lateness, so a
-# delivery that is late but within the contract is never dropped as late data.
-LABEL_MAX_DELAY = "60 days"
-TRANSACTIONS_WATERMARK_DELAY = "2 days"
-LABELS_WATERMARK_DELAY = "2 days"
-
-# A retry arrives at most one day after the original delivery; with one day of
-# margin, repeated records are dropped within this window of ingestion time.
-REDELIVERY_DEDUP_WINDOW = "2 days"
+from settings import (
+    BRONZE_CUSTOMERS_TABLE,
+    BRONZE_LABELS_TABLE,
+    BRONZE_TRANSACTIONS_TABLE,
+    LABEL_MAX_DELAY,
+    LABELS_WATERMARK_DELAY,
+    REDELIVERY_DEDUP_WINDOW,
+    SILVER_CUSTOMERS_HISTORY_TABLE,
+    SILVER_FRAUD_EVENTS_TABLE,
+    SILVER_LABELS_TABLE,
+    SILVER_QUARANTINE_CUSTOMERS_TABLE,
+    SILVER_QUARANTINE_LABELS_TABLE,
+    SILVER_QUARANTINE_TRANSACTIONS_TABLE,
+    SILVER_TRANSACTIONS_TABLE,
+    TRANSACTIONS_WATERMARK_DELAY,
+)
 
 
 ###############################################################################
@@ -80,12 +80,9 @@ def cast_to_schema(df: DataFrame, schema: dict[str, str]) -> DataFrame:
 # Customers: quarantine and history (AUTO CDC)
 ###############################################################################
 
-BRONZE_CUSTOMERS_TABLE = "bronze_customers"
 EVALUATED_CUSTOMERS_TABLE = "silver_evaluated_customers"
 VALID_CUSTOMERS_VIEW = "silver_valid_customers"
-QUARANTINE_CUSTOMERS_TABLE = "silver_quarantine_customers"
 QUARANTINE_CUSTOMERS_FLOW = "flow_quarantine_customers"
-CUSTOMERS_HISTORY_TABLE = "silver_customers_history"
 
 QUARANTINE_CUSTOMERS_COMMENT = (
     "Silver layer. Customer records from `bronze_customers` that fail a data "
@@ -101,7 +98,7 @@ CUSTOMER_RULES = build_schema_rules(CUSTOMER_SCHEMA) | get_rules("customers")
 CUSTOMER_QUARANTINE_EXPR = build_quarantine_expr(CUSTOMER_RULES)
 
 dp.create_streaming_table(
-    name=QUARANTINE_CUSTOMERS_TABLE, comment=QUARANTINE_CUSTOMERS_COMMENT
+    name=SILVER_QUARANTINE_CUSTOMERS_TABLE, comment=QUARANTINE_CUSTOMERS_COMMENT
 )
 
 
@@ -121,7 +118,9 @@ def silver_evaluated_customers() -> DataFrame:
     return df_typed.withColumn("is_quarantined", expr(CUSTOMER_QUARANTINE_EXPR))
 
 
-@dp.append_flow(target=QUARANTINE_CUSTOMERS_TABLE, name=QUARANTINE_CUSTOMERS_FLOW)
+@dp.append_flow(
+    target=SILVER_QUARANTINE_CUSTOMERS_TABLE, name=QUARANTINE_CUSTOMERS_FLOW
+)
 def quarantine_customers() -> DataFrame:
     """Appends the customer records that fail a rule to the quarantine table."""
     df_evaluated = spark.readStream.table(EVALUATED_CUSTOMERS_TABLE)
@@ -140,14 +139,14 @@ def silver_valid_customers() -> DataFrame:
 
 
 dp.create_streaming_table(
-    name=CUSTOMERS_HISTORY_TABLE, comment=CUSTOMERS_HISTORY_COMMENT
+    name=SILVER_CUSTOMERS_HISTORY_TABLE, comment=CUSTOMERS_HISTORY_COMMENT
 )
 
 # AUTO CDC orders the versions by `customer_updated_at`, so a version that
 # arrives late still lands in its place in the history. The ingestion metadata
 # changes on every delivery; excluding it keeps it from creating new versions.
 dp.create_auto_cdc_flow(
-    target=CUSTOMERS_HISTORY_TABLE,
+    target=SILVER_CUSTOMERS_HISTORY_TABLE,
     source=VALID_CUSTOMERS_VIEW,
     keys=["customer_id"],
     sequence_by=col("customer_updated_at"),
@@ -160,11 +159,8 @@ dp.create_auto_cdc_flow(
 # Transactions: quarantine and typed table
 ###############################################################################
 
-BRONZE_TRANSACTIONS_TABLE = "bronze_transactions"
 EVALUATED_TRANSACTIONS_TABLE = "silver_evaluated_transactions"
-QUARANTINE_TRANSACTIONS_TABLE = "silver_quarantine_transactions"
 QUARANTINE_TRANSACTIONS_FLOW = "flow_quarantine_transactions"
-TRANSACTIONS_TABLE = "silver_transactions"
 
 QUARANTINE_TRANSACTIONS_COMMENT = (
     "Silver layer. Transactions from `bronze_transactions` that fail a data "
@@ -181,7 +177,7 @@ TRANSACTION_RULES = build_schema_rules(TRANSACTION_SCHEMA) | get_rules("transact
 TRANSACTION_QUARANTINE_EXPR = build_quarantine_expr(TRANSACTION_RULES)
 
 dp.create_streaming_table(
-    name=QUARANTINE_TRANSACTIONS_TABLE, comment=QUARANTINE_TRANSACTIONS_COMMENT
+    name=SILVER_QUARANTINE_TRANSACTIONS_TABLE, comment=QUARANTINE_TRANSACTIONS_COMMENT
 )
 
 
@@ -197,7 +193,9 @@ def silver_evaluated_transactions() -> DataFrame:
     return df_typed.withColumn("is_quarantined", expr(TRANSACTION_QUARANTINE_EXPR))
 
 
-@dp.append_flow(target=QUARANTINE_TRANSACTIONS_TABLE, name=QUARANTINE_TRANSACTIONS_FLOW)
+@dp.append_flow(
+    target=SILVER_QUARANTINE_TRANSACTIONS_TABLE, name=QUARANTINE_TRANSACTIONS_FLOW
+)
 def quarantine_transactions() -> DataFrame:
     """Appends the transactions that fail a rule to the quarantine table."""
     df_evaluated = spark.readStream.table(EVALUATED_TRANSACTIONS_TABLE)
@@ -205,7 +203,7 @@ def quarantine_transactions() -> DataFrame:
     return df_evaluated.filter("is_quarantined").drop("is_quarantined")
 
 
-@dp.table(name=TRANSACTIONS_TABLE, comment=TRANSACTIONS_COMMENT)
+@dp.table(name=SILVER_TRANSACTIONS_TABLE, comment=TRANSACTIONS_COMMENT)
 def silver_transactions() -> DataFrame:
     """Streams every typed transaction, with `is_valid` set by the rules.
 
@@ -223,11 +221,8 @@ def silver_transactions() -> DataFrame:
 # Labels: quarantine and typed table
 ###############################################################################
 
-BRONZE_LABELS_TABLE = "bronze_labels"
 EVALUATED_LABELS_TABLE = "silver_evaluated_labels"
-QUARANTINE_LABELS_TABLE = "silver_quarantine_labels"
 QUARANTINE_LABELS_FLOW = "flow_quarantine_labels"
-LABELS_TABLE = "silver_labels"
 
 QUARANTINE_LABELS_COMMENT = (
     "Silver layer. Fraud labels from `bronze_labels` that fail a data quality "
@@ -243,7 +238,7 @@ LABEL_RULES = build_schema_rules(LABEL_SCHEMA) | get_rules("labels")
 LABEL_QUARANTINE_EXPR = build_quarantine_expr(LABEL_RULES)
 
 dp.create_streaming_table(
-    name=QUARANTINE_LABELS_TABLE, comment=QUARANTINE_LABELS_COMMENT
+    name=SILVER_QUARANTINE_LABELS_TABLE, comment=QUARANTINE_LABELS_COMMENT
 )
 
 
@@ -259,7 +254,7 @@ def silver_evaluated_labels() -> DataFrame:
     return df_typed.withColumn("is_quarantined", expr(LABEL_QUARANTINE_EXPR))
 
 
-@dp.append_flow(target=QUARANTINE_LABELS_TABLE, name=QUARANTINE_LABELS_FLOW)
+@dp.append_flow(target=SILVER_QUARANTINE_LABELS_TABLE, name=QUARANTINE_LABELS_FLOW)
 def quarantine_labels() -> DataFrame:
     """Appends the fraud labels that fail a rule to the quarantine table."""
     df_evaluated = spark.readStream.table(EVALUATED_LABELS_TABLE)
@@ -267,7 +262,7 @@ def quarantine_labels() -> DataFrame:
     return df_evaluated.filter("is_quarantined").drop("is_quarantined")
 
 
-@dp.table(name=LABELS_TABLE, comment=LABELS_COMMENT)
+@dp.table(name=SILVER_LABELS_TABLE, comment=LABELS_COMMENT)
 def silver_labels() -> DataFrame:
     """Streams the typed fraud labels that pass every rule."""
     df_evaluated = spark.readStream.table(EVALUATED_LABELS_TABLE)
@@ -281,8 +276,6 @@ def silver_labels() -> DataFrame:
 # Fraud events: stream-stream join for training
 ###############################################################################
 
-FRAUD_EVENTS_TABLE = "silver_fraud_events"
-
 FRAUD_EVENTS_COMMENT = (
     "Silver layer. Valid credit card transactions joined with their fraud labels. "
     "A transaction is written when its label arrives or, with a null `is_fraud`, "
@@ -291,7 +284,7 @@ FRAUD_EVENTS_COMMENT = (
 )
 
 
-@dp.table(name=FRAUD_EVENTS_TABLE, comment=FRAUD_EVENTS_COMMENT)
+@dp.table(name=SILVER_FRAUD_EVENTS_TABLE, comment=FRAUD_EVENTS_COMMENT)
 def silver_fraud_events() -> DataFrame:
     """Joins the valid transactions with their fraud labels.
 
@@ -302,13 +295,13 @@ def silver_fraud_events() -> DataFrame:
     transactions that passed the quality rules.
     """
     df_transactions = (
-        spark.readStream.table(TRANSACTIONS_TABLE)
+        spark.readStream.table(SILVER_TRANSACTIONS_TABLE)
         .filter("is_valid")
         .drop("is_valid", "ingestion_timestamp", "source_file")
         .withWatermark("transaction_at", TRANSACTIONS_WATERMARK_DELAY)
     )
     df_labels = (
-        spark.readStream.table(LABELS_TABLE)
+        spark.readStream.table(SILVER_LABELS_TABLE)
         .select("transaction_id", "is_fraud", "label_available_at")
         .withWatermark("label_available_at", LABELS_WATERMARK_DELAY)
     )
