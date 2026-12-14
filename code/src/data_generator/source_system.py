@@ -21,7 +21,7 @@ import math
 import random
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from itertools import accumulate
 
 
@@ -34,7 +34,7 @@ from itertools import accumulate
 # one year at a time. The initial load holds the two previous years, to train the
 # model; afterwards the source delivers the first three quarters of the year, to
 # score and monitor it, with a drift from March on.
-INITIAL_LOAD_AT = datetime(2027, 1, 1, tzinfo=timezone.utc)
+INITIAL_LOAD_AT = datetime(2027, 1, 1, tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -570,7 +570,7 @@ def _build_customer(
     def next_birthday(after: datetime) -> datetime:
         for year in (after.year, after.year + 1):
             day = _birthday(profile["birth_date"], year)
-            instant = datetime.combine(day, time(), timezone.utc) + birthday_offset
+            instant = datetime.combine(day, time(), UTC) + birthday_offset
             if instant > after:
                 return instant
         raise AssertionError("A birthday always falls within two years")
@@ -588,7 +588,7 @@ def _build_customer(
             if closed_at is not None:
                 # A closed account is reopened or stays closed for good.
                 if history.random() >= 0.25:
-                    next_change = datetime.max.replace(tzinfo=timezone.utc)
+                    next_change = datetime.max.replace(tzinfo=UTC)
                     continue
                 closed_at = None
                 customer.status_changes.append(instant)

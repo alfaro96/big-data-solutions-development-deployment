@@ -1,5 +1,7 @@
 """Metrics, decision threshold and feature names of a fitted model."""
 
+from collections.abc import Sequence
+
 import numpy as np
 import pandas as pd
 from pyspark.ml import PipelineModel
@@ -66,13 +68,17 @@ def compute_metrics(predictions: DataFrame) -> dict[str, float]:
     return metrics
 
 
-def collect_scores(predictions: DataFrame) -> pd.DataFrame:
+def collect_scores(
+    predictions: DataFrame, group_columns: Sequence[str] = ()
+) -> pd.DataFrame:
     """Brings the label, fraud probability and prediction of every row to pandas.
 
-    Three numeric columns of a partition fit in the driver, so every row is
-    kept and the curves and the threshold use the whole partition.
+    The `group_columns`, such as the attributes that the fairness metrics
+    compare, come along. A few columns of a partition fit in the driver, so
+    every row is kept and the curves and the threshold use the whole partition.
     """
     return predictions.select(
+        *group_columns,
         F.col(LABEL_COLUMN).cast("int").alias(LABEL_COLUMN),
         vector_to_array(PROBABILITY_COLUMN)[FRAUD_CLASS].alias(
             FRAUD_PROBABILITY_COLUMN

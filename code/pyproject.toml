@@ -4,7 +4,7 @@ version = "0.0.1"
 authors = [
     { name = "Juan Carlos Alfaro Jiménez", email = "JuanCarlos.Alfaro@uclm.es" },
 ]
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.11,<3.13"
 dependencies = []
 
 [dependency-groups]
@@ -13,6 +13,8 @@ dev = [
     "pytest",
     "databricks-connect>=15.4,<15.5",
     "ipykernel",
+    # Same version as the experimentation notebook installs on serverless.
+    "fairlearn==0.15.0",
 ]
 
 [tool.ruff]
@@ -41,6 +43,7 @@ known-first-party = [
     "columns",
     "deliveries",
     "evaluation",
+    "fairness",
     "features",
     "figures",
     "generate_data",

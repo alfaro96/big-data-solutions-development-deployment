@@ -12,7 +12,7 @@ import json
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from source_system import (
     INITIAL_LOAD_AT,
@@ -97,7 +97,7 @@ def _serialize(fields: dict) -> dict:
     values = {}
     for name, value in fields.items():
         if isinstance(value, datetime):
-            value = value.astimezone(timezone.utc).strftime(TIMESTAMP_FORMAT)
+            value = value.astimezone(UTC).strftime(TIMESTAMP_FORMAT)
         elif isinstance(value, date):
             value = value.isoformat()
         values[name] = value

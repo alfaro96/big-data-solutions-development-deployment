@@ -11,6 +11,7 @@ fraud_model/
 ├── preprocessing.py  # Características del modelo y etapas del preprocesado
 ├── training.py  # Pipeline del modelo: preprocesado y clasificador
 ├── evaluation.py  # Métricas, umbral de decisión y nombres de las características
+├── fairness.py  # Métricas de equidad por grupo de clientes
 └── figures.py  # Figuras de diagnóstico
 ```
 
@@ -22,4 +23,4 @@ Una transacción solo tiene su etiqueta definitiva `LABEL_MATURITY` después de 
 
 ## Uso desde los *notebooks*
 
-Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas y `python-dateutil`, y además `matplotlib` y `scikit-learn` para `figures.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»); que incluya también los demás está pendiente de verificación en el *workspace*.
+Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas y `python-dateutil`; además, `matplotlib` y `scikit-learn` para `figures.py`, y Fairlearn y `scikit-learn` para `fairness.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»), y la ejecución de `code/notebooks/05_MLflow_Experimentation.ipynb` en el *workspace* comprobó que también incluye los demás salvo Fairlearn, que ese *notebook* instala con la versión fijada (0.15.0).

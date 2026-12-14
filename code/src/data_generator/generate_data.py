@@ -16,7 +16,7 @@ import os
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
 
@@ -53,7 +53,7 @@ def find_last_delivery(landing_zone: Path) -> datetime | None:
                 match = BATCH_FILE.fullmatch(file_name)
                 if match:
                     instant = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ")
-                    instant = instant.replace(tzinfo=timezone.utc)
+                    instant = instant.replace(tzinfo=UTC)
                     latest = instant if latest is None else max(latest, instant)
     return latest
 

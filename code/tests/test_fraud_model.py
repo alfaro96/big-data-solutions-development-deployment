@@ -5,9 +5,16 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from evaluation import THRESHOLD_GRID, find_best_threshold, threshold_metrics
+from fairness import (
+    FAIRNESS_METRICS,
+    fairness_by_group,
+    fairness_gaps,
+    measure_fairness,
+)
 from features import NON_NULL_AGGREGATIONS, compute_aggregations
 from preprocessing import (
     CATEGORICAL_FEATURES,
@@ -127,3 +134,35 @@ def test_non_null_aggregations_are_computed():
 
     for column in NON_NULL_AGGREGATIONS:
         assert f'"{column}"' in source
+
+
+def _fairness_scores():
+    return pd.DataFrame(
+        {
+            "age_group": ["young", "young", "young", "senior", "senior", None],
+            "is_fraud": [1, 0, 0, 1, 0, 1],
+            "prediction": [1, 1, 0, 0, 0, 1],
+        }
+    )
+
+
+def test_fairness_is_measured_by_group_without_missing_groups():
+    by_group = fairness_by_group(measure_fairness(_fairness_scores(), "age_group"))
+
+    assert sorted(by_group.index) == ["senior", "young"]
+    assert by_group["rows"].dtype.kind == by_group["frauds"].dtype.kind == "i"
+    assert (by_group.loc["young", "rows"], by_group.loc["young", "frauds"]) == (3, 1)
+    assert by_group.loc["young", "predictive_equality"] == pytest.approx(0.5)
+
+
+def test_precision_without_flagged_transactions_is_nan():
+    by_group = fairness_by_group(measure_fairness(_fairness_scores(), "age_group"))
+
+    assert np.isnan(by_group.loc["senior", "predictive_parity"])
+
+
+def test_gaps_cover_only_the_fairness_metrics():
+    gaps = fairness_gaps(measure_fairness(_fairness_scores(), "age_group"))
+
+    assert set(gaps) == set(FAIRNESS_METRICS)
+    assert gaps["equal_opportunity"] == 1.0
