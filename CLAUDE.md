@@ -104,10 +104,6 @@ Todos los *commits* y *pull requests* salen **a nombre del profesor**, con la id
 * No reescribas *commits* ya firmados (`rebase`, `commit --amend`) salvo que el profesor lo pida, porque cambiarlos invalida su firma.
 * Para que GitHub los marque como *Verified*, la clave pública debe estar añadida a la cuenta del profesor.
 
-### Versionado
-
-* Al cerrar cada fase del proyecto, etiqueta firmada con prefijo `code-` y versión semántica (`code-v0.3.0-medallion`, etc.), registrada en `slides/docs/traceability.md` junto a los vídeos que la usan.
-
 ### Antes de cada *push*
 
 * *Linter* y *tests* si existen.
@@ -128,7 +124,7 @@ Todos los *commits* y *pull requests* salen **a nombre del profesor**, con la id
 3. Escribir los vídeos de la unidad (`slide-author`).
 4. Revisar coherencia, duración y alineación (`slide-reviewer`).
 5. Generar el cuestionario de cada semana (`quiz-writer`).
-6. Actualizar `slides/docs/traceability.md`, incluida la etiqueta o el *commit* de `code/` que usa cada vídeo, y `TODO.md`.
+6. Actualizar `slides/docs/traceability.md`, incluido el *commit* de `code/` que usa cada vídeo, y `TODO.md`.
 
 No avances de paso sin dejar registrado el anterior.
 
