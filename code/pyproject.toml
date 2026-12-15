@@ -48,6 +48,7 @@ known-first-party = [
     "figures",
     "generate_data",
     "preprocessing",
+    "promotion",
     "quality_rules",
     "schemas",
     "settings",

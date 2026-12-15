@@ -26,7 +26,9 @@ from preprocessing import (
     categorical_statement,
     select_features,
 )
+from promotion import ChampionComparison, comparison_start, decide_promotion
 from schemas import TRANSACTION_SCHEMA
+from settings import MIN_AUC_PR_IMPROVEMENT, MIN_COMPARISON_FRAUDS, MIN_TEST_AUC_PR
 from splits import class_weights, split_boundaries
 
 
@@ -166,3 +168,48 @@ def test_gaps_cover_only_the_fairness_metrics():
 
     assert set(gaps) == set(FAIRNESS_METRICS)
     assert gaps["equal_opportunity"] == 1.0
+
+
+def test_comparison_takes_the_whole_test_window_without_overlap():
+    test_start = datetime(2026, 11, 1)
+
+    assert comparison_start(test_start, datetime(2027, 1, 1, 0, 30)) == test_start
+
+
+def test_comparison_skips_the_test_data_the_champion_was_trained_on():
+    """The champion of the example was trained on every transaction before November."""
+    start = comparison_start(datetime(2026, 10, 1), datetime(2027, 1, 1, 0, 30))
+
+    assert start == datetime(2026, 11, 1)
+
+
+def test_candidate_below_the_minimum_is_rejected_even_without_champion():
+    decision = decide_promotion(MIN_TEST_AUC_PR - 0.01, None)
+
+    assert not decision.should_promote
+
+
+def test_first_candidate_above_the_minimum_is_promoted():
+    decision = decide_promotion(MIN_TEST_AUC_PR, None)
+
+    assert decision.should_promote
+
+
+@pytest.mark.parametrize(
+    ("gain", "should_promote"),
+    [(-0.125, False), (0.0, False), (MIN_AUC_PR_IMPROVEMENT + 0.125, True)],
+)
+def test_candidate_must_beat_the_champion(gain, should_promote):
+    comparison = ChampionComparison(0.5 + gain, 0.5, MIN_COMPARISON_FRAUDS)
+
+    decision = decide_promotion(MIN_TEST_AUC_PR, comparison)
+
+    assert decision.should_promote == should_promote
+
+
+def test_too_few_comparison_frauds_leave_only_the_minimum():
+    comparison = ChampionComparison(0.85, 0.95, MIN_COMPARISON_FRAUDS - 1)
+
+    decision = decide_promotion(MIN_TEST_AUC_PR, comparison)
+
+    assert decision.should_promote

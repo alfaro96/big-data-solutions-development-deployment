@@ -98,3 +98,28 @@ LABEL_MATURITY = timedelta(days=LABEL_MAX_DELAY_DAYS + LABELS_MAX_LATENESS_DAYS)
 # window, the closest to the data the model will score.
 VALIDATION_WINDOW_MONTHS = 3
 TEST_WINDOW_MONTHS = 3
+
+
+###############################################################################
+# Model promotion
+###############################################################################
+
+# Aliases of the registered model: the hyperparameter search registers the
+# candidate, and batch inference loads the champion.
+CANDIDATE_ALIAS = "candidate"
+CHAMPION_ALIAS = "champion"
+
+# Minimum test AUC-PR of every new champion, the first one included. It stops a
+# broken model (wrong data or features), not a slightly worse one, which the
+# comparison with the champion handles: a random model scores the fraud rate.
+MIN_TEST_AUC_PR = 0.80
+
+# AUC-PR that the candidate must gain over the champion. Zero promotes any strict
+# improvement; a positive margin would need an estimate of how much the test
+# AUC-PR varies between samples.
+MIN_AUC_PR_IMPROVEMENT = 0.0
+
+# Minimum confirmed frauds in the test data that the champion was not trained on.
+# With fewer, the AUC-PR of the two models is too noisy to compare them, so only
+# `MIN_TEST_AUC_PR` decides.
+MIN_COMPARISON_FRAUDS = 1_000
