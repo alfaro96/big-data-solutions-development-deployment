@@ -92,7 +92,10 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * Casos límite explícitos: DataFrames vacíos, primera ejecución, nulos.
 * Excepciones específicas, nunca `except:` desnudo; mensajes útiles. Un error no se convierte en un `print`: se lanza o se deja propagar.
 * Parámetros de dominio cerrado validados: un valor fuera del dominio lanza `ValueError` con el valor recibido, nunca cae en una rama `else` por defecto.
-* Ficheros temporales por ejecución: cada ejecución escribe en una ruta con su identificador único y solo borra esa ruta, nunca una carpeta que comparten otras ejecuciones.
+* Metadatos obligatorios sin valor por defecto: una etiqueta, propiedad o parámetro que el código necesita y no existe lanza un error que lo nombra; nunca se sustituye por un valor plausible, con el que el proceso seguiría con otra configuración sin avisar.
+* Un único punto de confirmación: un proceso que cambia varios objetos (tablas, etiquetas, alias, etc.) prepara primero lo que los consumidores no ven y deja para el final el único cambio que sí ven (p. ej. reasignar el alias del modelo en producción), así que, si falla antes, basta con volver a ejecutarlo.
+* SQL sin texto libre interpolado: los textos libres (comentarios, valores de etiquetas, etc.) se pasan a la sentencia como parámetros o, si la sentencia no los admite, escapados; nunca dentro de una *f-string* entre comillas, donde una comilla del texto rompe la sentencia o cambia lo que hace. Los nombres de catálogo, esquema y tabla salen de la configuración, no de texto libre.
+* Ficheros temporales por ejecución: cada ejecución escribe en una ruta con su identificador único y la borra al terminar, también si falla; nunca borra una carpeta que comparten otras ejecuciones.
 * Evitar `.count()` en el camino crítico, `.toPandas()` sin límite y `.collect()` sobre datos grandes.
 
 ## Formato
@@ -106,6 +109,8 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 
 * Todas las tablas con `comment` (propósito, fuente, uso) y las propiedades que necesiten. Las vistas materializadas usan el Change Data Feed automático, que no se combina con el clásico, así que no llevan `delta.enableChangeDataFeed` (`code/docs/databricks-reference.md`, «Capacidades y límites verificados»).
 * *Constraints* con nombres únicos y descriptivos.
+* Los volúmenes y los modelos registrados se declaran como recursos del *bundle*, con su `comment`; no se crean ni se describen a mano en la interfaz, donde nadie revisa el cambio y se pierde al recrear el entorno.
+* Las etiquetas de una versión de modelo guardan solo lo que MLflow no registra ya (versión del conjunto de entrenamiento, estado de la promoción, etc.); la ejecución de origen (`run_id`), los parámetros y las métricas se leen de la ejecución, no se copian en etiquetas que pueden dejar de coincidir.
 
 ## Base en la documentación de la plataforma
 
