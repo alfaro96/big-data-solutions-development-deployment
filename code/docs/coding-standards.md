@@ -62,6 +62,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * Obligatorios en módulos, clases y funciones públicas.
 * Un único estilo en todo el proyecto: un resumen en una línea y, si hace falta, uno o dos párrafos en prosa que expliquen lo que la firma y los *type hints* no dicen (parámetros con significado no obvio, qué se devuelve, qué excepciones lanza a propósito, efectos, etc.). Solo prosa, sin secciones (`Args:`, `Returns:`, `Raises:`, etc.).
 * Los *notebooks* documentan el flujo en celdas Markdown (objetivo, entradas, salidas, decisiones), no con bloques de comentarios.
+* Las celdas Markdown no citan resultados de una ejecución concreta (métricas, recuentos, umbrales, etc.): describen qué mirar en la salida de la celda, que es la que los muestra y cambia con los datos.
 
 ### Marcado del texto
 
@@ -82,12 +83,16 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * **Booleanos como booleanos:** las columnas `BOOLEAN` se usan como condición (`F.count_if("cross_border")`), nunca comparadas con `1` o `0`.
 * **Categorías derivadas sin valor por defecto:** una columna derivada por casos enumera los valores del dominio y deja nulo lo que no encaja; `otherwise` solo se usa cuando el resto del dominio es de verdad una categoría.
 * ***Point-in-time*:** una característica que usa datos que llegan después del evento (etiquetas, contracargos, etc.) filtra por el momento en que estuvieron disponibles (`label_available_at < transaction_at`), no por el del evento al que se refieren.
+* **Intervalos temporales semiabiertos:** los filtros por tiempo comparan marcas temporales con `>= inicio` y `< fin`, nunca `<=` con una fecha, que pierde el último día del intervalo.
+* **Métricas de la clase de interés:** en clasificación desbalanceada, la precisión, la exhaustividad y el F1 son los de la clase positiva y llevan su nombre (`precision_fraud`), nunca medias ponderadas por frecuencia, que reflejan sobre todo a la clase mayoritaria.
 
 ## Robustez
 
 * Escrituras idempotentes (`MERGE`, *checkpoints*).
 * Casos límite explícitos: DataFrames vacíos, primera ejecución, nulos.
-* Excepciones específicas, nunca `except:` desnudo; mensajes útiles.
+* Excepciones específicas, nunca `except:` desnudo; mensajes útiles. Un error no se convierte en un `print`: se lanza o se deja propagar.
+* Parámetros de dominio cerrado validados: un valor fuera del dominio lanza `ValueError` con el valor recibido, nunca cae en una rama `else` por defecto.
+* Ficheros temporales por ejecución: cada ejecución escribe en una ruta con su identificador único y solo borra esa ruta, nunca una carpeta que comparten otras ejecuciones.
 * Evitar `.count()` en el camino crítico, `.toPandas()` sin límite y `.collect()` sobre datos grandes.
 
 ## Formato
