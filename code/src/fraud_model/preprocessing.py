@@ -115,7 +115,7 @@ MISSING_CATEGORY = "missing"
 
 
 @dataclass(frozen=True)
-class PreprocessingHyperparameters:
+class PreprocessingParams:
     """Hyperparameters of the preprocessing stages."""
 
     imputer_strategy: str = "median"
@@ -163,13 +163,13 @@ def select_features(
 
 
 def build_preprocessing_stages(
-    hyperparameters: PreprocessingHyperparameters,
+    params: PreprocessingParams,
 ) -> list[Estimator | Transformer]:
     """Builds the preprocessing stages, which end in the scaled `FEATURES_COLUMN`.
 
     The stages are new on every call, so no fitted state leaks between runs.
     """
-    imputed, non_null, categorical = select_features(hyperparameters.excluded_features)
+    imputed, non_null, categorical = select_features(params.excluded_features)
     imputed_columns = [f"{column}_imp" for column in imputed]
     string_columns = [f"{column}_str" for column in categorical]
     indexed_columns = [f"{column}_idx" for column in categorical]
@@ -179,7 +179,7 @@ def build_preprocessing_stages(
         Imputer(
             inputCols=imputed,
             outputCols=imputed_columns,
-            strategy=hyperparameters.imputer_strategy,
+            strategy=params.imputer_strategy,
         ),
         SQLTransformer(statement=categorical_statement(categorical)),
         # A category unseen in training gets an index of its own at inference
@@ -188,13 +188,13 @@ def build_preprocessing_stages(
             inputCols=string_columns,
             outputCols=indexed_columns,
             handleInvalid="keep",
-            stringOrderType=hyperparameters.indexer_order_type,
+            stringOrderType=params.indexer_order_type,
         ),
         OneHotEncoder(
             inputCols=indexed_columns,
             outputCols=encoded_columns,
             handleInvalid="keep",
-            dropLast=hyperparameters.ohe_drop_last,
+            dropLast=params.ohe_drop_last,
         ),
         # Nothing here should be null, so a null is a data error and fails.
         VectorAssembler(
@@ -205,12 +205,12 @@ def build_preprocessing_stages(
         VarianceThresholdSelector(
             featuresCol=ASSEMBLED_FEATURES_COLUMN,
             outputCol=SELECTED_FEATURES_COLUMN,
-            varianceThreshold=hyperparameters.variance_threshold,
+            varianceThreshold=params.variance_threshold,
         ),
         StandardScaler(
             inputCol=SELECTED_FEATURES_COLUMN,
             outputCol=FEATURES_COLUMN,
-            withMean=hyperparameters.scaler_with_mean,
-            withStd=hyperparameters.scaler_with_std,
+            withMean=params.scaler_with_mean,
+            withStd=params.scaler_with_std,
         ),
     ]

@@ -104,6 +104,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * Formateo numérico homogéneo en *f-strings*.
 * *Linter* y formateador (p. ej. `ruff`) configurados en `pyproject.toml` y ejecutados antes de cada *commit*.
 * Las funciones de Spark que ocultan *builtins* de Python (`sum`, `max`, `min`, `round`, `abs`, etc.) se usan a través del módulo importado como `F`, nunca importadas por su nombre; `ruff` lo comprueba con la familia `A`.
+* Rutas de ficheros con `pathlib` (`Path("/Volumes") / catalog / schema / volume`), nunca concatenando texto; se convierten a `str` solo al pasarlas a una API que lo exige. Las URI (`models:/…`, `s3://…`) y las claves de artefactos de MLflow no son rutas y se quedan como texto.
 
 ## Objetos en Unity Catalog
 

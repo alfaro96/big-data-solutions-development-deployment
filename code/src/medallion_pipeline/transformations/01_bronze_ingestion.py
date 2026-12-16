@@ -10,6 +10,8 @@ JSON field as a string; silver casts them to the types declared in `schemas.py`.
 # Imports
 ###############################################################################
 
+from pathlib import Path
+
 import pyspark.pipelines as dp
 from pyspark.sql import DataFrame
 from pyspark.sql.functions import col, current_timestamp
@@ -27,11 +29,13 @@ from settings import (
 
 # Set per target in the bundle (`configuration` of the pipeline resource), so the
 # same code reads the landing zone of the environment it is deployed to.
-LANDING_ZONE_PATH = spark.conf.get("medallion_pipeline.landing_zone_path")
+# It must be a volume path: `Path` would turn the `//` of a URI such as
+# `s3://bucket` into `/`.
+LANDING_ZONE_PATH = Path(spark.conf.get("medallion_pipeline.landing_zone_path"))
 
-CUSTOMERS_PATH = f"{LANDING_ZONE_PATH}/master/customers"
-TRANSACTIONS_PATH = f"{LANDING_ZONE_PATH}/events/transactions"
-LABELS_PATH = f"{LANDING_ZONE_PATH}/events/labels"
+CUSTOMERS_PATH = LANDING_ZONE_PATH / "master" / "customers"
+TRANSACTIONS_PATH = LANDING_ZONE_PATH / "events" / "transactions"
+LABELS_PATH = LANDING_ZONE_PATH / "events" / "labels"
 
 
 ###############################################################################
@@ -39,7 +43,7 @@ LABELS_PATH = f"{LANDING_ZONE_PATH}/events/labels"
 ###############################################################################
 
 
-def _read_landing_zone(path: str) -> DataFrame:
+def _read_landing_zone(path: Path) -> DataFrame:
     """Reads the new JSON Lines files of a landing zone folder with Auto Loader.
 
     Adds the ingestion time and the source file of every record, for lineage.
@@ -47,7 +51,7 @@ def _read_landing_zone(path: str) -> DataFrame:
     return (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
-        .load(path)
+        .load(str(path))
         .withColumn("ingestion_timestamp", current_timestamp())
         .withColumn("source_file", col("_metadata.file_path"))
     )

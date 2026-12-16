@@ -7,13 +7,8 @@ import pandas as pd
 from fairlearn.metrics import MetricFrame, count, false_positive_rate, selection_rate
 from sklearn.metrics import precision_score, recall_score
 
-from columns import LABEL_COLUMN, PREDICTION_COLUMN
+from columns import FAIRNESS_ATTRIBUTES, LABEL_COLUMN, PREDICTION_COLUMN
 
-
-# Groupings of the age and the income of the customer, two sensitive attributes
-# that the model reads (`age` and `income_bracket`), so that its decisions can be
-# compared across their groups.
-FAIRNESS_ATTRIBUTES = ["age_group", "income_group"]
 
 # Fairness metrics under the names of Databricks data profiling, so that the
 # values measured before deploying can be compared with those of monitoring.
@@ -60,3 +55,23 @@ def fairness_by_group(fairness: MetricFrame) -> pd.DataFrame:
 def fairness_gaps(fairness: MetricFrame) -> dict[str, float]:
     """Returns the difference between the highest and lowest group of each metric."""
     return fairness.difference()[list(FAIRNESS_METRICS)].to_dict()
+
+
+def summarize_fairness(
+    scores: pd.DataFrame,
+) -> tuple[dict[str, pd.DataFrame], dict[str, float]]:
+    """Measures the fairness of `scores` across the groups of each attribute.
+
+    Returns the table of each of the `FAIRNESS_ATTRIBUTES` from
+    `fairness_by_group`, and the gap of each metric and attribute, keyed
+    `<metric>_gap_<attribute>`.
+    """
+    tables, gaps = {}, {}
+    for attribute in FAIRNESS_ATTRIBUTES:
+        fairness = measure_fairness(scores, attribute)
+        tables[attribute] = fairness_by_group(fairness)
+        gaps |= {
+            f"{metric}_gap_{attribute}": gap
+            for metric, gap in fairness_gaps(fairness).items()
+        }
+    return tables, gaps

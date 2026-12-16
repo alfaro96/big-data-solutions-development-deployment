@@ -1,4 +1,4 @@
-"""Metrics, decision threshold and feature names of a fitted model."""
+"""Metrics, decision threshold, feature names and reports of a fitted model."""
 
 from collections.abc import Sequence
 
@@ -13,9 +13,11 @@ from pyspark.ml.feature import VarianceThresholdSelectorModel
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
+from sklearn.metrics import classification_report
 
 from columns import (
     ASSEMBLED_FEATURES_COLUMN,
+    FRAUD_CLASS,
     FRAUD_PROBABILITY_COLUMN,
     LABEL_COLUMN,
     PREDICTION_COLUMN,
@@ -28,9 +30,6 @@ from columns import (
 # its figure so that the chosen value is the one shown. The division keeps each
 # value the nearest float to its decimal, so 0.95 is logged as 0.95.
 THRESHOLD_GRID = np.arange(1, 1000) / 1000
-
-# Index of the fraud class in the probability vector of a binary classifier.
-FRAUD_CLASS = 1
 
 
 def compute_metrics(predictions: DataFrame) -> dict[str, float]:
@@ -148,3 +147,28 @@ def extract_feature_names(
     )
     selected_names = [assembled_names[index] for index in selector.selectedFeatures]
     return assembled_names, selected_names
+
+
+def build_diagnostic_reports(
+    scores: pd.DataFrame, coefficients: Sequence[float], feature_names: Sequence[str]
+) -> dict[str, str]:
+    """Returns the text reports of a fitted model, keyed by file name.
+
+    `scores` comes from `collect_scores`, and `coefficients` follow the order of
+    `feature_names`. The classification report has the precision, recall and F1
+    of each class at the decision threshold of the model, and the coefficients
+    go to a CSV file.
+    """
+    report = classification_report(
+        scores[LABEL_COLUMN],
+        scores[PREDICTION_COLUMN],
+        target_names=["legitimate", "fraud"],
+        digits=4,
+    )
+    coefficient_table = pd.DataFrame(
+        {"feature": feature_names, "coefficient": coefficients}
+    )
+    return {
+        "classification_report.txt": report,
+        "coefficients.csv": coefficient_table.to_csv(index=False),
+    }

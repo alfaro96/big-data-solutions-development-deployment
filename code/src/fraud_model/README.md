@@ -1,19 +1,20 @@
 # Modelo de fraude
 
-Funciones del modelo que comparten los *notebooks* de entrenamiento, evaluación y producción. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas o figuras, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
+Funciones del modelo que comparten los *notebooks* de búsqueda de hiperparámetros y de promoción del modelo. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas, figuras o informes, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
 
 ## Estructura
 
 ```text
 fraud_model/
-├── columns.py  # Nombres de las columnas que el modelo lee y escribe
+├── columns.py  # Nombres de las columnas que el modelo y su evaluación leen y escriben
 ├── splits.py  # Etiqueta, partición temporal y pesos de clase
 ├── preprocessing.py  # Características del modelo y etapas del preprocesado
-├── training.py  # Pipeline del modelo: preprocesado y clasificador
-├── evaluation.py  # Métricas, umbral de decisión y nombres de las características
+├── training.py  # Pipeline del modelo, sus hiperparámetros y los ejemplos que se registran con él
+├── evaluation.py  # Métricas, umbral de decisión, nombres de las características e informes
 ├── fairness.py  # Métricas de equidad por grupo de clientes
 ├── figures.py  # Figuras de diagnóstico
-└── promotion.py  # Regla de promoción del `candidate` a `champion`
+├── promotion.py  # Regla que decide si el reentrenamiento del `candidate` pasa a `champion`
+└── monitoring.py  # Columnas de las transacciones puntuadas que se monitorizan
 ```
 
 ## Partición temporal
@@ -24,12 +25,17 @@ Una transacción solo tiene su etiqueta definitiva `LABEL_MATURITY` después de 
 
 ## Promoción
 
-El modelo registrado tiene dos alias: `candidate`, el mejor de la última búsqueda de hiperparámetros, y `champion`, el que usa la inferencia por lotes. `decide_promotion` decide si el candidato pasa a ser `champion` a partir de su AUC-PR en la partición de prueba:
+El modelo registrado tiene dos alias: `candidate`, la mejor configuración de la última búsqueda de hiperparámetros reajustada con entrenamiento y validación, y `champion`, el que usa la inferencia por lotes. `decide_promotion` decide, a partir de la AUC-PR del candidato en la partición de prueba, si se despliega: si es así, se reentrena con todos los datos y ese reentrenamiento pasa a ser `champion`.
 
 * Por debajo de `MIN_TEST_AUC_PR` nunca se promueve, tampoco si aún no hay `champion`.
 * Si hay `champion`, el candidato tiene que superarlo en más de `MIN_AUC_PR_IMPROVEMENT`, comparando los dos con las transacciones de prueba con las que el `champion` no se entrenó (`comparison_start`).
-* Si en esas transacciones hay menos de `MIN_COMPARISON_FRAUDS` fraudes, la comparación no es fiable y solo decide el mínimo.
+* Si el `champion` se entrenó con toda la partición de prueba del candidato, no queda nada que comparar: el candidato no aporta datos más recientes y no se promueve.
+* Si en esas transacciones hay menos de `MIN_COMPARISON_FRAUDS` fraudes (`has_enough_frauds`), la comparación no es fiable y solo decide el mínimo.
+
+## Transacciones puntuadas
+
+La monitorización compara las predicciones de las transacciones nuevas con una tabla de referencia, y las dos tablas deben tener el mismo esquema. `build_monitored_predictions` lo define una sola vez (`MONITORED_COLUMNS`): identificadores, entradas del modelo, grupos de equidad, probabilidad y predicción de fraude, etiqueta (nula hasta que llega), versión del modelo y momento de la puntuación. La predicción y la etiqueta son booleanas, como la etiqueta del contrato de datos.
 
 ## Uso desde los *notebooks*
 
-Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas y `python-dateutil`; además, `matplotlib` y `scikit-learn` para `figures.py`, y Fairlearn y `scikit-learn` para `fairness.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»), y la ejecución de `code/notebooks/05_MLflow_Experimentation.ipynb` en el *workspace* comprobó que también incluye los demás salvo Fairlearn, que ese *notebook* instala con la versión fijada (0.15.0).
+Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas, `python-dateutil` y `scikit-learn`; además, `matplotlib` para `figures.py` y Fairlearn para `fairness.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»), y la ejecución de `code/notebooks/05_MLflow_Experimentation.ipynb` en el *workspace* comprobó que también incluye los demás salvo Fairlearn, que ese *notebook* instala con la versión fijada (0.15.0).

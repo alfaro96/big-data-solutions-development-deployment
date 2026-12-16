@@ -13,6 +13,7 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from source_system import (
     INITIAL_LOAD_AT,
@@ -51,9 +52,9 @@ REDELIVERY_MAX_DELAY = timedelta(days=1)
 
 # Landing zone folder of each entity (data contract).
 ENTITY_FOLDERS = {
-    "customers": "master/customers",
-    "transactions": "events/transactions",
-    "labels": "events/labels",
+    "customers": Path("master") / "customers",
+    "transactions": Path("events") / "transactions",
+    "labels": Path("events") / "labels",
 }
 
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -256,6 +257,11 @@ def batch_file_name(delivered_at: datetime) -> str:
     return f"batch_{delivered_at:%Y%m%dT%H%M%SZ}.jsonl"
 
 
-def batch_folder(entity: str, delivered_at: datetime) -> str:
+def batch_folder(entity: str, delivered_at: datetime) -> Path:
     """Returns the folder of a delivery file, relative to the landing zone."""
-    return f"{ENTITY_FOLDERS[entity]}/{delivered_at:%Y/%m/%d}"
+    return (
+        ENTITY_FOLDERS[entity]
+        / f"{delivered_at:%Y}"
+        / f"{delivered_at:%m}"
+        / f"{delivered_at:%d}"
+    )

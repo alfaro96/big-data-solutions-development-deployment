@@ -104,10 +104,15 @@ TEST_WINDOW_MONTHS = 3
 # Model promotion
 ###############################################################################
 
-# Aliases of the registered model: the hyperparameter search registers the
-# candidate, and batch inference loads the champion.
+# Aliases of the registered model: the candidate is the best configuration of
+# the latest grid search, refit on training and validation, and the champion is
+# the model that batch inference loads.
 CANDIDATE_ALIAS = "candidate"
 CHAMPION_ALIAS = "champion"
+
+# Predictions of the champion on the test window, the reference against which
+# monitoring compares the predictions of the scored transactions.
+GOLD_FRAUD_PREDICTIONS_REFERENCE_TABLE = "gold_fraud_predictions_reference"
 
 # Minimum test AUC-PR of every new champion, the first one included. It stops a
 # broken model (wrong data or features), not a slightly worse one, which the

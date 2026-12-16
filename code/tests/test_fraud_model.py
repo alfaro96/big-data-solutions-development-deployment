@@ -1,6 +1,7 @@
 """Tests of the model functions that run without Spark."""
 
 import inspect
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
@@ -8,15 +9,23 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from evaluation import THRESHOLD_GRID, find_best_threshold, threshold_metrics
+from columns import FAIRNESS_ATTRIBUTES
+from evaluation import (
+    THRESHOLD_GRID,
+    build_diagnostic_reports,
+    find_best_threshold,
+    threshold_metrics,
+)
 from fairness import (
     FAIRNESS_METRICS,
     fairness_by_group,
     fairness_gaps,
     measure_fairness,
+    summarize_fairness,
 )
 from features import NON_NULL_AGGREGATIONS, compute_aggregations
 from figures import build_diagnostic_figures
+from monitoring import MONITORED_COLUMNS
 from preprocessing import (
     CATEGORICAL_FEATURES,
     ENGINEERED_FEATURES,
@@ -24,13 +33,20 @@ from preprocessing import (
     INPUT_COLUMNS,
     MISSING_CATEGORY,
     NON_NULL_FEATURES,
+    PreprocessingParams,
     categorical_statement,
     select_features,
 )
-from promotion import ChampionComparison, comparison_start, decide_promotion
+from promotion import (
+    ChampionComparison,
+    comparison_start,
+    decide_promotion,
+    has_enough_frauds,
+)
 from schemas import TRANSACTION_SCHEMA
 from settings import MIN_AUC_PR_IMPROVEMENT, MIN_COMPARISON_FRAUDS, MIN_TEST_AUC_PR
 from splits import class_weights, split_boundaries
+from training import ClassifierParams, parse_logged_params
 
 
 TRANSFORMATIONS_FOLDER = (
@@ -201,7 +217,12 @@ def test_first_candidate_above_the_minimum_is_promoted():
     [(-0.125, False), (0.0, False), (MIN_AUC_PR_IMPROVEMENT + 0.125, True)],
 )
 def test_candidate_must_beat_the_champion(gain, should_promote):
-    comparison = ChampionComparison(0.5 + gain, 0.5, MIN_COMPARISON_FRAUDS)
+    comparison = ChampionComparison(
+        transactions=100_000,
+        frauds=MIN_COMPARISON_FRAUDS,
+        candidate_auc_pr=0.5 + gain,
+        champion_auc_pr=0.5,
+    )
 
     decision = decide_promotion(MIN_TEST_AUC_PR, comparison)
 
@@ -209,16 +230,33 @@ def test_candidate_must_beat_the_champion(gain, should_promote):
 
 
 def test_too_few_comparison_frauds_leave_only_the_minimum():
-    comparison = ChampionComparison(0.85, 0.95, MIN_COMPARISON_FRAUDS - 1)
+    frauds = MIN_COMPARISON_FRAUDS - 1
+    comparison = ChampionComparison(transactions=100_000, frauds=frauds)
 
     decision = decide_promotion(MIN_TEST_AUC_PR, comparison)
 
+    assert not has_enough_frauds(frauds)
     assert decision.should_promote
 
 
-def test_diagnostic_figures_have_stable_names():
-    """The names become artifact paths, so runs of every phase can be compared."""
-    scores = pd.DataFrame(
+def test_candidate_without_newer_data_than_the_champion_is_rejected():
+    """Retraining on the same data must not replace the champion every time."""
+    comparison = ChampionComparison(transactions=0, frauds=0)
+
+    decision = decide_promotion(1.0, comparison)
+
+    assert not decision.should_promote
+
+
+def test_a_comparison_without_auc_pr_fails():
+    comparison = ChampionComparison(transactions=100_000, frauds=MIN_COMPARISON_FRAUDS)
+
+    with pytest.raises(ValueError, match="lacks an AUC-PR"):
+        decide_promotion(MIN_TEST_AUC_PR, comparison)
+
+
+def _diagnostic_scores():
+    return pd.DataFrame(
         {
             "is_fraud": [1, 0, 0, 1, 0, 0],
             "fraud_probability": [0.9, 0.2, 0.6, 0.7, 0.1, 0.3],
@@ -226,8 +264,14 @@ def test_diagnostic_figures_have_stable_names():
         }
     )
 
+
+def test_diagnostic_figures_have_stable_names():
+    """The names become artifact paths, so runs of every phase can be compared."""
     figures = build_diagnostic_figures(
-        scores, {"auc_pr": 0.8, "auc_roc": 0.9}, [0.5, -0.25], ["amount", "hour"]
+        _diagnostic_scores(),
+        {"auc_pr": 0.8, "auc_roc": 0.9},
+        [0.5, -0.25],
+        ["amount", "hour"],
     )
 
     assert set(figures) == {
@@ -238,3 +282,51 @@ def test_diagnostic_figures_have_stable_names():
         "threshold_sweep",
         "coefficients",
     }
+
+
+def test_diagnostic_reports_have_stable_names():
+    reports = build_diagnostic_reports(
+        _diagnostic_scores(), [0.5, -0.25], ["amount", "hour"]
+    )
+
+    assert set(reports) == {"classification_report.txt", "coefficients.csv"}
+    assert reports["coefficients.csv"].splitlines()[1] == "amount,0.5"
+
+
+def test_fairness_summary_has_a_gap_per_metric_and_attribute():
+    scores = _fairness_scores().assign(income_group="low")
+
+    tables, gaps = summarize_fairness(scores)
+
+    assert set(tables) == set(FAIRNESS_ATTRIBUTES)
+    assert set(gaps) == {
+        f"{metric}_gap_{attribute}"
+        for metric in FAIRNESS_METRICS
+        for attribute in FAIRNESS_ATTRIBUTES
+    }
+
+
+def test_params_are_rebuilt_from_the_logged_params():
+    """MLflow keeps params as strings, so each type must come back."""
+    preprocessing = PreprocessingParams(
+        scaler_with_mean=True, excluded_features=("transaction_hour",)
+    )
+    classifier = ClassifierParams(reg_param=0.01, elastic_net_param=0.5)
+    params = {
+        name: str(value)
+        for name, value in (asdict(preprocessing) | asdict(classifier)).items()
+    }
+
+    assert parse_logged_params(params) == (preprocessing, classifier)
+
+
+def test_a_missing_param_is_named():
+    params = {name: str(value) for name, value in asdict(PreprocessingParams()).items()}
+
+    with pytest.raises(KeyError, match="reg_param"):
+        parse_logged_params(params)
+
+
+def test_monitored_columns_are_unique():
+    """A repeated column would make the monitored tables fail to write."""
+    assert len(MONITORED_COLUMNS) == len(set(MONITORED_COLUMNS))
