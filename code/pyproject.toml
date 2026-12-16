@@ -15,6 +15,8 @@ dev = [
     "ipykernel",
     # Same version as the experimentation notebook installs on serverless.
     "fairlearn==0.15.0",
+    # Serverless includes it; the tests of the diagnostic figures need it locally.
+    "matplotlib",
 ]
 
 [tool.ruff]

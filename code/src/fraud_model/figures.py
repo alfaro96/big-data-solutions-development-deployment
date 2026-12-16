@@ -1,14 +1,14 @@
 """Diagnostic figures of a fitted model, saved as run artifacts."""
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 from sklearn.calibration import calibration_curve
 from sklearn.metrics import confusion_matrix, precision_recall_curve, roc_curve
 
+from columns import FRAUD_PROBABILITY_COLUMN, LABEL_COLUMN, PREDICTION_COLUMN
 from evaluation import THRESHOLD_GRID, threshold_metrics
 
 
@@ -28,12 +28,6 @@ BASELINE_COLOR = "gray"
 
 CALIBRATION_BINS = 10
 TOP_COEFFICIENTS = 30
-
-
-def save_figure(figure: Figure, directory: str, file_name: str) -> None:
-    """Saves `figure` as `file_name` in `directory` and frees its memory."""
-    figure.savefig(Path(directory) / file_name, dpi=150, bbox_inches="tight")
-    plt.close(figure)
 
 
 def plot_pr_curve(
@@ -229,3 +223,31 @@ def plot_threshold_sweep(y_true: np.ndarray, y_prob: np.ndarray, title: str) -> 
     axes.grid(alpha=0.3)
     figure.tight_layout()
     return figure
+
+
+def build_diagnostic_figures(
+    scores: pd.DataFrame,
+    metrics: dict[str, float],
+    coefficients: list[float],
+    feature_names: list[str],
+) -> dict[str, Figure]:
+    """Builds every diagnostic figure of a model from its scores on one partition.
+
+    `scores` has the label, the fraud probability and the prediction of each
+    transaction, as `collect_scores` returns them, and `metrics` has at least the
+    `auc_pr` and `auc_roc` of those scores. The keys name the figures, so the
+    same figure has the same artifact name in every run.
+    """
+    y_true = scores[LABEL_COLUMN].to_numpy()
+    y_prob = scores[FRAUD_PROBABILITY_COLUMN].to_numpy()
+    y_pred = scores[PREDICTION_COLUMN].to_numpy()
+    return {
+        "pr_curve": plot_pr_curve(
+            y_true, y_prob, metrics["auc_pr"], "Precision-recall"
+        ),
+        "roc_curve": plot_roc_curve(y_true, y_prob, metrics["auc_roc"], "ROC"),
+        "confusion_matrix": plot_confusion_matrix(y_true, y_pred, "Confusion matrix"),
+        "calibration_curve": plot_calibration_curve(y_true, y_prob, "Calibration"),
+        "threshold_sweep": plot_threshold_sweep(y_true, y_prob, "Threshold sweep"),
+        "coefficients": plot_coefficients(coefficients, feature_names, "Coefficients"),
+    }

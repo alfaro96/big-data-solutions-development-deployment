@@ -16,6 +16,7 @@ from fairness import (
     measure_fairness,
 )
 from features import NON_NULL_AGGREGATIONS, compute_aggregations
+from figures import build_diagnostic_figures
 from preprocessing import (
     CATEGORICAL_FEATURES,
     ENGINEERED_FEATURES,
@@ -213,3 +214,27 @@ def test_too_few_comparison_frauds_leave_only_the_minimum():
     decision = decide_promotion(MIN_TEST_AUC_PR, comparison)
 
     assert decision.should_promote
+
+
+def test_diagnostic_figures_have_stable_names():
+    """The names become artifact paths, so runs of every phase can be compared."""
+    scores = pd.DataFrame(
+        {
+            "is_fraud": [1, 0, 0, 1, 0, 0],
+            "fraud_probability": [0.9, 0.2, 0.6, 0.7, 0.1, 0.3],
+            "prediction": [1, 0, 1, 1, 0, 0],
+        }
+    )
+
+    figures = build_diagnostic_figures(
+        scores, {"auc_pr": 0.8, "auc_roc": 0.9}, [0.5, -0.25], ["amount", "hour"]
+    )
+
+    assert set(figures) == {
+        "pr_curve",
+        "roc_curve",
+        "confusion_matrix",
+        "calibration_curve",
+        "threshold_sweep",
+        "coefficients",
+    }
