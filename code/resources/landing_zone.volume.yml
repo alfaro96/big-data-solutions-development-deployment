@@ -1,0 +1,27 @@
+# Landing zone: Unity Catalog volume where the source system delivers its raw files,
+# as the data contract (docs/data-contract.md) sets. The medallion pipeline ingests
+# them and the data generator writes them. The bundle includes this file from
+# databricks.yml.
+
+resources:
+  volumes:
+    # Key of the resource inside the bundle. The pipeline and the generator build the
+    # volume path from ${resources.volumes.landing_zone.name}, so the deployment creates
+    # the volume before them.
+    landing_zone:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      # Development mode does not prefix volume names, so each target keeps its own
+      # volume through its own schema.
+      name: landing_zone
+      # Managed volume: Unity Catalog stores the files in the storage of the schema.
+      volume_type: MANAGED
+      comment: >-
+        Raw files that the source system delivers: master data, transactions and
+        labels, as `docs/data-contract.md` sets. The `medallion_pipeline` ingests them
+        into the bronze layer.
+      # Destroying the bundle or removing this resource would drop the volume and its
+      # files, which are the only copy of the source data. Deployments that try it
+      # fail instead.
+      lifecycle:
+        prevent_destroy: true

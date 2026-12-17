@@ -48,7 +48,7 @@ databricks bundle run data_generator
 databricks bundle run data_generator --params hours=24
 ```
 
-La primera orden de ejecución escribe la carga inicial; la segunda, las 24 entregas horarias siguientes. El volumen de la *landing zone* debe existir.
+La primera orden de ejecución escribe la carga inicial; la segunda, las 24 entregas horarias siguientes. El despliegue crea el volumen de la *landing zone* (`code/resources/landing_zone.volume.yml`) antes que el *job*.
 
 En local, desde `code/src/data_generator/`, escribe en una carpeta local que después se puede subir al volumen:
 

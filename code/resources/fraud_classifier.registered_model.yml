@@ -1,0 +1,26 @@
+# Fraud classifier registered in Unity Catalog. The bundle declares the model, its
+# comment and its protection; the versions and the aliases are written by the
+# training and promotion notebooks. The bundle includes this file from databricks.yml.
+
+resources:
+  registered_models:
+    # Key of the resource inside the bundle. The training and promotion notebooks
+    # receive the full name of the model as their model_name parameter, because it
+    # changes between targets.
+    fraud_classifier:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      # Development mode prefixes the name with "dev_<user>_", so each developer
+      # trains and promotes their own model.
+      name: fraud_classifier
+      comment: >-
+        Spark ML logistic regression that scores the fraud probability of card
+        transactions. `@candidate` is the latest refit awaiting evaluation and
+        `@champion` the model in production; the version tags record the training
+        data and the promotion decision.
+      # No aliases here: the bundle would move them back to the versions written in
+      # this file on every deployment, undoing the promotions.
+      # Destroying the bundle or removing this resource would delete the model and all
+      # its versions. Deployments that try it fail instead.
+      lifecycle:
+        prevent_destroy: true

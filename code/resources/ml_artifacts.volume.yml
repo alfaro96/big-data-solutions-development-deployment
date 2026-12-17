@@ -1,0 +1,21 @@
+# Volume for the artifacts of the MLflow experiment and the temporary copies that
+# MLflow makes of Spark ML models. The bundle includes this file from databricks.yml.
+
+resources:
+  volumes:
+    # Key of the resource inside the bundle. The notebooks build its path from
+    # ML_ARTIFACTS_VOLUME in settings.py, which must match this name.
+    ml_artifacts:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      # Development mode does not prefix volume names.
+      name: ml_artifacts
+      volume_type: MANAGED
+      comment: >-
+        Artifacts of the `fraud_classifier` MLflow experiment (models, figures and
+        reports of each run) and temporary copies of Spark ML models, under
+        `spark_tmp/`.
+      # The experiment runs keep their artifacts here only, so dropping the volume
+      # would leave every run without its models, figures and reports.
+      lifecycle:
+        prevent_destroy: true

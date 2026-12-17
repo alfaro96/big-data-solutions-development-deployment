@@ -20,8 +20,11 @@ resources:
       # Values that each run can override. Script tasks do not receive them on their
       # own: the task passes them as arguments with {{job.parameters.<name>}}.
       parameters:
+        # The path refers to the landing_zone volume resource, so the deployment
+        # creates the volume first.
         - name: landing_zone_path
-          default: ${var.landing_zone_path}
+          default: "/Volumes/${var.catalog}/${var.schema}/\
+            ${resources.volumes.landing_zone.name}"
         - name: hours
           default: "0"
       # Serverless environment of the script. The generator only uses the Python

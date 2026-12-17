@@ -23,7 +23,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ├── .vscode/  # Configuraciones del entorno visual
 ├── notebooks/  # *Notebooks* interactivos para análisis, modelado y despliegue
 ├── alerts/  # Consultas que alimentan las alertas para monitorización del modelo
-├── resources/  # Infraestructura como código (definiciones de clústeres, etc.) y dashboards
+├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado y *dashboard*
 ├── src/  # Código fuente principal del proyecto
 │   ├── data_generator/  # Generador de datos que simula el sistema de origen
 │   ├── fraud_model/  # Partición, preprocesado, evaluación y promoción del modelo, y columnas monitorizadas
@@ -52,15 +52,20 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 3. Pulsa `New` &rarr; `More` &rarr; `Git Folder`.
 4. Pega la dirección de este repositorio y pulsa `Create Git folder`.
 
-### 3. Configurar la *landing zone* (Unity Catalog)
+### 3. Preparar Unity Catalog y desplegar el *bundle*
 
-Antes de ejecutar cualquier código, el entorno de ingesta debe estar preparado:
+1. Ve a `Catalog` en la barra lateral, selecciona el catálogo `workspace` y crea el esquema del *target* que vayas a desplegar: `credit_card_fraud` para `dev` y `prod` para `prod`. El *bundle* no declara el esquema, así que debe existir antes del despliegue.
+2. Despliega el *bundle* (`code/databricks.yml`) desde el panel **Deployments** de la carpeta Git o, con la CLI de Databricks autenticada, desde `code/` con `databricks bundle deploy`. Además del *pipeline* y los *jobs*, el despliegue crea los volúmenes `landing_zone` y `ml_artifacts` y el modelo registrado `fraud_classifier`, que en el *target* `dev` se llama `dev_<usuario>_fraud_classifier`.
+3. Si los volúmenes ya existían en el esquema porque se crearon a mano, vincúlalos con la CLI antes del primer despliegue, para que el *bundle* los gestione sin intentar crearlos de nuevo:
 
-1. Ve a `Catalog` en la barra lateral.
-2. Selecciona el catálogo `workspace`.
-3. Crea un esquema llamado `credit_card_fraud` (o el correspondiente a tu proyecto).
-4. Dentro del esquema, crea un volumen llamado `landing_zone`.
-5. Escribe los datos en el volumen con el generador de datos (`code/src/data_generator/README.md`), que simula el sistema de origen y cumple `code/docs/data-contract.md`.
+   ```bash
+   databricks bundle deployment bind landing_zone workspace.credit_card_fraud.landing_zone
+   databricks bundle deployment bind ml_artifacts workspace.credit_card_fraud.ml_artifacts
+   ```
+
+4. Escribe los datos en el volumen `landing_zone` con el generador de datos (`code/src/data_generator/README.md`), que simula el sistema de origen y cumple `code/docs/data-contract.md`.
+
+Los volúmenes y el modelo están protegidos con `lifecycle.prevent_destroy`: `databricks bundle destroy` falla en lugar de borrar los datos de origen, los artefactos de los experimentos o las versiones del modelo.
 
 ## Comprobaciones antes de cada *commit*
 

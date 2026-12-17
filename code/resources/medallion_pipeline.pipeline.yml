@@ -24,8 +24,11 @@ resources:
       # Settings that the source code reads with spark.conf.get(). Keeping the paths
       # here, and not in the code, lets each target point the same code at its own data.
       # Keys carry the pipeline name as prefix so they cannot clash with Spark settings.
+      # The path refers to the landing_zone volume resource, so the deployment creates
+      # the volume first.
       configuration:
-        medallion_pipeline.landing_zone_path: ${var.landing_zone_path}
+        medallion_pipeline.landing_zone_path: "/Volumes/${var.catalog}/${var.schema}/\
+          ${resources.volumes.landing_zone.name}"
 
       # Source files of the pipeline. The glob takes every file under transformations/,
       # so a new bronze, silver or gold file is picked up without editing this

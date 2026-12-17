@@ -81,8 +81,9 @@ WINDOW_30D_MS = 30 * WINDOW_24H_MS
 ###############################################################################
 
 GOLD_TRANSACTION_TRAINING_SET_TABLE = "gold_transaction_training_set"
-REGISTERED_MODEL_NAME = "fraud_classifier"
 EXPERIMENT_NAME = "fraud_classifier"
+# Name of the volume that resources/ml_artifacts.volume.yml declares; the bundle
+# does not prefix volume names in any target, so it is the same everywhere.
 ML_ARTIFACTS_VOLUME = "ml_artifacts"
 
 # Time after a transaction when its label is final: the label window plus the
