@@ -1,0 +1,62 @@
+# Model retraining: rebuilds the training set, searches the hyperparameters and
+# evaluates and promotes the candidate, one notebook after the other.
+#
+# Retraining is running the chain again once the label horizon has moved forward:
+# the training set then holds newer labelled transactions, the search registers a new
+# candidate and the promotion compares it with the champion. The bundle includes this
+# file from databricks.yml.
+
+resources:
+  jobs:
+    # Key of the resource inside the bundle, used by commands such as
+    # databricks bundle run model_retraining.
+    model_retraining:
+      # Name shown in the workspace. Development mode adds the "[dev <user>]" prefix.
+      name: model_retraining
+      # Databricks recommends starting with scheduled retraining. Quarterly, like the
+      # test window, so that the champion was not trained on the newer test window of
+      # the next candidate. Development mode pauses the schedule.
+      schedule:
+        quartz_cron_expression: "0 0 3 1 1/3 ?"
+        timezone_id: UTC
+      # Two overlapping runs would register two candidates and race for the aliases.
+      max_concurrent_runs: 1
+      # Standard mode starts more slowly than performance optimized, the serverless
+      # default, but uses fewer DBUs; a scheduled retraining does not need to start
+      # fast.
+      performance_target: STANDARD
+      # Jobs have no time limit by default; this bounds a run that hangs, so that it
+      # does not hold the only concurrent run of the job.
+      timeout_seconds: 10800
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      # Every notebook task receives these values as widgets; each run can override
+      # them. The model name carries the prefix of development mode, so it comes from
+      # the registered model resource and not from a fixed value.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: model_name
+          default: "${var.catalog}.${var.schema}.\
+            ${resources.registered_models.fraud_classifier.name}"
+      # The tasks set no environment_key: each notebook runs in its own serverless
+      # environment (version 6) and installs its pinned dependencies with %pip, as it
+      # does when it runs by hand.
+      tasks:
+        - task_key: training_set
+          notebook_task:
+            notebook_path: ../notebooks/04_Training_Dataset_Generation.ipynb
+        - task_key: hyperparameter_search
+          depends_on:
+            - task_key: training_set
+          notebook_task:
+            notebook_path: ../notebooks/05_MLflow_Experimentation.ipynb
+        # The candidate alias hands the registered version over to the promotion.
+        - task_key: model_promotion
+          depends_on:
+            - task_key: hyperparameter_search
+          notebook_task:
+            notebook_path: ../notebooks/06_Model_Promotion.ipynb

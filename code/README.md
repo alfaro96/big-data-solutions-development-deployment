@@ -67,6 +67,14 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 
 Los volúmenes y el modelo están protegidos con `lifecycle.prevent_destroy`: `databricks bundle destroy` falla en lugar de borrar los datos de origen, los artefactos de los experimentos o las versiones del modelo.
 
+### 4. Entrenar y promover el modelo
+
+El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena la generación del conjunto de entrenamiento, la búsqueda de hiperparámetros y la evaluación y promoción del candidato, y les pasa el catálogo, el esquema y el nombre del modelo de cada *target*. En `prod` se ejecuta cada trimestre; en `dev` su programación queda en pausa y se lanza a mano, después de que el *pipeline* haya actualizado las tablas de oro:
+
+```bash
+databricks bundle run model_retraining
+```
+
 ## Comprobaciones antes de cada *commit*
 
 Con las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:
