@@ -20,7 +20,7 @@ PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *da
 6. Inferencia, simulación y monitor
 7. (Memoria LaTeX: fuera del alcance de este repositorio)
 
-Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en la fase 4, `08_Utils.py` en la 5 y `09_Utils.py` en la 6.
+Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en las fases 4 y 5, y `09_Utils.py` en la 6. Los recursos del *bundle* (`code/resources/`) se revisan en la fase de los ficheros que despliegan.
 
 ## Criterios universales (todas las fases)
 
@@ -39,7 +39,7 @@ Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/
 * **F2:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
 * **F3:** fuentes de las *spines* (*training* frente a *inference*) y de las tablas de características, *point-in-time correctness* (ventanas con límite -1 ms, etiquetas filtradas por su disponibilidad), constantes de ventana, nulos de las características sin historial, claves primarias con `TIMESERIES`, nombres únicos de *constraints*, comentarios de tabla y columna, características en `features.py` con *tests*.
 * **F4:** orquestación del barrido de hiperparámetros (una ejecución anidada por configuración en un único *notebook*, ver «Orquestación» en `code/docs/databricks-reference.md`), hiperparámetros como parámetros de MLflow, artefactos en el volumen de Unity Catalog, umbral óptimo elegido en validación y fijado en el modelo, métrica de selección (AUC-PR), firma y ejemplo de entrada con las columnas que lee el modelo, alias `candidate`, ruta del experimento, equidad por grupo de clientes.
-* **F5:** flujo de *aliases*, reentrenamiento *train+validation* y final, tabla de referencia y su schema, *cold start*, métricas de producción, lógica en `08_Utils` vs *notebook*.
+* **F5:** evaluación única en prueba del candidato y comparación con el `champion` solo en los datos con los que no se entrenó; regla de promoción con AUC-PR mínima, también en el arranque en frío; reentrenamiento con todos los datos antes de desplegar; alias solo para el despliegue (`candidate`, `champion`) y estados en etiquetas (`promotion_status`); reasignación de `champion` como único punto de confirmación y reejecución segura; tabla de referencia con el esquema de la inferencia; equidad en prueba; linaje (versión del conjunto de entrenamiento y horizonte de etiquetas); modelo y volúmenes como recursos del *bundle*; *job* de reentrenamiento programado.
 * **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, unicidad de ficheros de la simulación, `hours_to_inject`, configuración del monitor, *query* de alerta (`column_name = ':table'`, `granularity`), *delayed feedback*, cadencias, *polling* con *timeout*.
 * **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* según «*Docstrings*» de `code/docs/coding-standards.md`; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 
