@@ -1,12 +1,13 @@
 # Modelo de fraude
 
-Funciones del modelo que comparten los *notebooks* de búsqueda de hiperparámetros y de promoción del modelo. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas, figuras o informes, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
+Funciones del modelo que comparten los *notebooks* de generación del conjunto de entrenamiento, búsqueda de hiperparámetros y promoción del modelo. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas, figuras o informes, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
 
 ## Estructura
 
 ```text
 fraud_model/
 ├── columns.py  # Nombres de las columnas que el modelo y su evaluación leen y escriben
+├── feature_lookups.py  # Cruce *point-in-time* de las tablas de características con una *spine*
 ├── splits.py  # Etiqueta, partición temporal y pesos de clase
 ├── preprocessing.py  # Características del modelo y etapas del preprocesado
 ├── training.py  # Pipeline del modelo, sus hiperparámetros y los ejemplos que se registran con él
@@ -14,6 +15,7 @@ fraud_model/
 ├── fairness.py  # Métricas de equidad por grupo de clientes
 ├── figures.py  # Figuras de diagnóstico
 ├── promotion.py  # Regla que decide si el reentrenamiento del `candidate` pasa a `champion`
+├── registry.py  # Etiquetas obligatorias de una versión y carpeta temporal para guardar o cargar el modelo
 └── monitoring.py  # Columnas de las transacciones puntuadas que se monitorizan
 ```
 
@@ -38,4 +40,4 @@ La monitorización compara las predicciones de las transacciones nuevas con una 
 
 ## Uso desde los *notebooks*
 
-Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas, `python-dateutil` y `scikit-learn`; además, `matplotlib` para `figures.py` y Fairlearn para `fairness.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»), y la ejecución de `code/notebooks/05_MLflow_Experimentation.ipynb` en el *workspace* comprobó que también incluye los demás salvo Fairlearn, que ese *notebook* instala con la versión fijada (0.15.0).
+Los módulos se importan por su nombre (`from splits import split_by_time`), con `code/src/fraud_model/` y `code/src/medallion_pipeline/` en `sys.path`, igual que el *pipeline* importa los suyos. Dependencias: PySpark, NumPy, pandas, `python-dateutil` y `scikit-learn`; además, `matplotlib` para `figures.py`, Fairlearn para `fairness.py` y `databricks-feature-engineering` para `feature_lookups.py`. El entorno *serverless* 6 incluye `scikit-learn` 1.7.2 (`code/docs/databricks-reference.md`, «Versiones del entorno *serverless*»), y la ejecución de `code/notebooks/05_MLflow_Experimentation.ipynb` en el *workspace* comprobó que también incluye los demás salvo Fairlearn y `databricks-feature-engineering`, que instalan con la versión fijada los *notebooks* que los usan (0.15.0 y 0.16.1).

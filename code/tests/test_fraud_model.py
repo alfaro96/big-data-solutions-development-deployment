@@ -1,9 +1,11 @@
 """Tests of the model functions that run without Spark."""
 
 import inspect
+import os
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -43,6 +45,7 @@ from promotion import (
     decide_promotion,
     has_enough_frauds,
 )
+from registry import DFS_TMP_VARIABLE, read_tag, temporary_dfs_folder
 from schemas import TRANSACTION_SCHEMA
 from settings import MIN_AUC_PR_IMPROVEMENT, MIN_COMPARISON_FRAUDS, MIN_TEST_AUC_PR
 from splits import class_weights, split_boundaries
@@ -330,3 +333,40 @@ def test_a_missing_param_is_named():
 def test_monitored_columns_are_unique():
     """A repeated column would make the monitored tables fail to write."""
     assert len(MONITORED_COLUMNS) == len(set(MONITORED_COLUMNS))
+
+
+def test_a_tag_of_a_model_version_is_read():
+    version = SimpleNamespace(name="fraud_classifier", version="3", tags={"a": "1"})
+
+    assert read_tag(version, "a") == "1"
+
+
+def test_a_missing_tag_names_the_version_and_the_tag():
+    version = SimpleNamespace(name="fraud_classifier", version="3", tags={})
+
+    with pytest.raises(KeyError, match="3 of fraud_classifier .* 'label_horizon'"):
+        read_tag(version, "label_horizon")
+
+
+def test_each_dfs_folder_is_new_and_removed_after_use(tmp_path):
+    removed = []
+
+    with temporary_dfs_folder(tmp_path, removed.append) as first:
+        assert os.environ[DFS_TMP_VARIABLE] == str(first)
+        assert first.parent == tmp_path
+    with temporary_dfs_folder(tmp_path, removed.append) as second:
+        pass
+
+    assert first != second
+    assert removed == [first, second]
+    assert DFS_TMP_VARIABLE not in os.environ
+
+
+def test_the_dfs_folder_is_removed_when_the_block_fails(tmp_path):
+    removed = []
+
+    with pytest.raises(RuntimeError), temporary_dfs_folder(tmp_path, removed.append):
+        raise RuntimeError
+
+    assert len(removed) == 1
+    assert DFS_TMP_VARIABLE not in os.environ
