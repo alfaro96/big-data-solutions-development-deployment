@@ -22,8 +22,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ```text
 ├── .vscode/  # Configuraciones del entorno visual
 ├── notebooks/  # *Notebooks* interactivos para análisis, modelado y despliegue
-├── alerts/  # Consultas que alimentan las alertas para monitorización del modelo
-├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado y *dashboard*
+├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado, alerta y *dashboard*
 ├── src/  # Código fuente principal del proyecto
 │   ├── data_generator/  # Generador de datos que simula el sistema de origen
 │   ├── fraud_model/  # Partición, preprocesado, evaluación y promoción del modelo, y columnas monitorizadas
@@ -85,7 +84,7 @@ databricks bundle run model_retraining
 
 ### 7. Ejecutar el ciclo diario
 
-El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo que ocurre cada día en producción: lanza el *job* `data_generator` para entregar las horas nuevas (`hours`, variable del *bundle*, 24 por defecto), actualiza el *pipeline* y ejecuta la inferencia por lotes y la monitorización. En `prod` se ejecuta cada día; en `dev` su programación queda en pausa y se lanza a mano, por ejemplo con más horas para avanzar el tiempo simulado un mes:
+El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo que ocurre cada día en producción: lanza el *job* `data_generator` para entregar las horas nuevas (`hours`, variable del *bundle*, 24 por defecto), actualiza el *pipeline*, ejecuta la inferencia por lotes y la monitorización y evalúa la alerta `score_drift` (`code/resources/score_drift.alert.yml`), que avisa por correo si la distribución de la probabilidad de fraude se aleja de la de referencia (PSI mayor que 0,25). En `prod` se ejecuta cada día; en `dev` su programación queda en pausa y se lanza a mano, por ejemplo con más horas para avanzar el tiempo simulado un mes:
 
 ```bash
 databricks bundle run scoring_cycle --params hours=720

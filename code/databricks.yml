@@ -39,6 +39,12 @@ variables:
       Hours of new transactions that each run of the scoring cycle delivers. A daily
       cycle that delivers 24 keeps the simulated time in step with the real one.
     default: "24"
+  warehouse_id:
+    description: SQL warehouse that runs the queries of the alerts.
+    # Resolved by name at deploy time, so no workspace-specific identifier is written
+    # here. Free Edition has a single warehouse, created with this name.
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 # A target is an environment the bundle can be deployed to. Free Edition has a single
 # workspace, so here the targets are separated by schema. The workspace host is not set
@@ -57,7 +63,7 @@ targets:
     default: true
     variables:
       catalog: workspace
-      # The schema every notebook, the dashboard and the alerts read from. Each target
+      # The schema every notebook, the dashboard and the alert read from. Each target
       # has its own schema, and so its own tables and volumes, so tests in dev never
       # touch the data of prod.
       schema: credit_card_fraud

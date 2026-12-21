@@ -1,6 +1,7 @@
 # Scoring cycle: what happens in production every day. The source system delivers new
 # data, the pipeline brings it to the gold layer, the champion scores the new valid
-# transactions and monitoring judges it and refreshes its inference profile.
+# transactions, monitoring judges it and refreshes its inference profile, and the
+# score drift alert reads the refreshed profile.
 #
 # The steps run one after the other in a single job, so the inference never reads the
 # spine while the pipeline writes it and the cycle uses one concurrent task at a time,
@@ -26,8 +27,8 @@ resources:
       # default, but uses fewer DBUs; a daily cycle does not need to start fast.
       performance_target: STANDARD
       # Jobs have no time limit by default; this bounds a run that hangs, so that it
-      # does not hold the only concurrent run of the job. The refresh of the profile
-      # alone takes about a quarter of an hour.
+      # does not hold the only concurrent run of the job. A cycle of one day takes
+      # about half an hour.
       timeout_seconds: 7200
       email_notifications:
         on_failure:
@@ -73,3 +74,14 @@ resources:
             - task_key: batch_inference
           notebook_task:
             notebook_path: ../notebooks/08_Model_Monitoring.ipynb
+        # Evaluates the alert once the refresh has finished and notifies the
+        # subscribers. The task succeeds whether the alert triggers or not; it only
+        # fails if the query does.
+        - task_key: score_drift_alert
+          depends_on:
+            - task_key: model_monitoring
+          alert_task:
+            alert_id: ${resources.alerts.score_drift.id}
+            warehouse_id: ${var.warehouse_id}
+            subscribers:
+              - user_name: ${workspace.current_user.userName}

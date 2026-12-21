@@ -1,0 +1,47 @@
+# Score drift: warns when the fraud probabilities of the champion stop looking like
+# its reference predictions. It needs no labels, so it can warn weeks before the
+# quality measured on mature labels shows a change.
+# The bundle includes this file from databricks.yml.
+
+resources:
+  alerts:
+    # Key of the resource inside the bundle. The scoring cycle evaluates the alert as
+    # a task, right after the refresh of the profile, through this key.
+    score_drift:
+      # Name shown in the workspace. Development mode adds the "[dev <user>]" prefix.
+      display_name: score_drift
+      warehouse_id: ${var.warehouse_id}
+      # The population stability index that the inference profile computes for the
+      # fraud probability against the reference table, in its latest daily window.
+      # The reference only holds the predictions of the champion, so it also gives
+      # the version to read; the rows of the whole table have no slice.
+      query_text: |-
+        SELECT population_stability_index AS psi
+        FROM ${var.catalog}.${var.schema}.gold_fraud_predictions_inference_drift_metrics
+        WHERE column_name = 'fraud_probability'
+          AND drift_type = 'BASELINE'
+          AND granularity = '1 day'
+          AND slice_key IS NULL
+          AND model_version = (
+            SELECT ANY_VALUE(model_version)
+            FROM ${var.catalog}.${var.schema}.gold_fraud_predictions_reference
+          )
+        ORDER BY window.start DESC
+        LIMIT 1
+      evaluation:
+        source:
+          name: psi
+        # A PSI above 0.25 is the usual sign of a significant shift in a credit risk
+        # score; between 0.1 and 0.25 the shift is moderate.
+        comparison_operator: GREATER_THAN
+        threshold:
+          value:
+            double_value: 0.25
+        # A new champion has no scored window until the next cycle: no drift yet.
+        empty_result_state: OK
+      # The schedule is required but paused: the scoring cycle evaluates the alert
+      # after each refresh, so it never reads the metrics of a refresh in progress.
+      schedule:
+        quartz_cron_schedule: "0 0 5 * * ?"
+        timezone_id: UTC
+        pause_status: PAUSED
