@@ -34,8 +34,7 @@ SCORED_AT_COLUMN = "scored_at"
 
 # Columns of the reference table and of the inference table, which a monitoring
 # profile compares, so both have the same schema. The identifiers join the labels
-# that arrive later, the inputs show the drift of each feature and the groups
-# slice the fairness metrics.
+# that arrive later, and the inputs and the groups show the drift of each column.
 MONITORED_COLUMNS = [
     *IDENTIFIER_COLUMNS,
     *INPUT_COLUMNS,
@@ -76,20 +75,6 @@ class DegradationDecision:
 
     is_degraded: bool
     reason: str
-
-
-def build_fairness_slices(groups: dict[str, list[str]]) -> list[str]:
-    """Returns one boolean slicing expression for each group of each attribute.
-
-    A monitoring profile computes its fairness metrics between the rows where a
-    boolean expression holds and the rest, so each group is compared with every
-    other customer; a column name alone slices by value without them.
-    """
-    return [
-        f"{attribute} = '{group}'"
-        for attribute, attribute_groups in groups.items()
-        for group in attribute_groups
-    ]
 
 
 def wait_until(

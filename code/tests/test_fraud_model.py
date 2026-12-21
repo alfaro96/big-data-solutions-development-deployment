@@ -29,7 +29,6 @@ from features import NON_NULL_AGGREGATIONS, compute_aggregations
 from figures import build_diagnostic_figures
 from monitoring import (
     MONITORED_COLUMNS,
-    build_fairness_slices,
     decide_degradation,
     monitoring_window,
     wait_until,
@@ -381,16 +380,6 @@ def test_the_dfs_folder_is_removed_when_the_block_fails(tmp_path):
 
     assert len(removed) == 1
     assert DFS_TMP_VARIABLE not in os.environ
-
-
-def test_each_group_gets_a_boolean_slice():
-    groups = {"age_group": ["adult", "young"], "income_group": ["low"]}
-
-    assert build_fairness_slices(groups) == [
-        "age_group = 'adult'",
-        "age_group = 'young'",
-        "income_group = 'low'",
-    ]
 
 
 class FakeClock:

@@ -34,6 +34,11 @@ variables:
     description: Unity Catalog catalog that holds the project schema.
   schema:
     description: Schema for every table, volume and model of the project.
+  hours:
+    description: >-
+      Hours of new transactions that each run of the scoring cycle delivers. A daily
+      cycle that delivers 24 keeps the simulated time in step with the real one.
+    default: "24"
 
 # A target is an environment the bundle can be deployed to. Free Edition has a single
 # workspace, so here the targets are separated by schema. The workspace host is not set

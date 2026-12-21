@@ -1,0 +1,75 @@
+# Scoring cycle: what happens in production every day. The source system delivers new
+# data, the pipeline brings it to the gold layer, the champion scores the new valid
+# transactions and monitoring judges it and refreshes its inference profile.
+#
+# The steps run one after the other in a single job, so the inference never reads the
+# spine while the pipeline writes it and the cycle uses one concurrent task at a time,
+# of the five that Free Edition allows. The bundle includes this file from
+# databricks.yml.
+
+resources:
+  jobs:
+    # Key of the resource inside the bundle, used by commands such as
+    # databricks bundle run scoring_cycle --params hours=720.
+    scoring_cycle:
+      # Name shown in the workspace. Development mode adds the "[dev <user>]" prefix.
+      name: scoring_cycle
+      # Daily, after the deliveries of the previous day. Development mode pauses the
+      # schedule, so dev runs the cycle by hand.
+      schedule:
+        quartz_cron_expression: "0 0 4 * * ?"
+        timezone_id: UTC
+      # Two overlapping cycles would deliver the same hours twice and update the
+      # pipeline at the same time.
+      max_concurrent_runs: 1
+      # Standard mode starts more slowly than performance optimized, the serverless
+      # default, but uses fewer DBUs; a daily cycle does not need to start fast.
+      performance_target: STANDARD
+      # Jobs have no time limit by default; this bounds a run that hangs, so that it
+      # does not hold the only concurrent run of the job. The refresh of the profile
+      # alone takes about a quarter of an hour.
+      timeout_seconds: 7200
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      # Every notebook task receives these values as widgets; each run can override
+      # them. The model name carries the prefix of development mode, so it comes from
+      # the registered model resource and not from a fixed value.
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: model_name
+          default: "${var.catalog}.${var.schema}.\
+            ${resources.registered_models.fraud_classifier.name}"
+        - name: hours
+          default: ${var.hours}
+      tasks:
+        # Runs the generator job, which keeps its own environment and landing zone
+        # path, and waits for it to finish.
+        - task_key: deliver
+          run_job_task:
+            job_id: ${resources.jobs.data_generator.id}
+            job_parameters:
+              hours: "{{job.parameters.hours}}"
+        # The pipeline is triggered: an update processes what has arrived and stops,
+        # so the next task reads the gold layer with the new deliveries.
+        - task_key: pipeline_update
+          depends_on:
+            - task_key: deliver
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion_pipeline.id}
+        # The notebook tasks set no environment_key: each notebook runs in its own
+        # serverless environment (version 6) and installs its pinned dependencies
+        # with %pip, as it does when it runs by hand.
+        - task_key: batch_inference
+          depends_on:
+            - task_key: pipeline_update
+          notebook_task:
+            notebook_path: ../notebooks/07_Batch_Inference.ipynb
+        - task_key: model_monitoring
+          depends_on:
+            - task_key: batch_inference
+          notebook_task:
+            notebook_path: ../notebooks/08_Model_Monitoring.ipynb

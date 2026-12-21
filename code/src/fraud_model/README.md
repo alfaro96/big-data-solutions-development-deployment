@@ -45,7 +45,7 @@ La inferencia por lotes solo puntúa las transacciones válidas posteriores al c
 
 La calidad del `champion` en producción se mide con las transacciones cuya etiqueta ya es definitiva: el último mes (`MONITORING_WINDOW_MONTHS`) antes del corte por madurez de las etiquetas que han llegado (`monitoring_window`). Con las etiquetas que llegan antes, casi todas de fraude, las métricas saldrían sesgadas. `decide_degradation` aplica la misma regla que la promoción exige a todo `champion`: se ha degradado si su AUC-PR queda por debajo de `MIN_TEST_AUC_PR`, y solo se juzga con al menos `MIN_MONITORING_FRAUDS` fraudes confirmados.
 
-El perfil de inferencia calcula las métricas de equidad entre las filas que cumplen una expresión booleana y el resto, así que `build_fairness_slices` da una por cada grupo de edad y de ingresos. `wait_until` consulta una operación, como el refresco del perfil, hasta que termina o se agota su tiempo máximo.
+`wait_until` consulta una operación, como el refresco del perfil, hasta que termina o se agota su tiempo máximo.
 
 ## Uso desde los *notebooks*
 

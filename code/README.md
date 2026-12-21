@@ -83,6 +83,14 @@ databricks bundle run model_retraining
 
 `code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva y decide si se ha degradado. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes.
 
+### 7. Ejecutar el ciclo diario
+
+El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo que ocurre cada día en producción: lanza el *job* `data_generator` para entregar las horas nuevas (`hours`, variable del *bundle*, 24 por defecto), actualiza el *pipeline* y ejecuta la inferencia por lotes y la monitorización. En `prod` se ejecuta cada día; en `dev` su programación queda en pausa y se lanza a mano, por ejemplo con más horas para avanzar el tiempo simulado un mes:
+
+```bash
+databricks bundle run scoring_cycle --params hours=720
+```
+
 ## Comprobaciones antes de cada *commit*
 
 Con las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:
