@@ -1,7 +1,12 @@
-"""Columns of the scored transactions that a monitoring profile compares."""
+"""Scored transactions that monitoring compares, and how it judges the champion."""
 
-from datetime import datetime
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import TypeVar
 
+from dateutil.relativedelta import relativedelta
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -13,9 +18,15 @@ from columns import (
     LABEL_COLUMN,
     PREDICTION_COLUMN,
     PROBABILITY_COLUMN,
+    RAW_PREDICTION_COLUMN,
 )
+from evaluation import compute_metrics
 from preprocessing import INPUT_COLUMNS
+from settings import MIN_MONITORING_FRAUDS, MIN_TEST_AUC_PR, MONITORING_WINDOW_MONTHS
+from splits import split_boundaries
 
+
+T = TypeVar("T")
 
 IDENTIFIER_COLUMNS = ["transaction_id", "customer_id"]
 MODEL_VERSION_COLUMN = "model_version"
@@ -57,3 +68,104 @@ def build_monitored_predictions(
             SCORED_AT_COLUMN: F.lit(scored_at),
         }
     ).select(MONITORED_COLUMNS)
+
+
+@dataclass(frozen=True)
+class DegradationDecision:
+    """Whether the champion has degraded and should be retrained, and why."""
+
+    is_degraded: bool
+    reason: str
+
+
+def build_fairness_slices(groups: dict[str, list[str]]) -> list[str]:
+    """Returns one boolean slicing expression for each group of each attribute.
+
+    A monitoring profile computes its fairness metrics between the rows where a
+    boolean expression holds and the rest, so each group is compared with every
+    other customer; a column name alone slices by value without them.
+    """
+    return [
+        f"{attribute} = '{group}'"
+        for attribute, attribute_groups in groups.items()
+        for group in attribute_groups
+    ]
+
+
+def wait_until(
+    poll: Callable[[], T],
+    is_done: Callable[[T], bool],
+    timeout: timedelta,
+    interval: timedelta,
+    sleep: Callable[[float], object] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> T:
+    """Calls `poll` every `interval` until `is_done` accepts its result.
+
+    Returns that last result. Raises `TimeoutError` once `timeout` has passed,
+    so an operation that never ends stops the process with an error instead of
+    waiting forever.
+    """
+    deadline = clock() + timeout.total_seconds()
+    while not is_done(result := poll()):
+        if clock() >= deadline:
+            msg = f"Not done after {timeout}"
+            raise TimeoutError(msg)
+        sleep(interval.total_seconds())
+    return result
+
+
+def monitoring_window(label_horizon: datetime) -> tuple[datetime, datetime]:
+    """Returns where the predictions that monitoring evaluates start and end.
+
+    The window ends at the label maturity cutoff of `label_horizon`, the last
+    `label_available_at` of the labels, so every transaction in it has its final
+    label, and spans the `MONITORING_WINDOW_MONTHS` before the cutoff.
+    """
+    *_, cutoff = split_boundaries(label_horizon)
+    return cutoff - relativedelta(months=MONITORING_WINDOW_MONTHS), cutoff
+
+
+def compute_monitored_metrics(predictions: DataFrame) -> dict[str, float]:
+    """Computes the metrics of `compute_metrics` on monitored predictions.
+
+    Monitored predictions hold the fraud probability instead of the raw
+    prediction vector, and boolean labels, so they are turned into the columns
+    that the Spark ML evaluators read. The fraud probability ranks the
+    transactions in the same order as the raw prediction.
+    """
+    return compute_metrics(
+        predictions.select(
+            F.col(LABEL_COLUMN).cast("double").alias(LABEL_COLUMN),
+            F.col(PREDICTION_COLUMN).cast("double").alias(PREDICTION_COLUMN),
+            F.col(FRAUD_PROBABILITY_COLUMN).alias(RAW_PREDICTION_COLUMN),
+        )
+    )
+
+
+def decide_degradation(frauds: int, auc_pr: float | None) -> DegradationDecision:
+    """Decides whether the champion has degraded on the monitoring window.
+
+    The champion is judged only when the window has `MIN_MONITORING_FRAUDS`
+    confirmed frauds, and it has degraded when its AUC-PR falls below
+    `MIN_TEST_AUC_PR`, the minimum that the promotion requires of every
+    champion. `auc_pr` may be `None` only when there are too few frauds.
+    """
+    if frauds < MIN_MONITORING_FRAUDS:
+        return DegradationDecision(
+            False,
+            f"Only {frauds} confirmed frauds in the window, fewer than the "
+            f"{MIN_MONITORING_FRAUDS} needed to judge the champion.",
+        )
+    if auc_pr is None:
+        msg = f"The window has {frauds} frauds but no AUC-PR to judge"
+        raise ValueError(msg)
+    if auc_pr < MIN_TEST_AUC_PR:
+        return DegradationDecision(
+            True,
+            f"AUC-PR {auc_pr:.4f} is below {MIN_TEST_AUC_PR}, the minimum of every "
+            "champion.",
+        )
+    return DegradationDecision(
+        False, f"AUC-PR {auc_pr:.4f} meets the minimum of every champion."
+    )

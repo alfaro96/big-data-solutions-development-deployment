@@ -139,3 +139,21 @@ MIN_COMPARISON_FRAUDS = 1_000
 # the reference table so that monitoring compares the two, and the label of each
 # transaction once it arrives.
 GOLD_FRAUD_PREDICTIONS_INFERENCE_TABLE = "gold_fraud_predictions_inference"
+
+
+###############################################################################
+# Monitoring
+###############################################################################
+
+# Months of predictions with final labels that monitoring evaluates, the most
+# recent ones: those that end at the label maturity cutoff of the data.
+MONITORING_WINDOW_MONTHS = 1
+
+# Minimum confirmed frauds in that window. With fewer, its AUC-PR is mostly
+# noise, so the champion is not judged on it.
+MIN_MONITORING_FRAUDS = 500
+
+# Longest wait for a refresh of the monitoring profile, and how often its state
+# is checked meanwhile.
+PROFILE_REFRESH_TIMEOUT = timedelta(minutes=30)
+PROFILE_REFRESH_POLL_INTERVAL = timedelta(seconds=30)

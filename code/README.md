@@ -79,6 +79,10 @@ databricks bundle run model_retraining
 
 `code/notebooks/07_Batch_Inference.ipynb` puntúa con el modelo `champion` las transacciones válidas que aún no tienen predicción y añade a `gold_fraud_predictions_inference` las etiquetas que hayan llegado. Recibe los mismos parámetros que el *job* `model_retraining` (`catalog`, `schema` y `model_name`, el nombre completo del modelo que despliega el *bundle*, `dev_<usuario>_fraud_classifier` en `dev`) y se ejecuta después de cada actualización del *pipeline*.
 
+### 6. Monitorizar el modelo
+
+`code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva y decide si se ha degradado. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes.
+
 ## Comprobaciones antes de cada *commit*
 
 Con las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:

@@ -3,7 +3,7 @@
 import inspect
 import os
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,7 +27,13 @@ from fairness import (
 )
 from features import NON_NULL_AGGREGATIONS, compute_aggregations
 from figures import build_diagnostic_figures
-from monitoring import MONITORED_COLUMNS
+from monitoring import (
+    MONITORED_COLUMNS,
+    build_fairness_slices,
+    decide_degradation,
+    monitoring_window,
+    wait_until,
+)
 from preprocessing import (
     CATEGORICAL_FEATURES,
     ENGINEERED_FEATURES,
@@ -47,7 +53,12 @@ from promotion import (
 )
 from registry import DFS_TMP_VARIABLE, read_tag, temporary_dfs_folder
 from schemas import TRANSACTION_SCHEMA
-from settings import MIN_AUC_PR_IMPROVEMENT, MIN_COMPARISON_FRAUDS, MIN_TEST_AUC_PR
+from settings import (
+    MIN_AUC_PR_IMPROVEMENT,
+    MIN_COMPARISON_FRAUDS,
+    MIN_MONITORING_FRAUDS,
+    MIN_TEST_AUC_PR,
+)
 from splits import class_weights, split_boundaries
 from training import ClassifierParams, parse_logged_params
 
@@ -370,3 +381,92 @@ def test_the_dfs_folder_is_removed_when_the_block_fails(tmp_path):
 
     assert len(removed) == 1
     assert DFS_TMP_VARIABLE not in os.environ
+
+
+def test_each_group_gets_a_boolean_slice():
+    groups = {"age_group": ["adult", "young"], "income_group": ["low"]}
+
+    assert build_fairness_slices(groups) == [
+        "age_group = 'adult'",
+        "age_group = 'young'",
+        "income_group = 'low'",
+    ]
+
+
+class FakeClock:
+    """Clock that only advances when the code under test sleeps."""
+
+    def __init__(self):
+        """Starts the clock at zero seconds."""
+        self.now = 0.0
+
+    def __call__(self):
+        """Returns the seconds slept so far."""
+        return self.now
+
+    def sleep(self, seconds):
+        """Advances the clock by `seconds` without waiting."""
+        self.now += seconds
+
+
+def test_waiting_stops_when_done():
+    clock = FakeClock()
+    states = iter(["running", "running", "done"])
+
+    state = wait_until(
+        lambda: next(states),
+        lambda state: state == "done",
+        timedelta(minutes=1),
+        timedelta(seconds=10),
+        sleep=clock.sleep,
+        clock=clock,
+    )
+
+    assert state == "done"
+    assert clock.now == 20
+
+
+def test_waiting_fails_after_the_timeout():
+    clock = FakeClock()
+
+    with pytest.raises(TimeoutError):
+        wait_until(
+            lambda: "running",
+            lambda state: state == "done",
+            timedelta(minutes=1),
+            timedelta(seconds=10),
+            sleep=clock.sleep,
+            clock=clock,
+        )
+
+    assert clock.now == 60
+
+
+def test_monitoring_window_ends_at_the_label_maturity_cutoff():
+    horizon = datetime(2027, 6, 1, 12, 0)
+    *_, cutoff = split_boundaries(horizon)
+
+    start, end = monitoring_window(horizon)
+
+    assert end == cutoff
+    assert start < end
+
+
+def test_too_few_frauds_never_judge_the_champion():
+    decision = decide_degradation(MIN_MONITORING_FRAUDS - 1, None)
+
+    assert not decision.is_degraded
+
+
+@pytest.mark.parametrize(
+    ("gap", "is_degraded"), [(-0.01, True), (0.0, False), (0.01, False)]
+)
+def test_champion_degrades_below_the_minimum_auc_pr(gap, is_degraded):
+    decision = decide_degradation(MIN_MONITORING_FRAUDS, MIN_TEST_AUC_PR + gap)
+
+    assert decision.is_degraded == is_degraded
+
+
+def test_enough_frauds_without_auc_pr_fail():
+    with pytest.raises(ValueError, match="no AUC-PR"):
+        decide_degradation(MIN_MONITORING_FRAUDS, None)
