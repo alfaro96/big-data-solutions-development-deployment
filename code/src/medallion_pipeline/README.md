@@ -16,7 +16,7 @@ El formato de los ficheros de entrada, los tipos y las reglas de cada campo est�
 
 * **Calidad y cuarentena:** cada registro se evalúa con las reglas de su tabla, que se registran como expectativas del *pipeline*. Los que fallan alguna van a una tabla de cuarentena (`silver_quarantine_*`) con sus cadenas originales en `_raw`, sin detener el *pipeline*.
 * **Clientes:** los perfiles válidos forman un historial de tipo SCD2 (`silver_customers_history`) con AUTO CDC, para poder leer cada cliente tal como era en cualquier momento.
-* **Transacciones:** `silver_transactions` conserva todas, con `is_valid`, porque la inferencia puntúa todas las transacciones; el entrenamiento y el historial de los clientes solo usan las válidas.
+* **Transacciones:** `silver_transactions` conserva todas, con `is_valid`, para que la *spine* de inferencia muestre también las que no pasan las reglas; el entrenamiento, la inferencia y el historial de los clientes solo usan las válidas.
 * **Etiquetas:** `silver_labels` publica las válidas, y `silver_fraud_events` une cada transacción válida con su etiqueta mediante un *join* entre *streams* con *watermark*, que espera la etiqueta hasta el retraso máximo del contrato.
 
 ### Oro
@@ -25,7 +25,7 @@ Los ficheros `transformations/03_gold_*.py` publican las tablas de las que leen 
 
 * **Tablas de características:** `gold_customer_profile`, con cada versión del perfil de los clientes, y `gold_customer_aggregations`, con el comportamiento de cada cliente en la hora, el día, la semana y el mes anteriores a cada transacción. Son vistas materializadas con clave primaria y columna temporal (`TIMESERIES`), lo que las registra en Unity Catalog como tablas de características para el *join* por momento (AS OF) del Feature Store.
 * ***Point-in-time*:** cada fila de agregaciones solo usa lo que se sabía justo antes de su transacción: las transacciones válidas anteriores del cliente y las etiquetas de fraude ya disponibles en ese momento.
-* ***Spines*:** `gold_transaction_spine_training` contiene las transacciones válidas con su etiqueta, y `gold_transaction_spine_inference`, todas las transacciones en cuanto llegan, para puntuarlas antes de que exista su etiqueta.
+* ***Spines*:** `gold_transaction_spine_training` contiene las transacciones válidas con su etiqueta, y `gold_transaction_spine_inference`, todas las transacciones en cuanto llegan, con `is_valid`, para puntuar las válidas antes de que exista su etiqueta.
 
 ## Estructura
 

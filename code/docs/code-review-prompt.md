@@ -20,7 +20,7 @@ PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *da
 6. Inferencia, simulación y monitor
 7. (Memoria LaTeX: fuera del alcance de este repositorio)
 
-Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en las fases 4 y 5, y `09_Utils.py` en la 6. Los recursos del *bundle* (`code/resources/`) se revisan en la fase de los ficheros que despliegan.
+Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en las fases 4, 5 y 6. Los recursos del *bundle* (`code/resources/`) se revisan en la fase de los ficheros que despliegan.
 
 ## Criterios universales (todas las fases)
 

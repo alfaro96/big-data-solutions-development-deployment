@@ -129,3 +129,13 @@ MIN_AUC_PR_IMPROVEMENT = 0.0
 # With fewer, the AUC-PR of the two models is too noisy to compare them, so only
 # `MIN_TEST_AUC_PR` decides.
 MIN_COMPARISON_FRAUDS = 1_000
+
+
+###############################################################################
+# Batch inference
+###############################################################################
+
+# Predictions of the champion for the new valid transactions, with the schema of
+# the reference table so that monitoring compares the two, and the label of each
+# transaction once it arrives.
+GOLD_FRAUD_PREDICTIONS_INFERENCE_TABLE = "gold_fraud_predictions_inference"

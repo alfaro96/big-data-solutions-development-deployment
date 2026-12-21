@@ -1,6 +1,6 @@
 # Modelo de fraude
 
-Funciones del modelo que comparten los *notebooks* de generación del conjunto de entrenamiento, búsqueda de hiperparámetros y promoción del modelo. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas, figuras o informes, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
+Funciones del modelo que comparten los *notebooks* de generación del conjunto de entrenamiento, búsqueda de hiperparámetros, promoción del modelo e inferencia por lotes. No leen ni escriben datos ni tienen efectos al importarse: reciben `DataFrame` y devuelven `DataFrame`, etapas de Spark ML, métricas, figuras o informes, así que lo que no necesita Spark se prueba en `code/tests/test_fraud_model.py`.
 
 ## Estructura
 
@@ -15,6 +15,7 @@ fraud_model/
 ├── fairness.py  # Métricas de equidad por grupo de clientes
 ├── figures.py  # Figuras de diagnóstico
 ├── promotion.py  # Regla que decide si el reentrenamiento del `candidate` pasa a `champion`
+├── inference.py  # Transacciones que puntúa la inferencia por lotes y etiquetas que les añade después
 ├── registry.py  # Etiquetas obligatorias de una versión y carpeta temporal para guardar o cargar el modelo
 └── monitoring.py  # Columnas de las transacciones puntuadas que se monitorizan
 ```
@@ -37,6 +38,8 @@ El modelo registrado tiene dos alias: `candidate`, la mejor configuración de la
 ## Transacciones puntuadas
 
 La monitorización compara las predicciones de las transacciones nuevas con una tabla de referencia, y las dos tablas deben tener el mismo esquema. `build_monitored_predictions` lo define una sola vez (`MONITORED_COLUMNS`): identificadores, entradas del modelo, grupos de equidad, probabilidad y predicción de fraude, etiqueta (nula hasta que llega), versión del modelo y momento de la puntuación. La predicción y la etiqueta son booleanas, como la etiqueta del contrato de datos.
+
+La inferencia por lotes solo puntúa las transacciones válidas posteriores al corte por madurez del `champion`, las que no forman parte de su entrenamiento, y que todavía no tienen predicción (`select_transactions_to_score`). La etiqueta se añade después, cuando llega, a partir de una fila por transacción (`select_labels`).
 
 ## Uso desde los *notebooks*
 

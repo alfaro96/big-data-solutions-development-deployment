@@ -50,6 +50,7 @@ known-first-party = [
     "features",
     "figures",
     "generate_data",
+    "inference",
     "monitoring",
     "preprocessing",
     "promotion",

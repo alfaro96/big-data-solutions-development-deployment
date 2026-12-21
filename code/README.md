@@ -13,7 +13,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 * **Fase 1: Alcance y viabilidad:** Definición del caso de uso, cálculo del retorno de inversión y justificación de la arquitectura.
 * **Fase 2: Preparación y gestión de datos:** Ingesta, limpieza, enriquecimiento y creación del *feature store* utilizando programación declarativa con Lakeflow Spark Declarative Pipelines y la arquitectura *medallion*. [Ver detalles del *pipeline* aquí](./src/medallion_pipeline/README.md).
 * **Fase 3: Modelado y experimentación:** Entrenamiento de modelos de aprendizaje automático con Spark MLlib, seguimiento de métricas y gestión del ciclo de vida del modelo mediante MLflow.
-* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo mediante inferencia en *batch* cada dos horas sobre `gold_transaction_spine_inference`, integración continua con el patrón *champion-challenger* y monitorización de degradación (*data drift* y *concept drift*) mediante el *data profiling* de Databricks. Las métricas de rendimiento y equidad se actualizan automáticamente en cada ciclo del *pipeline* y una alerta sobre el *F1-score* de la clase fraude notifica al equipo cuando el modelo requiere reentrenamiento.
+* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo con el patrón *champion-challenger*, inferencia por lotes sobre las transacciones válidas de `gold_transaction_spine_inference`, a cuyas predicciones se añaden las etiquetas cuando llegan, y monitorización de la degradación (*data drift* y *concept drift*) mediante el *data profiling* de Databricks.
 
 ---
 
@@ -74,6 +74,10 @@ El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena
 ```bash
 databricks bundle run model_retraining
 ```
+
+### 5. Puntuar las transacciones nuevas
+
+`code/notebooks/07_Batch_Inference.ipynb` puntúa con el modelo `champion` las transacciones válidas que aún no tienen predicción y añade a `gold_fraud_predictions_inference` las etiquetas que hayan llegado. Recibe los mismos parámetros que el *job* `model_retraining` (`catalog`, `schema` y `model_name`, el nombre completo del modelo que despliega el *bundle*, `dev_<usuario>_fraud_classifier` en `dev`) y se ejecuta después de cada actualización del *pipeline*.
 
 ## Comprobaciones antes de cada *commit*
 
