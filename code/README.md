@@ -22,7 +22,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ```text
 ├── .vscode/  # Configuraciones del entorno visual
 ├── notebooks/  # *Notebooks* interactivos para análisis, modelado y despliegue
-├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado, alerta y *dashboard*
+├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado y alerta
 ├── src/  # Código fuente principal del proyecto
 │   ├── data_generator/  # Generador de datos que simula el sistema de origen
 │   ├── fraud_model/  # Partición, preprocesado, evaluación y promoción del modelo, y columnas monitorizadas
@@ -80,7 +80,7 @@ databricks bundle run model_retraining
 
 ### 6. Monitorizar el modelo
 
-`code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva y decide si se ha degradado. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes.
+`code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva y decide si se ha degradado. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes. El perfil crea su propio *dashboard* de deriva y calidad en la carpeta `data_profiling/` del usuario.
 
 ### 7. Ejecutar el ciclo diario
 

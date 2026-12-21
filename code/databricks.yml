@@ -63,9 +63,9 @@ targets:
     default: true
     variables:
       catalog: workspace
-      # The schema every notebook, the dashboard and the alert read from. Each target
-      # has its own schema, and so its own tables and volumes, so tests in dev never
-      # touch the data of prod.
+      # The schema every notebook and the alert read from. Each target has its own
+      # schema, and so its own tables and volumes, so tests in dev never touch the
+      # data of prod.
       schema: credit_card_fraud
 
   # Environment that holds the version in use. Deploy to it explicitly with -t prod.
