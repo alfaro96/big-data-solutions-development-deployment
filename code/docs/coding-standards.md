@@ -22,6 +22,8 @@ Cada valor se define una sola vez, en el sitio que corresponde a cómo cambia, c
 
 * **Lo que cambia por entorno** (catálogo, esquema, rutas de volúmenes): variables y *targets* de `databricks.yml`. Llega al *pipeline* por su `configuration` (`spark.conf.get()`) y a los *notebooks* y *jobs* por sus parámetros. El código no contiene valores propios de un entorno.
 * **Lo que no cambia por entorno** (nombres de tabla, parámetros de negocio como *watermarks* y ventanas): constantes con tipo en `code/src/medallion_pipeline/settings.py`, que importan todas las capas.
+* **SQL de los recursos** (consultas de alertas, etc.): recibe el catálogo y el esquema de las variables del *bundle* (`${var.catalog}.${var.schema}`), nunca escritos en la consulta, que leería siempre el mismo entorno.
+* **Programaciones en UTC** (*jobs*, alertas, etc.), como las marcas temporales de los datos: con una zona local, el cambio de hora desplaza las ejecuciones.
 * Sin valores mágicos: constantes con nombre (`WINDOW_1H_MS`, no `-3_600_000`).
 
 ## Utilidades
@@ -54,7 +56,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 ### Forma
 
 * En inglés, frases completas, encima de lo que explican. Sin comentarios a final de línea salvo aclaraciones muy cortas.
-* Un comentario desactualizado es un *bug*: se revisa en el mismo *commit*.
+* Un comentario desactualizado es un *bug*: se revisa en el mismo *commit*. Lo mismo vale para cualquier texto que cite un fichero, una tabla, un *job* o una etiqueta: si se renombra o se retira, se corrigen todas sus menciones.
 * `TODO`/`FIXME` solo con motivo e incidencia asociada.
 
 ### *Docstrings*
@@ -85,6 +87,7 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * ***Point-in-time*:** una característica que usa datos que llegan después del evento (etiquetas, contracargos, etc.) filtra por el momento en que estuvieron disponibles (`label_available_at < transaction_at`), no por el del evento al que se refieren.
 * **Intervalos temporales semiabiertos:** los filtros por tiempo comparan marcas temporales con `>= inicio` y `< fin`, nunca `<=` con una fecha, que pierde el último día del intervalo.
 * **Métricas de la clase de interés:** en clasificación desbalanceada, la precisión, la exhaustividad y el F1 son los de la clase positiva y llevan su nombre (`precision_fraud`), nunca medias ponderadas por frecuencia, que reflejan sobre todo a la clase mayoritaria.
+* **Métricas de producción con etiquetas definitivas:** la calidad del modelo en producción se mide solo con transacciones cuya etiqueta ya es definitiva (`LABEL_MATURITY`). Los fraudes se etiquetan antes que las legítimas, así que con las etiquetas recientes las métricas saldrían sesgadas.
 
 ## Robustez
 
@@ -94,6 +97,8 @@ Principio: el código dice **qué** hace; los comentarios dicen **por qué**. Un
 * Parámetros de dominio cerrado validados: un valor fuera del dominio lanza `ValueError` con el valor recibido, nunca cae en una rama `else` por defecto.
 * Metadatos obligatorios sin valor por defecto: una etiqueta, propiedad o parámetro que el código necesita y no existe lanza un error que lo nombra; nunca se sustituye por un valor plausible, con el que el proceso seguiría con otra configuración sin avisar.
 * Un único punto de confirmación: un proceso que cambia varios objetos (tablas, etiquetas, alias, etc.) prepara primero lo que los consumidores no ven y deja para el final el único cambio que sí ven (p. ej. reasignar el alias del modelo en producción), así que, si falla antes, basta con volver a ejecutarlo.
+* Alias resueltos una sola vez: un proceso que usa el alias de un modelo lo resuelve al empezar y trabaja después con el número de versión; si el alias cambia mientras tanto, no mezcla dos versiones. Solo se vuelve a leer para comprobar que no ha cambiado antes de moverlo o quitarlo.
+* Lógica implementada dos veces, comparada antes de publicar: si una misma lógica tiene que escribirse dos veces (p. ej. el preprocesado en Spark y en Python), una comprobación automática con datos reales y casos límite impide publicar si los resultados no coinciden.
 * SQL sin texto libre interpolado: los textos libres (comentarios, valores de etiquetas, etc.) se pasan a la sentencia como parámetros o, si la sentencia no los admite, escapados; nunca dentro de una *f-string* entre comillas, donde una comilla del texto rompe la sentencia o cambia lo que hace. Los nombres de catálogo, esquema y tabla salen de la configuración, no de texto libre.
 * Ficheros temporales por ejecución: cada ejecución escribe en una ruta con su identificador único y la borra al terminar, también si falla; nunca borra una carpeta que comparten otras ejecuciones.
 * Evitar `.count()` en el camino crítico, `.toPandas()` sin límite y `.collect()` sobre datos grandes.
