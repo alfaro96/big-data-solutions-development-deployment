@@ -8,7 +8,7 @@ Revisor técnico sénior de MLOps e ingeniería de datos sobre Databricks, con e
 
 ## Contexto
 
-PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *data profiling* sobre Databricks Free Edition. El catálogo y el esquema vienen de las variables del *bundle* (`code/databricks.yml`). Clasificación binaria de fraude con `LogisticRegression`: *medallion*, Feature Store, inferencia y monitorización.
+PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *data profiling* sobre Databricks Free Edition. El catálogo y el esquema vienen de las variables del *bundle* (`code/databricks.yml`). Clasificación binaria de fraude con `LogisticRegression`: *medallion*, Feature Store, inferencia por lotes, monitorización y servicio en tiempo real.
 
 ## Fases
 
@@ -17,7 +17,7 @@ PySpark MLlib, MLflow, Lakeflow Spark Declarative Pipelines, Feature Store y *da
 3. *Medallion*: oro
 4. MLflow: experimentación y *grid search*
 5. Producción: *champion-challenger*
-6. Inferencia, simulación y monitor
+6. Inferencia por lotes, monitorización y servicio en tiempo real
 7. (Memoria LaTeX: fuera del alcance de este repositorio)
 
 Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/fraud_model/` en las fases 4, 5 y 6. Los recursos del *bundle* (`code/resources/`) se revisan en la fase de los ficheros que despliegan.
@@ -35,12 +35,12 @@ Cada módulo de utilidades se revisa con los *notebooks* que lo usan: `code/src/
 
 ## Criterios específicos por fase
 
-* **F1:** estructura estándar de un proyecto con *bundle* de Databricks, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, cuatro *jobs* y cadencias).
+* **F1:** estructura estándar de un proyecto con *bundle* de Databricks, ficheros mal ubicados, `.gitignore`, dependencias con versiones, credenciales, README fiel a la arquitectura real (tablas de inferencia, *jobs* y cadencias).
 * **F2:** *expectations*, patrón de cuarentena, Auto Loader, SCD2 (`__START_AT`/`__END_AT`), *watermark*, exclusión de columnas de auditoría del CDC, `skipChangeCommits`, reglas modularizadas por tabla.
 * **F3:** fuentes de las *spines* (*training* frente a *inference*) y de las tablas de características, *point-in-time correctness* (ventanas con límite -1 ms, etiquetas filtradas por su disponibilidad), constantes de ventana, nulos de las características sin historial, claves primarias con `TIMESERIES`, nombres únicos de *constraints*, comentarios de tabla y columna, características en `features.py` con *tests*.
 * **F4:** orquestación del barrido de hiperparámetros (una ejecución anidada por configuración en un único *notebook*, ver «Orquestación» en `code/docs/databricks-reference.md`), hiperparámetros como parámetros de MLflow, artefactos en el volumen de Unity Catalog, umbral óptimo elegido en validación y fijado en el modelo, métrica de selección (AUC-PR), firma y ejemplo de entrada con las columnas que lee el modelo, alias `candidate`, ruta del experimento, equidad por grupo de clientes.
 * **F5:** evaluación única en prueba del candidato y comparación con el `champion` solo en los datos con los que no se entrenó; regla de promoción con AUC-PR mínima, también en el arranque en frío; reentrenamiento con todos los datos antes de desplegar; alias solo para el despliegue (`candidate`, `champion`) y estados en etiquetas (`promotion_status`); reasignación de `champion` como único punto de confirmación y reejecución segura; tabla de referencia con el esquema de la inferencia; equidad en prueba; linaje (versión del conjunto de entrenamiento y horizonte de etiquetas); modelo y volúmenes como recursos del *bundle*; *job* de reentrenamiento programado.
-* **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, entrega de datos del ciclo con el *job* del generador (parámetro `hours`), configuración del monitor, *query* de alerta (`drift_type`, `granularity`, `slice_key IS NULL`, versión del `champion`), *delayed feedback*, cadencias, *polling* con *timeout*.
+* **F6:** `LEFT ANTI JOIN` idempotente, `MERGE`, propagación por `label_available_at`, entrega de datos del ciclo con el *job* del generador (parámetro `hours`), configuración del monitor, *query* de alerta (`drift_type`, `granularity`, `slice_key IS NULL`, versión del `champion`), *delayed feedback*, cadencias, *polling* con *timeout*; servicio en tiempo real: paridad de decisiones con el modelo de Spark antes de publicar, versión que sirve el *endpoint*, reejecución sin efectos y borrado del *endpoint*.
 * **Utilidades (fases 4-6):** responsabilidad única por utils; operaciones Spark en ámbito global; configuración vs lógica; *docstrings* según «*Docstrings*» de `code/docs/coding-standards.md`; importabilidad sin Spark; dependencias circulares; constantes de visualización centralizadas.
 
 ## Criterio adicional: adecuación a la plataforma
@@ -69,6 +69,6 @@ Resumen ejecutivo final: errores críticos, problemas de arquitectura, inconsist
 
 * Cita inconsistencias con ambos ficheros y líneas.
 * Sé específico: nunca «mejorar los comentarios».
-* Reconoce las decisiones deliberadas (*training-serving split*, `asm_handle_invalid="error"`, *batch* para *rolling windows*) pero verifica su implementación y documentación.
+* Reconoce las decisiones deliberadas (*training-serving split*, `handleInvalid="error"` en el `VectorAssembler`, *batch* para *rolling windows*) pero verifica su implementación y documentación.
 * Antipatrones PySpark: `.count()` en camino crítico, `.toPandas()` sin límite, `collect()` grande, `repartition()` sin justificación.
 * Valor fijado en el código y repetido en varios ficheros = problema DRY.

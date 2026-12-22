@@ -1,6 +1,6 @@
 # Proyecto: detección de fraude en tarjetas sobre Databricks
 
-Proyecto de referencia de un sistema de ML en producción: *pipeline* *medallion*, *feature store*, experimentación y registro con MLflow, *champion-challenger*, inferencia por lotes y monitorización. Estas instrucciones las sigue Claude Code al trabajar en el proyecto y sirven también como guía de buenas prácticas para cualquier persona que lo mantenga.
+Proyecto de referencia de un sistema de ML en producción: *pipeline* *medallion*, *feature store*, experimentación y registro con MLflow, *champion-challenger*, inferencia por lotes, monitorización y servicio en tiempo real. Estas instrucciones las sigue Claude Code al trabajar en el proyecto y sirven también como guía de buenas prácticas para cualquier persona que lo mantenga.
 
 Completan las reglas generales del `CLAUDE.md` de la raíz del repositorio (principio rector, idioma, redacción, formato, Git y seguridad), que también se aplican aquí.
 

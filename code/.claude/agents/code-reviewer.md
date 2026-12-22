@@ -19,7 +19,7 @@ Antes de empezar lee:
 3. **Pasada abierta:** ignora la lista y busca lo que rechazarías en un PR real.
 4. Comentarios: por fichero, lista los **redundantes**, los que **faltan** (decisión no obvia sin justificar), los **desactualizados** y los *docstrings* que no siguen «*Docstrings*» de `code/docs/coding-standards.md`, con la línea exacta y el texto de sustitución propuesto. Nunca escribas «mejorar los comentarios».
 5. Detecta inconsistencias entre ficheros citando ambos y las líneas.
-6. Marca como decisiones deliberadas las ya documentadas (*training-serving split*, `asm_handle_invalid="error"`, *batch* para *rolling windows*), pero verifica su implementación.
+6. Marca como decisiones deliberadas las ya documentadas (*training-serving split*, `handleInvalid="error"` en el `VectorAssembler`, *batch* para *rolling windows*), pero verifica su implementación.
 7. **Plataforma:** contrasta cada decisión con la documentación oficial de Databricks: APIs vigentes, características disponibles en nuestra edición, límites y buenas prácticas recomendadas. Cita la entrada de la referencia.
 8. Propón como regla nueva cualquier hallazgo de la pasada abierta que se repita.
 
