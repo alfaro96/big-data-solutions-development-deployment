@@ -562,9 +562,9 @@ Consultado el 2026-12-15. El responsable del proyecto ha comprobado en el *works
 
 **Decisión (responsable del proyecto, 2026-12-15):** inferencia por lotes con el `PipelineModel` de Spark ML y en tiempo real con un pyfunc que reproduce sus etapas con NumPy y pandas a partir de los parámetros ajustados (`surrogateDF`, `labelsArray`, `selectedFeatures`, `mean` y `std`, `coefficients`, `intercept` y `threshold`), servido en un *endpoint* CPU Small con escalado a cero. Es un patrón propio, no una función de la plataforma, y su riesgo es la desalineación entre entrenamiento y servicio, que se controla así:
 
-* Las características derivadas se definen una sola vez y de esa definición salen el SQL de Spark y la versión pandas.
+* Las características derivadas se escriben dos veces, en SQL (`code/src/fraud_model/preprocessing.py`) y en pandas (`code/src/fraud_model/realtime_scoring.py`): son cinco fórmulas, y generar las dos versiones de una sola definición exigiría un traductor más complejo que ellas. La comprobación de paridad detecta si dejan de coincidir (responsable del proyecto, 2026-12-22).
 * El pyfunc reproduce la semántica exacta de Spark: con `keep`, lo desconocido va al índice `numLabels`, que `dropLast` elimina; los nulos categóricos pasan a `"missing"` antes de indexar; un nulo en el `VectorAssembler` es un error; `withMean` y `withStd` del `StandardScaler`; la decisión es `p > threshold`.
-* Antes de registrar el pyfunc se comprueba la paridad con el modelo Spark en validación y en casos límite sintéticos (categorías no vistas, nulos, valores extremos): mismas decisiones y |Δp| < 1e-9. Sin paridad no se registra.
+* Antes de registrar el pyfunc se comprueba la paridad con el modelo Spark en una muestra de `gold_fraud_predictions_reference`, que existe para cada `champion` (la versión del conjunto de entrenamiento puede dejar de estar disponible a los 7 días; responsable del proyecto, 2026-12-22), y en casos límite sintéticos (categorías no vistas, nulos, valores extremos): mismas decisiones y |Δp| < 1e-9. Sin paridad no se registra.
 * El pyfunc se registra con firma, ejemplo de entrada y el `run_id` del modelo Spark del que procede.
 
 #### Versión servida y alias

@@ -1,5 +1,6 @@
-# Model retraining: rebuilds the training set, searches the hyperparameters and
-# evaluates and promotes the candidate, one notebook after the other.
+# Model retraining: rebuilds the training set, searches the hyperparameters, evaluates
+# and promotes the candidate and serves the champion in real time, one notebook after
+# the other.
 #
 # Retraining is running the chain again once the label horizon has moved forward:
 # the training set then holds newer labelled transactions, the search registers a new
@@ -47,6 +48,9 @@ resources:
         - name: model_name
           default: "${var.catalog}.${var.schema}.\
             ${resources.registered_models.fraud_classifier.name}"
+        - name: realtime_model_name
+          default: "${var.catalog}.${var.schema}.\
+            ${resources.registered_models.fraud_classifier_realtime.name}"
       # The tasks set no environment_key: each notebook runs in its own serverless
       # environment (version 6) and installs its pinned dependencies with %pip, as it
       # does when it runs by hand.
@@ -65,3 +69,10 @@ resources:
             - task_key: hyperparameter_search
           notebook_task:
             notebook_path: ../notebooks/06_Model_Promotion.ipynb
+        # Last, so that a failure here leaves the new champion in batch inference and
+        # the endpoint with the version it already served.
+        - task_key: realtime_serving
+          depends_on:
+            - task_key: model_promotion
+          notebook_task:
+            notebook_path: ../notebooks/09_Realtime_Serving.ipynb

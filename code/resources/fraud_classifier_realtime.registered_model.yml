@@ -1,0 +1,23 @@
+# Real-time version of the fraud classifier registered in Unity Catalog. The bundle
+# declares the model, its comment and its protection; the serving notebook writes the
+# versions and the alias. The bundle includes this file from databricks.yml.
+
+resources:
+  registered_models:
+    # Key of the resource inside the bundle. The serving notebook receives the full
+    # name of the model as its realtime_model_name parameter.
+    fraud_classifier_realtime:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      # Development mode prefixes the name with "dev_<user>_". The serving endpoint is
+      # named after the model, so each developer has their own.
+      name: fraud_classifier_realtime
+      comment: >-
+        Python version of `fraud_classifier` for its serving endpoint, which cannot run
+        Spark ML. Each version is exported from a champion, recorded in its
+        `source_version` tag, and gives the same predictions. `@champion` is the
+        version that the endpoint must serve.
+      # As in fraud_classifier, the notebook moves the alias and not the bundle, and
+      # deleting the model with all its versions fails.
+      lifecycle:
+        prevent_destroy: true

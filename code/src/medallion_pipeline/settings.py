@@ -162,3 +162,25 @@ MIN_RETRAINING_INTERVAL_MONTHS = 1
 # is checked meanwhile.
 PROFILE_REFRESH_TIMEOUT = timedelta(minutes=30)
 PROFILE_REFRESH_POLL_INTERVAL = timedelta(seconds=30)
+
+
+###############################################################################
+# Real-time serving
+###############################################################################
+
+# Largest difference between the probabilities of the Spark model and of its
+# real-time version. It only leaves room for the rounding of the floating-point
+# operations, which the two do in a different order.
+REALTIME_PARITY_TOLERANCE = 1e-9
+
+# Transactions that both models score to compare them, and how many of those are
+# also turned into edge cases. They are collected in the memory of the notebook.
+PARITY_TRANSACTIONS = 50_000
+EDGE_CASE_TRANSACTIONS = 1_000
+
+# Longest wait for the endpoint to finish a change, how often its state is checked
+# while another change is in progress, and longest wait for one answer, which has
+# to include the start of an endpoint scaled to zero.
+ENDPOINT_UPDATE_TIMEOUT = timedelta(minutes=45)
+ENDPOINT_POLL_INTERVAL = timedelta(seconds=30)
+ENDPOINT_QUERY_TIMEOUT = timedelta(minutes=5)

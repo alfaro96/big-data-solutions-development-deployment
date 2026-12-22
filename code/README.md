@@ -13,7 +13,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 * **Fase 1: Alcance y viabilidad:** Definición del caso de uso, cálculo del retorno de inversión y justificación de la arquitectura.
 * **Fase 2: Preparación y gestión de datos:** Ingesta, limpieza, enriquecimiento y creación del *feature store* utilizando programación declarativa con Lakeflow Spark Declarative Pipelines y la arquitectura *medallion*. [Ver detalles del *pipeline* aquí](./src/medallion_pipeline/README.md).
 * **Fase 3: Modelado y experimentación:** Entrenamiento de modelos de aprendizaje automático con Spark MLlib, seguimiento de métricas y gestión del ciclo de vida del modelo mediante MLflow.
-* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo con el patrón *champion-challenger*, inferencia por lotes sobre las transacciones válidas de `gold_transaction_spine_inference`, a cuyas predicciones se añaden las etiquetas cuando llegan, y monitorización de la degradación (*data drift* y *concept drift*) mediante el *data profiling* de Databricks.
+* **Fase 4: Despliegue y monitorización:** Puesta en producción del modelo con el patrón *champion-challenger*, inferencia por lotes sobre las transacciones válidas de `gold_transaction_spine_inference`, a cuyas predicciones se añaden las etiquetas cuando llegan, inferencia en tiempo real con un *endpoint* de Model Serving y monitorización de la degradación (*data drift* y *concept drift*) mediante el *data profiling* de Databricks.
 
 ---
 
@@ -22,10 +22,10 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ```text
 ├── .vscode/  # Configuraciones del entorno visual
 ├── notebooks/  # *Notebooks* interactivos para análisis, modelado y despliegue
-├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelo registrado y alerta
+├── resources/  # Recursos del *bundle*: *pipeline*, *jobs*, volúmenes, modelos registrados y alerta
 ├── src/  # Código fuente principal del proyecto
 │   ├── data_generator/  # Generador de datos que simula el sistema de origen
-│   ├── fraud_model/  # Partición, preprocesado, evaluación y promoción del modelo, y columnas monitorizadas
+│   ├── fraud_model/  # Partición, preprocesado, evaluación, promoción y versión en tiempo real del modelo, y columnas monitorizadas
 │   └── medallion_pipeline/  # Pipeline de carga, extracción y transformación
 ├── tests/  # Tests del código que no necesita Spark
 ├── docs/  # Reglas del código, contrato de datos y referencia de Databricks
@@ -54,7 +54,7 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 ### 3. Preparar Unity Catalog y desplegar el *bundle*
 
 1. Ve a `Catalog` en la barra lateral, selecciona el catálogo `workspace` y crea el esquema del *target* que vayas a desplegar: `credit_card_fraud` para `dev` y `prod` para `prod`. El *bundle* no declara el esquema, así que debe existir antes del despliegue.
-2. Despliega el *bundle* (`code/databricks.yml`) desde el panel **Deployments** de la carpeta Git o, con la CLI de Databricks autenticada, desde `code/` con `databricks bundle deploy`. Además del *pipeline* y los *jobs*, el despliegue crea los volúmenes `landing_zone` y `ml_artifacts` y el modelo registrado `fraud_classifier`, que en el *target* `dev` se llama `dev_<usuario>_fraud_classifier`.
+2. Despliega el *bundle* (`code/databricks.yml`) desde el panel **Deployments** de la carpeta Git o, con la CLI de Databricks autenticada, desde `code/` con `databricks bundle deploy`. Además del *pipeline* y los *jobs*, el despliegue crea los volúmenes `landing_zone` y `ml_artifacts` y los modelos registrados `fraud_classifier` y `fraud_classifier_realtime`, que en el *target* `dev` llevan el prefijo `dev_<usuario>_`.
 3. Si los volúmenes ya existían en el esquema porque se crearon a mano, vincúlalos con la CLI antes del primer despliegue, para que el *bundle* los gestione sin intentar crearlos de nuevo:
 
    ```bash
@@ -64,11 +64,11 @@ El desarrollo de esta solución se divide en las cuatro etapas clave de un proye
 
 4. Escribe los datos en el volumen `landing_zone` con el generador de datos (`code/src/data_generator/README.md`), que simula el sistema de origen y cumple `code/docs/data-contract.md`.
 
-Los volúmenes y el modelo están protegidos con `lifecycle.prevent_destroy`: `databricks bundle destroy` falla en lugar de borrar los datos de origen, los artefactos de los experimentos o las versiones del modelo.
+Los volúmenes y los modelos están protegidos con `lifecycle.prevent_destroy`: `databricks bundle destroy` falla en lugar de borrar los datos de origen, los artefactos de los experimentos o las versiones de los modelos.
 
 ### 4. Entrenar y promover el modelo
 
-El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena la generación del conjunto de entrenamiento, la búsqueda de hiperparámetros y la evaluación y promoción del candidato, y les pasa el catálogo, el esquema y el nombre del modelo de cada *target*. En `prod` se ejecuta cada trimestre y, además, cuando el ciclo diario detecta que el `champion` se ha degradado; en `dev` su programación queda en pausa y se lanza a mano, después de que el *pipeline* haya actualizado las tablas de oro:
+El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena la generación del conjunto de entrenamiento, la búsqueda de hiperparámetros, la evaluación y promoción del candidato y el servicio del `champion` en tiempo real, y les pasa el catálogo, el esquema y los nombres de los modelos de cada *target*. En `prod` se ejecuta cada trimestre y, además, cuando el ciclo diario detecta que el `champion` se ha degradado; en `dev` su programación queda en pausa y se lanza a mano, después de que el *pipeline* haya actualizado las tablas de oro:
 
 ```bash
 databricks bundle run model_retraining
@@ -89,6 +89,12 @@ El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo qu
 ```bash
 databricks bundle run scoring_cycle --params hours=720
 ```
+
+### 8. Consultar el modelo en tiempo real
+
+`code/notebooks/09_Realtime_Serving.ipynb`, la última tarea del *job* `model_retraining`, exporta el `champion` a un modelo de Python equivalente, comprueba que los dos predicen lo mismo y lo despliega en un *endpoint* con el nombre del modelo (`dev_<usuario>_fraud_classifier_realtime` en `dev`). También se ejecuta a mano, con los parámetros `catalog`, `schema`, `model_name` y `realtime_model_name`.
+
+El *endpoint* no pertenece al *bundle*, así que `databricks bundle destroy` no lo borra: para borrarlo, ejecuta el *notebook* con el parámetro `endpoint_action` en `delete`. El siguiente reentrenamiento lo vuelve a crear.
 
 ## Comprobaciones antes de cada *commit*
 

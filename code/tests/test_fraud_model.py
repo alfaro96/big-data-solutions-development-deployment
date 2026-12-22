@@ -52,6 +52,18 @@ from promotion import (
     decide_promotion,
     has_enough_frauds,
 )
+from realtime_endpoint import build_request, serves_version
+from realtime_export import (
+    ParityReport,
+    compare_predictions,
+    split_weights,
+    unscale_coefficients,
+)
+from realtime_scoring import (
+    RealtimeParams,
+    add_engineered_features,
+    score_transactions,
+)
 from registry import DFS_TMP_VARIABLE, read_tag, temporary_dfs_folder
 from schemas import TRANSACTION_SCHEMA
 from settings import (
@@ -60,6 +72,7 @@ from settings import (
     MIN_MONITORING_FRAUDS,
     MIN_RETRAINING_INTERVAL_MONTHS,
     MIN_TEST_AUC_PR,
+    REALTIME_PARITY_TOLERANCE,
 )
 from splits import class_weights, split_boundaries
 from training import ClassifierParams, parse_logged_params
@@ -488,3 +501,240 @@ def test_a_degraded_champion_retrains_once_the_interval_has_passed(
     decision = decide_retraining(True, horizon, newest)
 
     assert decision.should_retrain == should_retrain
+
+
+REALTIME_PARAMS = RealtimeParams(
+    intercept=-1.0,
+    threshold=0.5,
+    missing_category="missing",
+    imputed_values={"amount_vs_avg_30d": 2.0},
+    numeric_weights={"amount_log": 0.5, "amount_vs_avg_30d": 0.25},
+    category_weights={
+        "payment_method": {"online": 1.0, "missing": -1.0},
+        "transaction_hour": {"3": 0.5},
+    },
+    unseen_category_weights={"payment_method": 0.0, "transaction_hour": 0.0},
+)
+
+
+def build_transactions(**columns):
+    transactions = pd.DataFrame(
+        {
+            "transaction_at": pd.to_datetime(["2027-01-01T03:59:00"]),
+            "amount": [100.0],
+            "avg_amount_30d": [50.0],
+            "cross_border": ["true"],
+            "payment_method": ["online"],
+            "is_tor_or_vpn": ["false"],
+            "three_ds_result": ["success"],
+        }
+    )
+    return transactions.assign(**columns)
+
+
+def sigmoid(margin):
+    return 1 / (1 + np.exp(-margin))
+
+
+def test_realtime_model_adds_the_same_engineered_features_as_the_pipeline():
+    transactions = build_transactions()
+
+    added = add_engineered_features(transactions).columns.difference(
+        transactions.columns
+    )
+
+    assert set(added) == set(ENGINEERED_FEATURES)
+
+
+@pytest.mark.parametrize(
+    ("cross_border", "payment_method", "expected"),
+    [
+        ("true", "online", "true"),
+        ("true", "pos", "false"),
+        ("false", None, "false"),
+        (None, "pos", "false"),
+        (None, "online", None),
+        ("true", None, None),
+    ],
+)
+def test_engineered_conjunction_follows_sql_nulls(
+    cross_border, payment_method, expected
+):
+    transactions = build_transactions(
+        cross_border=[cross_border], payment_method=[payment_method]
+    )
+
+    value = add_engineered_features(transactions)["is_cross_border_online"].iloc[0]
+
+    assert value == expected or (expected is None and pd.isna(value))
+
+
+@pytest.mark.parametrize(
+    ("is_tor_or_vpn", "three_ds_result", "expected"),
+    [
+        ("false", "failed", "true"),
+        ("true", None, "true"),
+        (None, "failed", "true"),
+        ("false", "success", "false"),
+        ("false", None, None),
+        (None, "success", None),
+    ],
+)
+def test_engineered_disjunction_follows_sql_nulls(
+    is_tor_or_vpn, three_ds_result, expected
+):
+    transactions = build_transactions(
+        is_tor_or_vpn=[is_tor_or_vpn], three_ds_result=[three_ds_result]
+    )
+
+    value = add_engineered_features(transactions)["is_tor_vpn_or_3ds_failed"].iloc[0]
+
+    assert value == expected or (expected is None and pd.isna(value))
+
+
+@pytest.mark.parametrize(
+    ("columns", "margin"),
+    [
+        ({}, -1 + 0.5 * np.log(101) + 0.25 * 2 + 1 + 0.5),
+        ({"avg_amount_30d": [np.nan]}, -1 + 0.5 * np.log(101) + 0.25 * 2 + 1 + 0.5),
+        ({"payment_method": [None]}, -1 + 0.5 * np.log(101) + 0.25 * 2 - 1 + 0.5),
+        ({"payment_method": ["crypto"]}, -1 + 0.5 * np.log(101) + 0.25 * 2 + 0.5),
+    ],
+    ids=["ordinary", "imputed", "missing_category", "unseen_category"],
+)
+def test_realtime_score_of_each_kind_of_value(columns, margin):
+    scores = score_transactions(build_transactions(**columns), REALTIME_PARAMS)
+
+    assert scores["fraud_probability"].iloc[0] == pytest.approx(sigmoid(margin))
+    assert scores["prediction"].iloc[0] == (sigmoid(margin) > 0.5)
+
+
+def test_a_missing_date_does_not_change_the_hour_of_the_others():
+    transactions = pd.concat(
+        [build_transactions(), build_transactions(transaction_at=[pd.NaT])],
+        ignore_index=True,
+    )
+
+    hours = add_engineered_features(transactions)["transaction_hour"]
+
+    assert hours.iloc[0] == "3"
+    assert pd.isna(hours.iloc[1])
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        {"amount": [np.nan]},
+        {"cross_border": ["yes"]},
+        {"payment_method": [True]},
+    ],
+    ids=["null_amount", "invalid_boolean", "category_that_is_not_text"],
+)
+def test_realtime_model_rejects_invalid_values(columns):
+    with pytest.raises(ValueError, match=next(iter(columns))):
+        score_transactions(build_transactions(**columns), REALTIME_PARAMS)
+
+
+def test_unscaled_weights_give_the_margin_of_the_scaled_features():
+    coefficients = np.array([2.0, -1.0, 3.0])
+    means = np.array([1.0, 5.0, 4.0])
+    deviations = np.array([0.5, 2.0, 0.0])
+    values = np.array([3.0, 1.0, 4.0])
+    scaled = np.array([(3.0 - 1.0) / 0.5, (1.0 - 5.0) / 2.0, 0.0])
+
+    weights, intercept_shift = unscale_coefficients(coefficients, means, deviations)
+
+    assert values @ weights + intercept_shift == pytest.approx(scaled @ coefficients)
+
+
+@pytest.mark.parametrize(
+    ("size", "expected_labels", "expected_unseen"),
+    [
+        (1, {"a": 2.0, "b": 0.0}, 0.0),
+        (2, {"a": 2.0, "b": 3.0}, 0.0),
+        (3, {"a": 2.0, "b": 3.0}, 4.0),
+        (4, {"a": 2.0, "b": 3.0}, 4.0),
+    ],
+)
+def test_weights_are_split_whatever_one_hot_columns_are_dropped(
+    size, expected_labels, expected_unseen
+):
+    weights = np.array([1.0, *[2.0, 3.0, 4.0, 5.0][:size], 9.0])
+
+    numeric, categories, unseen = split_weights(
+        weights, ["amount", "card", "age"], {"card": ["a", "b"]}, {"card": size}
+    )
+
+    assert numeric == {"amount": 1.0, "age": 9.0}
+    assert categories == {"card": expected_labels}
+    assert unseen == {"card": expected_unseen}
+
+
+def test_weights_that_do_not_fill_the_vector_are_an_error():
+    with pytest.raises(ValueError, match="3"):
+        split_weights(np.zeros(3), ["amount"], {}, {})
+
+
+@pytest.mark.parametrize(
+    ("probability", "prediction", "has_parity"),
+    [
+        (0.6 + REALTIME_PARITY_TOLERANCE / 10, True, True),
+        (0.6 + REALTIME_PARITY_TOLERANCE * 10, True, False),
+        (0.6, False, False),
+        (np.nan, True, False),
+    ],
+    ids=["rounding", "other_probability", "other_decision", "null_probability"],
+)
+def test_parity_needs_the_same_decisions_and_probabilities(
+    probability, prediction, has_parity
+):
+    expected = pd.DataFrame(
+        {"fraud_probability": [0.1, 0.6], "prediction": [False, True]}
+    )
+    actual = pd.DataFrame(
+        {"fraud_probability": [0.1, probability], "prediction": [False, prediction]}
+    )
+
+    report = compare_predictions(expected, actual)
+
+    assert isinstance(report, ParityReport)
+    assert report.has_parity == has_parity
+
+
+def build_endpoint(ready="READY", entities=(("model", "2"),)):
+    return SimpleNamespace(
+        state=SimpleNamespace(ready=SimpleNamespace(value=ready)),
+        config=SimpleNamespace(
+            served_entities=[
+                SimpleNamespace(entity_name=name, entity_version=version)
+                for name, version in entities
+            ]
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "expected"),
+    [
+        (build_endpoint(), True),
+        (build_endpoint(ready="NOT_READY"), False),
+        (build_endpoint(entities=[("model", "1")]), False),
+        (build_endpoint(entities=[("model", "2"), ("model", "1")]), False),
+        (SimpleNamespace(state=None, config=None), False),
+    ],
+    ids=["served", "not_ready", "other_version", "shared_traffic", "no_config"],
+)
+def test_endpoint_serves_only_the_expected_version(endpoint, expected):
+    assert serves_version(endpoint, "model", "2") == expected
+
+
+def test_request_has_iso_dates_and_nulls():
+    request = build_request(
+        build_transactions(avg_amount_30d=[np.nan], payment_method=[None])
+    )
+
+    row = dict(zip(request["columns"], request["data"][0], strict=True))
+    assert row["transaction_at"] == "2027-01-01T03:59:00.000"
+    assert row["avg_amount_30d"] is None
+    assert row["payment_method"] is None
+    assert row["cross_border"] == "true"
