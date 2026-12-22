@@ -28,7 +28,7 @@ Todo el calendario se deriva de `INITIAL_LOAD_AT` (`source_system.py`), el momen
 
 Si la *landing zone* está vacía, la primera ejecución escribe la carga inicial; después, cada ejecución añade `--hours` entregas horarias. Pasado el 30 de septiembre ya no hay transacciones nuevas, y las entregas terminan cuando llegan las últimas etiquetas, unos dos meses después.
 
-Cada fichero se escribe primero en `_staging/`, dentro de la *landing zone* pero fuera de las carpetas que lee el *pipeline*, y se mueve a su sitio cuando está completo. Si una ejecución falla, `_staging/` puede quedar con ficheros a medias, que la siguiente ejecución sobrescribe.
+Cada ejecución escribe sus ficheros en una carpeta propia dentro de `_staging/`, en la *landing zone* pero fuera de las carpetas que lee el *pipeline*, los mueve a su sitio cuando están completos y borra la carpeta al terminar, también si falla. Las etiquetas de cada entrega se publican las últimas, así que una entrega solo cuenta como hecha cuando están sus tres ficheros: si una ejecución se interrumpe, la siguiente completa la entrega que quedó a medias sin tocar lo ya publicado.
 
 ## Estructura
 

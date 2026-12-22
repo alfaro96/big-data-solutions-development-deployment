@@ -1,6 +1,7 @@
 """Tests of the data generator against the landing zone data contract."""
 
 import json
+import os
 import re
 from datetime import datetime, timedelta
 
@@ -141,6 +142,38 @@ def test_deliveries_do_not_depend_on_how_the_runs_are_split(tmp_path):
         }
 
     assert files(in_one_run) == files(in_three_runs)
+
+
+@pytest.mark.parametrize("files_moved", [1, 2, 4])
+def test_an_interrupted_run_is_completed_by_the_next_one(
+    tmp_path, monkeypatch, files_moved
+):
+    # The first file of a run is of customers, so each case stops the publication
+    # at a different point: within the initial load or within a later delivery.
+    expected, interrupted = tmp_path / "expected", tmp_path / "interrupted"
+    deliver(expected, 2, SIMULATION, FAITHFUL)
+    replace = os.replace
+    moves = iter(range(files_moved))
+
+    def replace_until_interrupted(source, target):
+        if next(moves, None) is None:
+            raise OSError("volume not available")
+        replace(source, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr("generate_data.os.replace", replace_until_interrupted)
+        with pytest.raises(OSError, match="volume not available"):
+            deliver(interrupted, 2, SIMULATION, FAITHFUL)
+    published = {path: path.stat().st_mtime_ns for path in interrupted.rglob("*.jsonl")}
+    assert len(published) == files_moved
+
+    deliver(interrupted, 2, SIMULATION, FAITHFUL)
+
+    assert all(path.stat().st_mtime_ns == at for path, at in published.items())
+    assert not list((interrupted / "_staging").iterdir())
+    for path in expected.rglob("*.jsonl"):
+        completed = interrupted / path.relative_to(expected)
+        assert completed.read_text() == path.read_text()
 
 
 def test_contract_delays_match_the_pipeline():
