@@ -68,7 +68,7 @@ Los volúmenes y el modelo están protegidos con `lifecycle.prevent_destroy`: `d
 
 ### 4. Entrenar y promover el modelo
 
-El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena la generación del conjunto de entrenamiento, la búsqueda de hiperparámetros y la evaluación y promoción del candidato, y les pasa el catálogo, el esquema y el nombre del modelo de cada *target*. En `prod` se ejecuta cada trimestre; en `dev` su programación queda en pausa y se lanza a mano, después de que el *pipeline* haya actualizado las tablas de oro:
+El *job* `model_retraining` (`code/resources/model_retraining.job.yml`) encadena la generación del conjunto de entrenamiento, la búsqueda de hiperparámetros y la evaluación y promoción del candidato, y les pasa el catálogo, el esquema y el nombre del modelo de cada *target*. En `prod` se ejecuta cada trimestre y, además, cuando el ciclo diario detecta que el `champion` se ha degradado; en `dev` su programación queda en pausa y se lanza a mano, después de que el *pipeline* haya actualizado las tablas de oro:
 
 ```bash
 databricks bundle run model_retraining
@@ -80,11 +80,11 @@ databricks bundle run model_retraining
 
 ### 6. Monitorizar el modelo
 
-`code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva y decide si se ha degradado. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes. El perfil crea su propio *dashboard* de deriva y calidad en la carpeta `data_profiling/` del usuario.
+`code/notebooks/08_Model_Monitoring.ipynb`, con los mismos parámetros, mide la calidad del `champion` con las transacciones cuya etiqueta ya es definitiva, decide si se ha degradado y, en ese caso, si hay un mes nuevo de etiquetas definitivas desde la última versión entrenada para reentrenarlo. También crea o actualiza el perfil de inferencia de `gold_fraud_predictions_inference`, con `gold_fraud_predictions_reference` como referencia, y lo refresca. Se ejecuta después de cada inferencia por lotes. El perfil crea su propio *dashboard* de deriva y calidad en la carpeta `data_profiling/` del usuario.
 
 ### 7. Ejecutar el ciclo diario
 
-El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo que ocurre cada día en producción: lanza el *job* `data_generator` para entregar las horas nuevas (`hours`, variable del *bundle*, 24 por defecto), actualiza el *pipeline*, ejecuta la inferencia por lotes y la monitorización y evalúa la alerta `score_drift` (`code/resources/score_drift.alert.yml`), que avisa por correo si la distribución de la probabilidad de fraude se aleja de la de referencia (PSI mayor que 0,25). En `prod` se ejecuta cada día; en `dev` su programación queda en pausa y se lanza a mano, por ejemplo con más horas para avanzar el tiempo simulado un mes:
+El *job* `scoring_cycle` (`code/resources/scoring_cycle.job.yml`) encadena lo que ocurre cada día en producción: lanza el *job* `data_generator` para entregar las horas nuevas (`hours`, variable del *bundle*, 24 por defecto), actualiza el *pipeline*, ejecuta la inferencia por lotes y la monitorización y evalúa la alerta `score_drift` (`code/resources/score_drift.alert.yml`), que avisa por correo si la distribución de la probabilidad de fraude se aleja de la de referencia (PSI mayor que 0,25). Si la monitorización decide reentrenar, lanza el *job* `model_retraining` y espera a que termine. En `prod` se ejecuta cada día; en `dev` su programación queda en pausa y se lanza a mano, por ejemplo con más horas para avanzar el tiempo simulado un mes:
 
 ```bash
 databricks bundle run scoring_cycle --params hours=720

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
+from dateutil.relativedelta import relativedelta
 
 from columns import FAIRNESS_ATTRIBUTES
 from evaluation import (
@@ -30,6 +31,7 @@ from figures import build_diagnostic_figures
 from monitoring import (
     MONITORED_COLUMNS,
     decide_degradation,
+    decide_retraining,
     monitoring_window,
     wait_until,
 )
@@ -56,6 +58,7 @@ from settings import (
     MIN_AUC_PR_IMPROVEMENT,
     MIN_COMPARISON_FRAUDS,
     MIN_MONITORING_FRAUDS,
+    MIN_RETRAINING_INTERVAL_MONTHS,
     MIN_TEST_AUC_PR,
 )
 from splits import class_weights, split_boundaries
@@ -459,3 +462,29 @@ def test_champion_degrades_below_the_minimum_auc_pr(gap, is_degraded):
 def test_enough_frauds_without_auc_pr_fail():
     with pytest.raises(ValueError, match="no AUC-PR"):
         decide_degradation(MIN_MONITORING_FRAUDS, None)
+
+
+def test_a_healthy_champion_never_triggers_a_retraining():
+    horizon = datetime(2027, 6, 1)
+
+    decision = decide_retraining(False, horizon, horizon - timedelta(days=365))
+
+    assert not decision.should_retrain
+
+
+@pytest.mark.parametrize(
+    ("days", "should_retrain"), [(-1, False), (0, True), (1, True)]
+)
+def test_a_degraded_champion_retrains_once_the_interval_has_passed(
+    days, should_retrain
+):
+    newest = datetime(2027, 1, 15)
+    horizon = (
+        newest
+        + relativedelta(months=MIN_RETRAINING_INTERVAL_MONTHS)
+        + timedelta(days=days)
+    )
+
+    decision = decide_retraining(True, horizon, newest)
+
+    assert decision.should_retrain == should_retrain

@@ -22,7 +22,12 @@ from columns import (
 )
 from evaluation import compute_metrics
 from preprocessing import INPUT_COLUMNS
-from settings import MIN_MONITORING_FRAUDS, MIN_TEST_AUC_PR, MONITORING_WINDOW_MONTHS
+from settings import (
+    MIN_MONITORING_FRAUDS,
+    MIN_RETRAINING_INTERVAL_MONTHS,
+    MIN_TEST_AUC_PR,
+    MONITORING_WINDOW_MONTHS,
+)
 from splits import split_boundaries
 
 
@@ -74,6 +79,14 @@ class DegradationDecision:
     """Whether the champion has degraded and should be retrained, and why."""
 
     is_degraded: bool
+    reason: str
+
+
+@dataclass(frozen=True)
+class RetrainingDecision:
+    """Whether monitoring triggers a retraining of the model, and why."""
+
+    should_retrain: bool
     reason: str
 
 
@@ -153,4 +166,35 @@ def decide_degradation(frauds: int, auc_pr: float | None) -> DegradationDecision
         )
     return DegradationDecision(
         False, f"AUC-PR {auc_pr:.4f} meets the minimum of every champion."
+    )
+
+
+def decide_retraining(
+    is_degraded: bool, label_horizon: datetime, newest_label_horizon: datetime
+) -> RetrainingDecision:
+    """Decides whether a degraded champion triggers a retraining.
+
+    `newest_label_horizon` is the label horizon of the newest registered version,
+    the last one trained. A retraining only helps with final labels that version
+    did not have, so it is triggered once `label_horizon` has moved
+    `MIN_RETRAINING_INTERVAL_MONTHS` past it. Otherwise a champion that stays
+    degraded, because no candidate beat it, would retrain on almost the same data
+    every cycle.
+    """
+    if not is_degraded:
+        return RetrainingDecision(False, "The champion has not degraded.")
+    next_retraining = newest_label_horizon + relativedelta(
+        months=MIN_RETRAINING_INTERVAL_MONTHS
+    )
+    if label_horizon < next_retraining:
+        return RetrainingDecision(
+            False,
+            f"The newest version was trained with labels up to "
+            f"{newest_label_horizon:%Y-%m-%d}; the next retraining waits for labels "
+            f"up to {next_retraining:%Y-%m-%d}.",
+        )
+    return RetrainingDecision(
+        True,
+        f"The champion has degraded and the labels have moved past "
+        f"{next_retraining:%Y-%m-%d}.",
     )

@@ -17,7 +17,7 @@ fraud_model/
 ├── promotion.py  # Regla que decide si el reentrenamiento del `candidate` pasa a `champion`
 ├── inference.py  # Transacciones que puntúa la inferencia por lotes y etiquetas que les añade después
 ├── registry.py  # Etiquetas obligatorias de una versión y carpeta temporal para guardar o cargar el modelo
-└── monitoring.py  # Columnas monitorizadas, ventana con etiquetas definitivas y regla de degradación
+└── monitoring.py  # Columnas monitorizadas, ventana con etiquetas definitivas y reglas de degradación y de reentrenamiento
 ```
 
 ## Partición temporal
@@ -44,6 +44,8 @@ La inferencia por lotes solo puntúa las transacciones válidas posteriores al c
 ## Monitorización
 
 La calidad del `champion` en producción se mide con las transacciones cuya etiqueta ya es definitiva: el último mes (`MONITORING_WINDOW_MONTHS`) antes del corte por madurez de las etiquetas que han llegado (`monitoring_window`). Con las etiquetas que llegan antes, casi todas de fraude, las métricas saldrían sesgadas. `decide_degradation` aplica la misma regla que la promoción exige a todo `champion`: se ha degradado si su AUC-PR queda por debajo de `MIN_TEST_AUC_PR`, y solo se juzga con al menos `MIN_MONITORING_FRAUDS` fraudes confirmados.
+
+Un `champion` degradado solo lanza el reentrenamiento cuando el horizonte de las etiquetas ha avanzado `MIN_RETRAINING_INTERVAL_MONTHS` desde el de la versión más reciente (`decide_retraining`): así cada reentrenamiento aprende de etiquetas definitivas nuevas, y un `champion` que sigue degradado porque ningún candidato lo supera no reentrena en cada ciclo con casi los mismos datos.
 
 `wait_until` consulta una operación, como el refresco del perfil, hasta que termina o se agota su tiempo máximo.
 

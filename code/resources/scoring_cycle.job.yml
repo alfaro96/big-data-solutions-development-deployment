@@ -1,12 +1,13 @@
 # Scoring cycle: what happens in production every day. The source system delivers new
 # data, the pipeline brings it to the gold layer, the champion scores the new valid
 # transactions, monitoring judges it and refreshes its inference profile, and the
-# score drift alert reads the refreshed profile.
+# score drift alert reads the refreshed profile. When monitoring decides that the
+# champion must be retrained, the cycle runs the retraining job.
 #
-# The steps run one after the other in a single job, so the inference never reads the
-# spine while the pipeline writes it and the cycle uses one concurrent task at a time,
-# of the five that Free Edition allows. The bundle includes this file from
-# databricks.yml.
+# The steps up to monitoring run one after the other in a single job, so the inference
+# never reads the spine while the pipeline writes it. Only the alert and the retraining
+# overlap, which keeps the cycle well within the five concurrent tasks that Free
+# Edition allows. The bundle includes this file from databricks.yml.
 
 resources:
   jobs:
@@ -28,8 +29,9 @@ resources:
       performance_target: STANDARD
       # Jobs have no time limit by default; this bounds a run that hangs, so that it
       # does not hold the only concurrent run of the job. A cycle of one day takes
-      # about half an hour.
-      timeout_seconds: 7200
+      # about half an hour; one that retrains also waits for the retraining job,
+      # which may queue behind a run already in progress.
+      timeout_seconds: 14400
       email_notifications:
         on_failure:
           - ${workspace.current_user.userName}
@@ -85,3 +87,24 @@ resources:
             warehouse_id: ${var.warehouse_id}
             subscribers:
               - user_name: ${workspace.current_user.userName}
+        # Monitoring publishes its decision as a task value. The comparison is
+        # between strings, and a Python boolean arrives as "true" or "false".
+        - task_key: retraining_check
+          depends_on:
+            - task_key: model_monitoring
+          condition_task:
+            left: "{{tasks.model_monitoring.values.should_retrain}}"
+            op: EQUAL_TO
+            right: "true"
+        # Runs the retraining job with the parameters of this run and waits for it.
+        # Its promotion decides whether the new candidate replaces the champion.
+        - task_key: model_retraining
+          depends_on:
+            - task_key: retraining_check
+              outcome: "true"
+          run_job_task:
+            job_id: ${resources.jobs.model_retraining.id}
+            job_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              model_name: "{{job.parameters.model_name}}"

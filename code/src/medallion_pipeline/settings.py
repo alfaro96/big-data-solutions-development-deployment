@@ -153,6 +153,11 @@ MONITORING_WINDOW_MONTHS = 1
 # noise, so the champion is not judged on it.
 MIN_MONITORING_FRAUDS = 500
 
+# Months that the label horizon must have moved since the newest model version
+# was trained before a degraded champion triggers a retraining, so that every
+# retraining learns from new final labels.
+MIN_RETRAINING_INTERVAL_MONTHS = 1
+
 # Longest wait for a refresh of the monitoring profile, and how often its state
 # is checked meanwhile.
 PROFILE_REFRESH_TIMEOUT = timedelta(minutes=30)

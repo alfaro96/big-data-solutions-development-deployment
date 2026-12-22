@@ -15,12 +15,17 @@ resources:
       name: model_retraining
       # Databricks recommends starting with scheduled retraining. Quarterly, like the
       # test window, so that the champion was not trained on the newer test window of
-      # the next candidate. Development mode pauses the schedule.
+      # the next candidate. The scoring cycle also runs this job when the champion
+      # degrades. Development mode pauses the schedule.
       schedule:
         quartz_cron_expression: "0 0 3 1 1/3 ?"
         timezone_id: UTC
       # Two overlapping runs would register two candidates and race for the aliases.
       max_concurrent_runs: 1
+      # A run that starts while another is in progress, such as one triggered by the
+      # scoring cycle during the scheduled one, waits for it instead of being skipped.
+      queue:
+        enabled: true
       # Standard mode starts more slowly than performance optimized, the serverless
       # default, but uses fewer DBUs; a scheduled retraining does not need to start
       # fast.
