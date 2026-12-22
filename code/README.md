@@ -98,7 +98,7 @@ El *endpoint* no pertenece al *bundle*, así que `databricks bundle destroy` no 
 
 ## Comprobaciones antes de cada *commit*
 
-Con las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:
+Con Python 3.12 y las dependencias de desarrollo instaladas (grupo `dev` de `pyproject.toml`; por ejemplo, `pip install --group dev` con pip 25.1 o posterior), ejecuta desde `code/`:
 
 ```bash
 ruff format .

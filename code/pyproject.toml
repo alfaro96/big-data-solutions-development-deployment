@@ -4,19 +4,27 @@ version = "0.0.1"
 authors = [
     { name = "Juan Carlos Alfaro Jiménez", email = "JuanCarlos.Alfaro@uclm.es" },
 ]
-requires-python = ">=3.11,<3.13"
+# Python version of the serverless environment 6, which databricks-connect also needs.
+requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [dependency-groups]
 dev = [
-    "ruff",
-    "pytest",
-    "databricks-connect>=15.4,<15.5",
-    "ipykernel",
-    # Same version as the experimentation notebook installs on serverless.
+    # Same versions as the serverless environment 6, where the code runs, so that the
+    # tests and the editor use the same APIs.
+    "databricks-connect==19.1.*",
+    "databricks-sdk==0.122.0",
+    "matplotlib==3.10.6",
+    "numpy==2.3.4",
+    "pandas==2.3.3",
+    "python-dateutil==2.9.0.post0",
+    "scikit-learn==1.7.2",
+    # Same version as the experimentation and promotion notebooks install.
     "fairlearn==0.15.0",
-    # Serverless includes it; the tests of the diagnostic figures need it locally.
-    "matplotlib",
+    # Development tools.
+    "ipykernel==7.4.0",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
 ]
 
 [tool.ruff]

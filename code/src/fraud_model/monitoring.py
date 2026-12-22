@@ -4,7 +4,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TypeVar
 
 from dateutil.relativedelta import relativedelta
 from pyspark.ml.functions import vector_to_array
@@ -30,8 +29,6 @@ from settings import (
 )
 from splits import split_boundaries
 
-
-T = TypeVar("T")
 
 IDENTIFIER_COLUMNS = ["transaction_id", "customer_id"]
 MODEL_VERSION_COLUMN = "model_version"
@@ -90,7 +87,7 @@ class RetrainingDecision:
     reason: str
 
 
-def wait_until(
+def wait_until[T](
     poll: Callable[[], T],
     is_done: Callable[[T], bool],
     timeout: timedelta,
