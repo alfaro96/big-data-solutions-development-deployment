@@ -7,7 +7,7 @@ Funciones del modelo que comparten los *notebooks* de generación del conjunto d
 ```text
 fraud_model/
 ├── columns.py  # Nombres de las columnas que el modelo y su evaluación leen y escriben
-├── feature_lookups.py  # Cruce *point-in-time* de las tablas de características con una *spine*
+├── feature_lookups.py  # Cruce point-in-time de las tablas de características con una spine
 ├── splits.py  # Etiqueta, partición temporal y pesos de clase
 ├── preprocessing.py  # Características del modelo y etapas del preprocesado
 ├── training.py  # Pipeline del modelo, sus hiperparámetros y los ejemplos que se registran con él
@@ -20,8 +20,8 @@ fraud_model/
 ├── monitoring.py  # Columnas monitorizadas, ventana con etiquetas definitivas y reglas de degradación y de reentrenamiento
 ├── realtime_export.py  # Parámetros del `champion` para el modelo en tiempo real y comparación de los dos
 ├── realtime_scoring.py  # Puntuación con esos parámetros, sin Spark
-├── realtime_model.py  # Modelo de MLflow que carga el *endpoint*
-└── realtime_endpoint.py  # Versión que sirve el *endpoint* y formato de las peticiones
+├── realtime_model.py  # Modelo de MLflow que carga el endpoint
+└── realtime_endpoint.py  # Versión que sirve el endpoint y formato de las peticiones
 ```
 
 ## Partición temporal
